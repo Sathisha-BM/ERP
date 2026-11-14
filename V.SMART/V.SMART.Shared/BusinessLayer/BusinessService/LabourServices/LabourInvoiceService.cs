@@ -50,21 +50,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IReportExecutor _report;
 
         public LabourInvoiceService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
-       
+            _report = report;
         }
 
 
@@ -1455,44 +1456,75 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         #region Auto TDS Deducts
 
         //-------TDS----------------
-        public async Task<bool> UpdateTDSAmountAsync(LabInvVM LabInvVM)
+
+        public async Task<bool> UpdateTDSAmountAsync(LabInvVM labInvVM)
         {
             try
             {
-                var changes = new StringBuilder();
+                if (labInvVM == null)
+                    return false;
 
-                LabInv entity;
+                if (labInvVM.LabInvId <= 0 ||
+                    string.IsNullOrWhiteSpace(labInvVM.LabInvNo))
+                    return false;
 
-                entity = await _unitOfWork.LabInvs
-                                    .GetQueryable()
-                                    .FirstOrDefaultAsync(x => x.LabInvId == LabInvVM.LabInvId && x.LabInvNo == LabInvVM.LabInvNo && x.Suffix == LabInvVM.Suffix);
+                decimal newTDS = labInvVM.TDSAmount;
+
+                // TDS validation
+                if (newTDS < 0)
+                    return false;
+
+                var entity = await _unitOfWork.LabInvs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.LabInvId == labInvVM.LabInvId &&
+                        x.LabInvNo == labInvVM.LabInvNo &&
+                        x.Suffix == labInvVM.Suffix);
 
                 if (entity == null)
                     return false;
 
-                var parentChanges = GetPropertyChanges(entity, LabInvVM);
+                // Existing TDS amount
+                decimal oldTDS = entity.TDSAmount;
+
+                // Reverse old TDS and apply revised TDS
+                decimal newBalance = entity.Balance + oldTDS - newTDS;
+
+                // Prevent negative balance
+                if (newBalance < 0)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                var parentChanges = GetPropertyChanges(entity, labInvVM);
+
                 if (!string.IsNullOrEmpty(parentChanges))
                     changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                entity.TDSAmount = LabInvVM.TDSAmount;
-                entity.Balance = (entity.Balance) - LabInvVM.TDSAmount;
-
-                if (entity.Balance < 0)
-                    entity.Balance = 0;
+                // Update TDS and outstanding balance
+                // GrandTotal remains unchanged
+                entity.TDSAmount = newTDS;
+                entity.Balance = newBalance;
 
                 await _unitOfWork.LabInvs.UpdateAsync(entity);
                 await _unitOfWork.SaveAsync();
 
-                await LogChangesAsync(changes, LabInvVM.LabInvId == 0 ? "Labour Invoice Created" : "Labour Invoice TDS  Updated");
+                await LogChangesAsync(
+                    changes,
+                    "Labour Invoice TDS Updated");
 
                 return true;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error Updating Labour Invoice TDS Amount");
+
                 return false;
             }
         }
+
 
         public async Task<bool> AutoDeductTDSForCustomerAsync(LabInv LabInv)
         {
@@ -1616,17 +1648,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         }
 
 
-        public async Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status)
+        public async Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<LabourInvoiceStatusVM>("Sp_GetLabourInvStatusList", status);
+                var parameters = new[]
+                {
+            new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+            new SqlParameter("@FromDate", fromDate.Date),
+            new SqlParameter("@ToDate", toDate.Date)
+        };
+
+                var result = await _report.ExecuteAsync<LabourInvoiceStatusVM>(
+                    "Sp_GetLabourInvStatusList",
+                    parameters
+                );
+
                 return result.ToList();
-
             }
-            catch (Exception ex)
+            catch
             {
-
                 throw;
             }
         }

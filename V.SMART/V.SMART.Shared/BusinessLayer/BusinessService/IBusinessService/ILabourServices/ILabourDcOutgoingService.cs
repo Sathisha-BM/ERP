@@ -187,7 +187,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<MfgPoVM>> GetOpenMfgPosWiseByCustomer(int custId);
         Task ValidateLabourSCNBalanceBeforeRevertPoWiseAsync(LabourDcOutgoingSub sub, LabourDcOutgoingVM LabourDcOutgoingVMs);
 
-        Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status);
+        Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status, DateTime fromDate, DateTime toDate);
         Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn);
 
         Task<bool> IsDocumentUploaded(int dcId);

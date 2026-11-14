@@ -48,7 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IReportExecutor _report;
         private readonly IStockManagerService _stockManagerService;
        
         public MfgInvService(
@@ -56,12 +56,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper, IStockManagerService stock )
+            IMapper mapper, IStockManagerService stock,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
+            _report = report;
             _mapper = mapper;
             _stockManagerService = stock;
            
@@ -1843,45 +1845,63 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         #region Auto TDS Deducts
 
         //-------TDS----------------
+
         public async Task<bool> UpdateTDSAmountAsync(MfgInvVM mfgInvoiceVM)
         {
             try
             {
-                var changes = new StringBuilder();
+                if (mfgInvoiceVM == null)
+                    return false;
 
-                MfgInv entity;
+                if (mfgInvoiceVM.InvId <= 0 ||
+                    string.IsNullOrWhiteSpace(mfgInvoiceVM.InvNo))
+                    return false;
 
-                entity = await _unitOfWork.MfgInvs
-                                    .GetQueryable()
-                                    .FirstOrDefaultAsync(x => x.InvId == mfgInvoiceVM.InvId && x.InvNo == mfgInvoiceVM.InvNo && x.Suffix == mfgInvoiceVM.Suffix);
+               
+                decimal newTDS = mfgInvoiceVM.TDSAmount;
+
+                if (newTDS < 0)
+                    return false;
+
+                var entity = await _unitOfWork.MfgInvs.GetQueryable().FirstOrDefaultAsync(x => x.InvId == mfgInvoiceVM.InvId &&  x.InvNo == mfgInvoiceVM.InvNo && x.Suffix == mfgInvoiceVM.Suffix);
 
                 if (entity == null)
                     return false;
 
+                
+                decimal oldTDS = entity.TDSAmount;
+
+                decimal newBalance = entity.Balance + oldTDS - newTDS;
+
+                if (newBalance < 0)
+                    return false;
+
+                var changes = new StringBuilder();
 
                 var parentChanges = GetPropertyChanges(entity, mfgInvoiceVM);
+
                 if (!string.IsNullOrEmpty(parentChanges))
                     changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                entity.TDSAmount = mfgInvoiceVM.TDSAmount;
-                entity.Balance = (entity.GrandTotal) - mfgInvoiceVM.TDSAmount;
-
-                if (entity.Balance < 0)
-                    entity.Balance = 0;
+               
+                entity.TDSAmount = newTDS;
+                entity.Balance = newBalance;
 
                 await _unitOfWork.MfgInvs.UpdateAsync(entity);
                 await _unitOfWork.SaveAsync();
 
-                await LogChangesAsync(changes, mfgInvoiceVM.InvId == 0 ? "Mfg Invoice Created" : "Mfg Invoice TDS  Updated");
+                await LogChangesAsync(changes,  "Mfg Invoice TDS Updated");
 
                 return true;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                await _logs.LogDeveloperError(ex,"Error Updating Mfg Invoice TDS Amount");
+
                 return false;
             }
         }
+
 
         public async Task<bool> AutoDeductTDSForCustomerAsync(MfgInv mfgInvoice)
         {
@@ -2070,16 +2090,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<List<ManufacturingInvoiceStatusListVM>> GetMfgInvoiceStatusListAsync(string status)
+        //public async Task<List<ManufacturingInvoiceStatusListVM>> GetMfgInvoiceStatusListAsync(string status)
+        //{
+        //    try
+        //    {
+        //        var result = await _commonService.ExecuteStatusSPAsync<ManufacturingInvoiceStatusListVM>("Sp_GetManufacturingInvoiceStatusList", status);
+        //        return result.ToList();
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+
+        public async Task<List<ManufacturingInvoiceStatusListVM>> GetMfgInvoiceStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<ManufacturingInvoiceStatusListVM>("Sp_GetManufacturingInvoiceStatusList", status);
+                var parameters = new[]
+                {
+            new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+            new SqlParameter("@FromDate", fromDate.Date),
+            new SqlParameter("@ToDate", toDate.Date)
+        };
+
+                var result = await _report.ExecuteAsync<ManufacturingInvoiceStatusListVM>(
+                    "Sp_GetManufacturingInvoiceStatusList",
+                    parameters
+                );
+
                 return result.ToList();
             }
-            catch (Exception ex)
+            catch
             {
-
                 throw;
             }
         }

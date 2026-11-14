@@ -18,7 +18,7 @@
 @inject ILoggingService LoggingService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
-
+@inject ExcelExportService ExcelExportService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -39,18 +39,23 @@
                                OnClose="CloseModal"
                                OnSearch="ApplySearchFilters" />
     }
-    else if (ActiveModal == "Attachments")
+    else if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+        <CorrespondenceListByReference refType="@AttachRefType" refId="@AttachRefId" refName="@AttachRefName" docType="@AttachDocType" isModelVisible="true" />
     }
 </MasterModal>
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Inspection?">
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+
+
 
 @if (isProcessing)
 {
@@ -161,8 +166,27 @@ else
 
                                             // Next Date
                                             case "Process":
-                                                <PropertyColumn Title="Process Name"
-                                                                Property="@(c => c.ProcessName)" />
+                                               
+                                                <TemplateColumn Title="Process Name" Context="c">
+                                                    <div class="d-flex align-items-center justify-content-between">
+
+                                                        <!-- Item Code -->
+                                                        <span>@c.ProcessName</span>
+
+                                                        <!-- Attachment Icon -->
+                                                        @if (c.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(c.ProcessflowchartSubId.Value, out var count) && count > 0)
+                                                        {
+                                                            <button type="button"
+                                                                    class="btn btn-outline-primary rounded-end-3"
+                                                                    title="@($"This Process has {count} attachment(s). Click to view.")"
+                                                                    @onclick="@(async () => await OpenProcessAttachmentButton(c.ProcessflowchartSubId.Value, count,c.ProcessName))">
+                                                                <i class="bi bi-paperclip"></i>
+                                                                
+                                                            </button>
+                                                        }
+
+                                                    </div>
+                                                </TemplateColumn>
 
                                                 break;
 
@@ -278,7 +302,8 @@ else
                     <div class="card-footer bg-white border-0 mt-3">
                         <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
 
-                            <button class="btn btn-primary d-flex align-items-center px-3">
+                            <button class="btn btn-primary d-flex align-items-center px-3"
+                                @onclick="ExportInspRecords">
                                 <i class="bi bi-printer me-2"></i>
                                 Print
                             </button>
@@ -336,12 +361,12 @@ else
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-       
+
         new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Master Inspection", IsLast = true }
     };
 
-       // Instant Search filter parameter
+    // Instant Search filter parameter
     [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
@@ -349,6 +374,13 @@ else
     private string MachineIcon => "bi bi-tools";
     public List<GridColumn> Columns { get; set; } = new();
     #endregion
+
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
 
     #region Columns Initialization
     public async Task InitializeColumns(bool hidden)
@@ -435,7 +467,7 @@ else
             LoggingService.LogDeveloperError(ex, "An error occurred while handling the Search() method for MachineList").Wait();
         }
     }
-#endregion
+    #endregion
 
     #region Loading Inspections
     private async Task loadMasterInspection()
@@ -457,6 +489,24 @@ else
                     {
                         attachmentCounts[item.ItemId.Value] = await inspectionservice.GetCorrespondenceAttachmentsCountAsync(item.ItemId.GetValueOrDefault(), "Item");
 
+                    }
+
+
+                    if (item.ItemId.HasValue && item.processId.HasValue)
+                    {
+                        int rmId = await inspectionservice.GetRMidAsync(item.ItemId.Value,item.processId.Value);
+
+                        if (rmId > 0)
+                        {
+                            int processflowchartSubId = await inspectionservice.GetProcessflowchatSubidAsync(item.ItemId.Value,item.processId.Value,rmId);
+
+                            item.ProcessflowchartSubId = processflowchartSubId;
+
+                            if (processflowchartSubId > 0)
+                            {
+                                processAttachmentCounts[processflowchartSubId] =await inspectionservice.GetCorrespondenceAttachmentsCountAsync(processflowchartSubId,"ProcessFlowChart");
+                            }
+                        }
                     }
                 }
             }
@@ -592,6 +642,12 @@ else
             {
                 DeleteID = id.Value;
             }
+
+            ModalTitle = "Are you sure you want to delete this inspection?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -721,6 +777,7 @@ else
             {
                 "InstantSearch" => "Instant Search",
                 "Attachments" => "Attached Drawing's",
+                "ProcessAttachments" => "Process Attachments",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -801,6 +858,10 @@ else
             }
 
             AttachItemSelected = await inspectionservice.GetItemByItemIdAsync(ItemId);
+            AttachRefType = "Item";
+            AttachRefId = ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
 
             ModalTitle = "Are you sure you want to Open this Attachments";
             btnColor = "btn-success";
@@ -829,13 +890,20 @@ else
             if (!isConfirmed)
                 return;
 
-            
+
             if (confirmation == "Open Files" && AttachItemSelected != null)
             {
                 await OpenModal("Attachments");
             }
-            else
-                await _js.ToastrWarning("Unknown confirmation action.");
+            else if (confirmation == "Open Process Files")
+            {
+                await OpenModal("ProcessAttachments");
+            }
+            else if (confirmation == "Delete" && DeleteID>0)
+            {
+                await confirmDelete_Click(isConfirmed);
+            }else 
+            await _js.ToastrWarning("Unknown confirmation action.");
         }
         catch (Exception ex)
         {
@@ -843,4 +911,138 @@ else
             await _js.ToastrError("An error occurred while processing your action. Please try again.");
         }
     }
+
+
+    private async Task OpenProcessAttachmentButton(int subid, int count, string processName)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Process Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
+    private async Task ExportInspRecords()
+    {
+
+        try
+        {
+            if (InspectionList == null || !InspectionList.Any())
+            {
+                await _js.ToastrError("No Inspection records found.");
+                return;
+            }
+
+            var dataList = GetInspectionExportData();
+
+            var bytes = await ExcelExportService.ExportPendingDataToExcel(dataList, "Master Inspection", "Master Inspection Details");
+
+            if (bytes == null || bytes.Length == 0)
+            {
+                await _js.ToastrError("Excel file generation failed.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(base64, "MasterInspection.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in ExportInspRecords");
+
+            await _js.ToastrError("Error while exporting Inspection records!");
+        }
+
+    }
+
+    private DataTable GetInspectionExportData()
+    {
+        var visibleColumns = Columns
+            .Where(c => c.IsVisible)
+            .ToList();
+
+        DataTable dt = new DataTable();
+
+        foreach (var col in visibleColumns)
+        {
+            string columnName = col.Field switch
+            {
+                "Inspection" => "Inspection Number",
+                "Date" => "Date",
+                "Process" => "Process Name",
+                "ItemCode" => "Itemcode/Part No.",
+                "ItemName" => "ItemName",
+                "Qty" => "Qty",
+                "Authorised" => "Authorised By",
+                "Remarks" => "Remarks",
+                _ => col.Field
+            };
+
+            dt.Columns.Add(columnName);
+        }
+
+        foreach (var item in InspectionList)
+        {
+            DataRow dr = dt.NewRow();
+
+            for (int i = 0; i < visibleColumns.Count; i++)
+            {
+                dr[i] = visibleColumns[i].Field switch
+                {
+                    "Inspection" => $"{item.InspectNo}{item.Suffix}",
+                    "Date" => item.InspectDate.HasValue
+                        ? item.InspectDate.Value.ToString("dd/MM/yyyy")
+                        : "",
+                    "Process" => item.ProcessName ?? "",
+                    "ItemCode" => item.ItemCode ?? "",
+                    "ItemName" => item.ItemName ?? "",
+                    "Qty" => item.Qty,
+                    "Authorised" => item.StaffName ?? "",
+                    "Remarks" => item.Remarks ?? "",
+                    _ => ""
+                };
+            }
+
+            dt.Rows.Add(dr);
+        }
+
+        return dt;
+    }
+
+
 }

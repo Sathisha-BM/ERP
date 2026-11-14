@@ -492,7 +492,7 @@ else
                                 <div class="d-flex align-items-center gap-2">
                                     <label class="fw-semibold small mb-0 text-nowrap">From:</label>
                                     <input type="date"
-                                           @bind="DCFromDate"
+                                           @bind="SCNFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm"
                                            style="width: 155px;" />
@@ -501,7 +501,7 @@ else
                                 <div class="d-flex align-items-center gap-2">
                                     <label class="fw-semibold small mb-0 text-nowrap">To:</label>
                                     <input type="date"
-                                           @bind="DCToDate"
+                                           @bind="SCNToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm"
                                            style="width: 155px;" />
@@ -605,11 +605,11 @@ else
     };
 
     //-----------14082026----
-    private DateTime DCFromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime SCNFromDate { get; set; } = DateTime.Today.Month >= 4
    ? new DateTime(DateTime.Today.Year, 4, 1)
    : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime DCToDate { get; set; } =
+    private DateTime SCNToDate { get; set; } =
         DateTime.Today;
     private const int QTY_DECIMAL = 3;
     #region PO-Model
@@ -790,7 +790,10 @@ else
         isProcessing = true;
         try
         {
-            var result = await subConDcOutService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = SCNFromDate;
+            var toDate = SCNToDate;
+            var result = await subConDcOutService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters, fromDate, toDate);
             SubConDcOutVMs = result.subConDcOutVMs;
             this.totalItems = result.TotalCount;
             foreach (var item in SubConDcOutVMs)
@@ -1096,7 +1099,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await subConDcOutService.GetSubContractDcoutPendingList(selectedStatus);
+            var exportData = await subConDcOutService.GetSubContractDcoutPendingList(selectedStatus, SCNFromDate, SCNToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SubContractDcExport", "SubContract Dc's Pending List");
@@ -1120,7 +1123,7 @@ else
     {
         try
         {
-            if (DCFromDate > DCToDate)
+            if (SCNFromDate > SCNToDate)
                 return;
 
             await LoadAllSubconDcDetailsAsync();
@@ -1144,8 +1147,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = DCFromDate;
-            var toDate = DCToDate;
+            var fromDate = SCNFromDate;
+            var toDate = SCNToDate;
             // Get pending enquiry details
 
             var MapStoreForMaterialIssue = await subConDcOutService.GetMappedStoreForFormAsync("SubContractDCForm");

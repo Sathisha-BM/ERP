@@ -1002,6 +1002,7 @@ else
         }
     }
 
+
     private void AddNewQuote()
     {
         _navigation.NavigateTo("/Customer/Select?ReturnUrl=MfgQuote/create/{id}");
@@ -1545,7 +1546,7 @@ else
             if (!isConfirm) return;
 
 
-            var dt = await mfgQuotationService.GetMfgLabQuotePendingList(selectedStatus);
+            var dt = await mfgQuotationService.GetMfgLabQuotePendingList(selectedStatus,EnquiryFromDate,EnquiryToDate);
 
             var exportData = dt.AsEnumerable()
                 .Select(row => dt.Columns.Cast<DataColumn>()

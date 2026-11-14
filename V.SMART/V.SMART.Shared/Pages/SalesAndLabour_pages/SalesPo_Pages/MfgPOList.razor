@@ -1323,7 +1323,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await mfgPoService.GetMfgPosPendingList(selectedStatus);
+            var exportData = await mfgPoService.GetMfgPosPendingList(selectedStatus,QuoteFromDate,QuoteToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "MfgPo", "Sales and Labour Po's Pending List");

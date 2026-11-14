@@ -23,6 +23,8 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM
 
 
         public int? processId { get; set; }
+
+        public int? ProcessflowchartSubId { get; set; }
         public string? ProcessName { get; set; }
 
         public ItemVM? SelectedItem { get; set; }

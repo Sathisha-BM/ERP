@@ -270,7 +270,7 @@ else
                 {
                     itemid = await _unitOfWork.ProcessFlowCharts
                         .GetQueryable()
-                        .Where(p => p.Id == refId)
+                        .Where(p => p.SubId == refId)
                         .Select(p => p.CompItemId)
                         .FirstOrDefaultAsync();
                 }

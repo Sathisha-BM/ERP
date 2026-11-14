@@ -112,6 +112,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IRiskAnalysisReportRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISales_ExecutorRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
@@ -163,6 +164,7 @@ using V.SMART.Shared.Repository.SalesAndLabourRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.CreditNote_Repository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.ExportInvoiceRepository;
+using V.SMART.Shared.Repository.SalesAndLabourRepository.HeatTreatmentSubProcess_Repository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.LabourDcOutgoing_Repository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.LabourGRN_Repository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.LabourSCN_Repository;
@@ -240,6 +242,8 @@ namespace V.SMART.Shared.Repository
         public IItemCustomerAssignRepository ItemCustomerAssigns { get; private set; }
 
         public IAssemblyDefLabourRepository AssmblyDefLabs { get; private set; }
+
+        public IAssemblyCostingTrakRepository AssemblyCostingTraks { get; private set; }
 
         // General
         public IStateRepository States { get; private set; }
@@ -519,6 +523,8 @@ namespace V.SMART.Shared.Repository
         public IRiskAnalysisReportRepository RiskAnalysisReport { get; private set; }
         public IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; private set; }
 
+        public IHeatTreatmentSubProcessRepository HeatTreatmentSubProcessRepositorys { get; private set; }
+
         #region Raj Fish Udupi
         public IVendorCategoryRepository VendorCategories { get; private set; }
 
@@ -598,6 +604,8 @@ namespace V.SMART.Shared.Repository
             AssmblyDefs = new AssemblyRepository(_db, loggingService, currentUserService);
 
             AssemblyModifies = new AssemblyModifyRepository(_db, loggingService, currentUserService);
+
+            AssemblyCostingTraks = new AssemblyCostingTrakRepository(_db, loggingService, currentUserService);
 
             CompMasters = new CompMasterRepository(_db, loggingService, currentUserService);
             ItemSubs = new ItemSubRepository(_db, loggingService, currentUserService);
@@ -894,6 +902,8 @@ namespace V.SMART.Shared.Repository
             RiskAnalysisMasters = new RiskAnalysisMasterRepository(_db, loggingService, currentUserService);
             RiskAnalysisReport = new RiskAnalysisReportRepository(_db, loggingService, currentUserService);
             RiskAnalysisReportSub = new RiskAnalysisReportSubRepository(_db, loggingService, currentUserService);
+
+            HeatTreatmentSubProcessRepositorys = new HeatTreatmentSubProcessRepository(_db, loggingService, currentUserService);
 
 
             #region Raj Fish Udupi

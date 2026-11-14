@@ -289,6 +289,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 var query = _unitOfWork.MasterInspections
                     .GetQueryable()
                     .Include(x => x.Item)
+                    .Include(p=>p.Process)
                     .AsQueryable();
 
                 // Apply dynamic filters
@@ -387,6 +388,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             }
         }
         #endregion
+
+
+
+        public async Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid)
+        {
+            try
+            {
+                var subId = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compid && p.ProcId == processid && p.RMId == rawid)
+                    .Select(p => p.SubId)
+                    .FirstOrDefaultAsync();
+
+                return subId;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetProcessflowchatSubidAsync for CompId: {compid}, ProcessId: {processid}, RawId: {rawid}");
+                return 0;
+            }
+        }
+
+        public async Task<int> GetRMidAsync(int compid, int processid)
+        {
+            try
+            {
+                var subId = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compid && p.ProcId == processid)
+                    .Select(p => p.RMId)
+                    .FirstOrDefaultAsync();
+
+                return subId;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetProcessflowchatSubidAsync for CompId: {compid}, ProcessId: {processid}");
+                return 0;
+            }
+        }
 
     }
 }

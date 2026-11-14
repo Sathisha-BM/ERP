@@ -22,6 +22,9 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public bool MfgOrLab { get; set; } = false;
         public bool IsManual { get; set; } = false;
 
+       
+        public string? Prefix { get; set; }
+
         [Required(ErrorMessage = "Route Card No is required.")]
         [StringLength(50, ErrorMessage = "Route Card No cannot exceed 50 characters.")]
         public string RCNo { get; set; }

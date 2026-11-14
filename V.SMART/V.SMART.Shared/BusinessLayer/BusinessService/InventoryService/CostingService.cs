@@ -5,6 +5,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.Master.Inventory_module;
 using V.SMART.Shared.Repository.IRepository;
@@ -20,6 +21,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -32,16 +34,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
         public readonly CurrentUserService _userService;
         private readonly IMapper _mapper;
 
+        private readonly IReportExecutor _report;
+
 
         public CostingService(IUnitOfWork unitOfWork, ILoggingService logs,
             CurrentUserService userService, ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _logs = logs;
             _userService = userService;
          
             _commonService = commonService;
+            _report = report;
       
             _mapper = mapper;
         }
@@ -174,6 +179,93 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     itemMaster.ModifiedBy = currentUser;
                     itemMaster.ModifiedDate = now;
                 }
+
+                //for Assembly Costing Track        //SBM
+                int recNo = (await _unitOfWork.AssemblyCostingTraks
+                    .GetQueryable()
+                    .Where(x => x.AssemblyID == assemblyId)
+                    .Select(x => (int?)x.RecNo)
+                    .MaxAsync() ?? 0) + 1;
+
+                // Get the latest saved assembly charges
+                var currentCharges = await _unitOfWork.AssemblyCharges
+                    .GetQueryable()
+                    .Where(x => x.AssmblyID == assemblyId)
+                    .ToListAsync();
+
+
+
+
+                // Get charge details
+                var gstLabour = currentCharges
+                    .FirstOrDefault(x => x.Name == "GST Labour Cost");
+
+                var handling = currentCharges
+                    .FirstOrDefault(x => x.Name == "Handling Charges");
+
+                var gstMaterial = currentCharges
+                    .FirstOrDefault(x => x.Name == "GST Material Cost");
+
+                // Save complete BOM snapshot
+                int slNo = 1;
+
+                foreach (var row in bomRows)
+                {
+                    if (!row.ItemId.HasValue)
+                        continue;
+
+                    var history = new AssemblyCostingTrak
+                    {
+                        RecNo = recNo,
+                        AssemblyID = assemblyId,
+                        PartItemId = row.ItemId.Value,
+                        SlNo = slNo++,
+
+                        UtilQty = row.UtilQty ?? 0,
+
+                        UnitPrice = row.UnitPrice,
+                        MaterialCost = row.MaterialCost,
+                        LaborCost = row.LaborCost,
+                        TotalCost = row.TotalCost,
+                        ModifiedBy = currentUser,
+                        ModifiedDate = now,
+
+                        // Complete assembly costing
+                        AssemblyCost = bomTotal,
+
+                        IsLabourMaterial = row.IsLabourMaterial,
+
+                        // GST Labour Cost
+                        GSTLabourCost = gstLabour == null ? 0 :
+                            (gstLabour.IsAmount ? gstLabour.Amount : gstLabour.Percent),
+
+                        isGSTLabourCostRuporper = gstLabour?.IsAmount ?? false,
+
+                        TotGSTLabourCost = gstLabour?.CalculatedAmount ?? 0,
+
+                        // Handling Charges
+                        HandlingCharges = handling == null ? 0 :
+                            (handling.IsAmount ? handling.Amount : handling.Percent),
+
+                        isHandlingChargesRuporper = handling?.IsAmount ?? false,
+
+                        TotHandlingCharges = handling?.CalculatedAmount ?? 0,
+
+                        // GST Material Cost
+                        GSTMaterialCost = gstMaterial == null ? 0 :
+                            (gstMaterial.IsAmount ? gstMaterial.Amount : gstMaterial.Percent),
+
+                        isGSTMaterialCostRuporper = gstMaterial?.IsAmount ?? false,
+
+                        TotGSTMaterialCost = gstMaterial?.CalculatedAmount ?? 0,
+
+                        // Final amount
+                        GrandTotal = grandTotal
+                    };
+
+                    await _unitOfWork.AssemblyCostingTraks.CreateAsync(history);
+                }
+                //---------------------
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
@@ -322,7 +414,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-       
+        public async Task<List<AssemblyCostingTrackVM>> GetAssemblyCostingHistoryByAssyId(int assyId)
+        {
+            try
+            {
+                var result = await _report.ExecuteAsync<AssemblyCostingTrackVM>("SP_GetAssemblyCostingHistory",new SqlParameter("@AssemblyID", assyId) );
+
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Failed to load GetViewTallyDcInOutAsync");
+
+                return new List<AssemblyCostingTrackVM>();
+            }
+        }
+
 
     }
 }

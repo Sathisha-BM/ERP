@@ -9733,6 +9733,101 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("AssemblyCharge");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyCostingTrak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AssemblyCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("AssemblyID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("GSTLabourCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("GSTMaterialCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("GrandTotal")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("HandlingCharges")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsLabourMaterial")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("LaborCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("MaterialCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PartItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TotGSTLabourCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("TotGSTMaterialCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("TotHandlingCharges")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("TotalCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("isGSTLabourCostRuporper")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("isGSTMaterialCostRuporper")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("isHandlingChargesRuporper")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AssemblyCostingTrak");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyDefLabour", b =>
                 {
                     b.Property<int>("Id")
@@ -15853,6 +15948,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("POQty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
                     b.Property<byte[]>("QrCodeImage")
                         .HasColumnType("varbinary(max)");
 
@@ -15984,6 +16083,10 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int?>("PoSubId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.Property<DateTime>("RcReleaseDate")
                         .HasColumnType("datetime2");
@@ -19146,6 +19249,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
                     b.Property<string>("PreparedBy")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -20496,6 +20603,10 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.Property<string>("RevieJson")
                         .HasColumnType("nvarchar(max)");
@@ -21887,6 +21998,65 @@ namespace V.SMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("PoType");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.Sales_Executor.HeatTreatmentSubProcess", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChemicalTest")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CoolingMedium")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaterialGrade")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MechanicalTest")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("POId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequiredHardness")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SoakTime")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Temperature")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UtTest")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WONO")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("specialRequirment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HeatTreatmentSubProcess");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour_Module.LabInv", b =>
@@ -28884,6 +29054,112 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PoTrackerViewModel.PotrackerVM", b =>
+                {
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Authorised")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CustomerName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FinalShippedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsPurch")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("MfgBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("NoofLineItems")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NoofLineItemsAssignedtoVendorPO")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NoofLineItemsAssignedtoVendorWorkOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OverdueDays")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("PendingforAssigning_Diff")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("PoCancl")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("PoQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ProjectInitiatedDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProjectNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("PurchVal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PurchaseBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("QuoteId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("QuoteQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Rate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VendorAndQty")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VendorName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VendorPODate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VendorPONos")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("createdby")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("createddate")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 

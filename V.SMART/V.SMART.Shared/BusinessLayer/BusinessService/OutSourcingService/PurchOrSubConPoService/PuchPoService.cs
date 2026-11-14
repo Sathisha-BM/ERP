@@ -42,6 +42,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly IMapper _mapper;
         private readonly IMessengerService _messegeService;
         private readonly IMfgQuotationService _mfgQuotationService;
+        private readonly IReportExecutor _report;
         public PuchPoService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
@@ -49,12 +50,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             ICommonService commonService,
             IMapper mapper,
             IMessengerService messegeService,
-            IMfgQuotationService mfgQuotationService)
+            IMfgQuotationService mfgQuotationService,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
+            _report = report;
             _mapper = mapper;
             _messegeService = messegeService;
             _mfgQuotationService = mfgQuotationService;
@@ -2445,25 +2448,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 .ToList();
         }
 
-        public async Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(
+     int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.PurchPos
-                .GetQueryable()
-                .AsNoTracking() // IMPORTANT: Prevent stale tracked records
-                .AsSplitQuery()
-                .Include(e => e.Vendor)
-                .Include(e => e.PurchPoSubs)
-                    .ThenInclude(s => s.Item)
-                .Include(e => e.PurchPoSubs)
-                    .ThenInclude(s => s.CostCenter)
-                .AsQueryable();
+                         .GetQueryable()
+                         .AsSplitQuery()
+                         .Include(e => e.Vendor)
+                        .Include(e => e.PurchPoSubs)
+                             .ThenInclude(s => s.Item)
+                         .Include(e => e.PurchPoSubs)
+                             .ThenInclude(s => s.CostCenter)
+                         .AsQueryable()
+                         .Where(x => (!fromDate.HasValue || x.PODate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.PODate < toDate.Value.Date.AddDays(1)));
 
+            string? status = null;
+            // Apply Dynamic Filters
             if (filters != null)
             {
                 foreach (var f in filters)
                 {
-                    query = PurchaseOrderFilterBuilder.ApplyFilter(
-                        query, f.Key, f.Value);
+
+                    query = PurchaseOrderFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+
                 }
             }
 
@@ -2475,6 +2483,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 .Take(pageSize)
                 .ToListAsync();
 
+            // Use AutoMapper
             var vmList = _mapper.Map<List<PurchPoVM>>(list);
 
             return (vmList, total);
@@ -2653,24 +2662,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status)
+        //public async Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status)
+        //{
+        //    try
+        //    {
+        //        var result = await _commonService.ExecuteStatusSPAsync<PurchasePoPendingListVM>("Sp_GetPurchasePosPendingList", status);
+        //        return result.ToList();
+
+        //    }
+        //    catch(InvalidOperationException ex)
+        //    {
+        //        throw new InvalidOperationException(ex.Message);
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+          
+        //}
+
+        public async Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<PurchasePoPendingListVM>("Sp_GetPurchasePosPendingList", status);
+                var parameters = new[]
+               {
+            new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+            new SqlParameter("@FromDate",fromDate.Date),
+            new SqlParameter("@ToDate",toDate.Date)
+        };
+                var result = await _report.ExecuteAsync<PurchasePoPendingListVM>("Sp_GetPurchasePosPendingList", parameters);
                 return result.ToList();
-
-            }
-            catch(InvalidOperationException ex)
-            {
-                throw new InvalidOperationException(ex.Message);
             }
             catch (Exception ex)
             {
 
                 throw;
             }
-          
         }
 
         public async Task<List<ProcessFlowChartVM>> GetProcessByCompAsync(int itemId)

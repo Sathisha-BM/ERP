@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using FastReport;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
@@ -32,19 +34,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             private readonly CurrentUserService _currentUserService;
             private readonly ILoggingService _logs;
             private readonly IMapper _mapper;
-
-            public SubConInvService(
+            private readonly IReportExecutor _report;
+        public SubConInvService(
                 IUnitOfWork unitOfWork,
                 ICommonService commonService,
                 CurrentUserService userService,
                 IStockManagerService stockManagerService,
                 ILoggingService logs,
-                IMapper mapper, IPurchaseSCNService scnService)
+                IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report)
             {
                 _unitOfWork = unitOfWork;
                 _commonService = commonService;
                 _currentUserService = userService;
                 _logs = logs;
+                _report = report;
                 _mapper = mapper;
 
             }
@@ -1020,82 +1023,115 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             .ToListAsync();
             }
 
-            public async Task<(List<SubConInvVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<SubConInvVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            var query = _unitOfWork.SubConInvs.GetQueryable()
+                .Include(j => j.SubConInvSubs).ThenInclude(s => s.Item)
+                .Include(j => j.Vendor)
+                .Include(j => j.Currency)
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.InvDate >= fromDate.Value.Date) &&
+                       (!toDate.HasValue || x.InvDate < toDate.Value.Date.AddDays(1)));
+
+            if (filters != null)
             {
-                var query = _unitOfWork.SubConInvs.GetQueryable()
-                    .Include(j => j.SubConInvSubs).ThenInclude(s => s.Item)
-                    .Include(j => j.Vendor)
-                    .Include(j => j.Currency)
-                    .AsQueryable();
-
-                if (filters != null)
+                foreach (var f in filters)
                 {
-                    foreach (var f in filters)
-                    {
-                        query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
-                    }
+                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
                 }
-
-                var total = await query.CountAsync();
-
-                var list = await query
-                    .OrderByDescending(x => x.InvId)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToListAsync();
-
-                // Use AutoMapper
-                var vmList = _mapper.Map<List<SubConInvVM>>(list);
-
-                return (vmList, total);
             }
 
-            #endregion
+            var total = await query.CountAsync();
 
-            #region Auto TDS Deducts
+            var list = await query
+                .OrderByDescending(x => x.InvId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
-            //-------TDS----------------
-            public async Task<bool> UpdateTDSAmountAsync(SubConInvVM purchgInvoiceVM)
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<SubConInvVM>>(list);
+
+            return (vmList, total);
+        }
+
+        #endregion
+
+        #region Auto TDS Deducts
+
+        //-------TDS----------------
+
+        public async Task<bool> UpdateTDSAmountAsync(SubConInvVM purchgInvoiceVM)
+        {
+            try
             {
-                try
-                {
-                    var changes = new StringBuilder();
-
-                    SubConInv entity;
-
-                    entity = await _unitOfWork.SubConInvs
-                                        .GetQueryable()
-                                        .FirstOrDefaultAsync(x => x.InvId == purchgInvoiceVM.InvId && x.InvNo == purchgInvoiceVM.InvNo && x.Suffix == purchgInvoiceVM.Suffix);
-
-                    if (entity == null)
-                        return false;
-
-
-                    var parentChanges = GetPropertyChanges(entity, purchgInvoiceVM);
-                    if (!string.IsNullOrEmpty(parentChanges))
-                        changes.AppendLine("Parent Changes:\n" + parentChanges);
-
-                    entity.TDSAmount = purchgInvoiceVM.TDSAmount;
-                    entity.Balance = (entity.GrandTotal) - purchgInvoiceVM.TDSAmount;
-
-                    if (entity.Balance < 0)
-                        entity.Balance = 0;
-
-                    await _unitOfWork.SubConInvs.UpdateAsync(entity);
-                    await _unitOfWork.SaveAsync();
-
-                    await LogChangesAsync(changes, purchgInvoiceVM.InvId == 0 ? "Purchase Invoice Created" : "Purchase Invoice TDS  Updated");
-
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                if (purchgInvoiceVM == null)
                     return false;
-                }
-            }
 
-            public async Task<bool> AutoDeductTDSForVendorAsync(SubConInv purchgInvoiceVM)
+                if (purchgInvoiceVM.InvId <= 0 ||
+                    string.IsNullOrWhiteSpace(purchgInvoiceVM.InvNo))
+                    return false;
+
+                decimal newTDS = purchgInvoiceVM.TDSAmount;
+
+                // Validate TDS amount
+                if (newTDS < 0)
+                    return false;
+
+                var entity = await _unitOfWork.SubConInvs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.InvId == purchgInvoiceVM.InvId &&
+                        x.InvNo == purchgInvoiceVM.InvNo &&
+                        x.Suffix == purchgInvoiceVM.Suffix);
+
+                if (entity == null)
+                    return false;
+
+                // Previously saved TDS
+                decimal oldTDS = entity.TDSAmount;
+
+                // Reverse old TDS and apply revised TDS
+                decimal newBalance = entity.Balance + oldTDS - newTDS;
+
+                // Prevent negative outstanding balance
+                if (newBalance < 0)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                var parentChanges = GetPropertyChanges(entity, purchgInvoiceVM);
+
+                if (!string.IsNullOrEmpty(parentChanges))
+                    changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                // Update TDS and outstanding balance
+                // GrandTotal remains unchanged
+                entity.TDSAmount = newTDS;
+                entity.Balance = newBalance;
+
+                await _unitOfWork.SubConInvs.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+
+                await LogChangesAsync(
+                    changes,
+                    "Subcontract Invoice TDS Updated");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error Updating Subcontract Invoice TDS Amount");
+
+                return false;
+            }
+        }
+
+
+        public async Task<bool> AutoDeductTDSForVendorAsync(SubConInv purchgInvoiceVM)
             {
                 try
                 {
@@ -1273,12 +1309,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status)//Shankar
+        public async Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<SubConInvoicePendingVM>("Sp_GetSubContractInvoicePendingList", status);
-                return result.ToList();
+                return await _report.ExecuteAsync<SubConInvoicePendingVM>("Sp_GetSubContractInvoicePendingList",
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
             }
             catch (Exception ex)
             {
@@ -1286,6 +1324,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw;
             }
         }
+
         public async Task<List<Dictionary<string, object>>> GetSCNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
             try

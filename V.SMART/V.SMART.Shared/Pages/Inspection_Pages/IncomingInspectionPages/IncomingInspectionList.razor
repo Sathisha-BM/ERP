@@ -17,6 +17,7 @@
 @inject ILoggingService LoggingService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
+@inject ExcelExportService ExcelExportService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -43,6 +44,92 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
+<style>
+    .pending-grn-card {
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .pending-grn-header {
+        background: #1B2CC1;
+        color: white;
+        padding: 15px 20px;
+        border-bottom: none;
+    }
+
+    .pending-grn-icon {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255,255,255,0.18);
+        border-radius: 8px;
+        font-size: 20px;
+    }
+
+    .close-grn-btn {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        transition: 0.2s;
+    }
+
+        .close-grn-btn:hover {
+            background: #dc3545;
+            color: white;
+        }
+
+    .pending-grn-table-wrapper {
+        max-height: 450px;
+        overflow: auto;
+    }
+
+    .pending-grn-table {
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+        .pending-grn-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #f1f4f9;
+            color: #344054;
+            font-weight: 600;
+            padding: 13px 15px;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .pending-grn-table tbody td {
+            padding: 12px 15px;
+            color: #475467;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .pending-grn-table tbody tr:hover {
+            background: #f0f4ff;
+        }
+
+    .pending-grn-empty i {
+        font-size: 45px;
+        color: #adb5bd;
+    }
+
+    .pending-grn-empty h6 {
+        color: #344054;
+    }
+
+    .pending-grn-card .card-footer {
+        padding: 12px 18px;
+        border-top: 1px solid #edf0f4;
+    }</style>
+
 
 @if (isProcessing)
 {
@@ -65,279 +152,428 @@ else
                         Breadcrumbs="@ScreenBreadcrumbs" />
             <div class="card-body">
 
-                <!-- Filter Controls -->
-                <div class="row g-3 align-items-center mb-2">
+                @if (!IsGrnPending)
+                {
+                    <!-- Filter Controls -->
+                    <div class="row g-3 align-items-center mb-2">
 
-                    <div class="col-6 col-md-2">
-                        <ColumnMenu Columns="Columns"
-                                    ScreenName="IncomingInspection"
-                                    UserId="@UserName"
-                                    MaxVisible="int.MaxValue"
-                                    OnChanged="HandleColumnChange" />
-                    </div>
+                        <div class="col-6 col-md-2">
+                            <ColumnMenu Columns="Columns"
+                                        ScreenName="IncomingInspection"
+                                        UserId="@UserName"
+                                        MaxVisible="int.MaxValue"
+                                        OnChanged="HandleColumnChange" />
+                        </div>
 
-                    <div class="col-6 col-md-2">
-                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                @onclick='() => OpenModal("InstantSearch")'>
-                            <i class="bi bi-search"></i> Search
-                        </button>
-                    </div>
-
-                    <div class="col-6 col-md-2">
-                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
-                                @onclick="RefreshPage">
-                            <i class="bi bi-arrow-clockwise"></i> Refresh
-                        </button>
-                    </div>
-
-                    <!-- DROPDOWN -->
-                    <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
-                            <option value="">-- SCN Status --</option>
-                            <option value="Completed">SCN Completed</option>
-                            <option value="Pending">SCN Pending</option>
-                        </select>
-                    </div>
-
-                    <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                value="@pageSize" @onchange="OnPageSizeChanged"
-                                title="Select number of records per page">
-                            <option value="10" selected>10 per page</option>
-                            <option value="20">20 per page</option>
-                            <option value="50">50 per page</option>
-                        </select>
-                    </div>
-
-                    @if (CanCreate)
-                    {
-                        <div class="col-12 col-lg-2 ms-lg-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewInspect">
-                                <i class="bi bi-plus-square me-1"></i> Add New Inspection
+                        <div class="col-6 col-md-2">
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                    @onclick='() => OpenModal("InstantSearch")'>
+                                <i class="bi bi-search"></i> Search
                             </button>
                         </div>
-                    }
-                </div>
 
+                        <div class="col-6 col-md-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                    @onclick="RefreshPage">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
 
-                @if (InspectionList.Any())
-                {
-                    <div class="table-responsive">
-                        <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
-                                   Items="InspectionList.AsQueryable()"
-                                   ItemKey="@(m => m.Id)">
+                        <!-- DROPDOWN -->
+                        <div class="col-12 col-lg-2">
+                            <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
+                                <option value="">-- SCN Status --</option>
+                                <option value="Completed">SCN Completed</option>
+                                <option value="Pending">SCN Pending</option>
+                            </select>
+                        </div>
 
-                            @if (Columns.Count(c => c.IsVisible) >= 1)
-                            {
-                                foreach (var col in Columns.Where(c => c.IsVisible))
+                        <div class="col-12 col-lg-2">
+                            <select class="form-select form-select-sm shadow-sm"
+                                    value="@pageSize" @onchange="OnPageSizeChanged"
+                                    title="Select number of records per page">
+                                <option value="10" selected>10 per page</option>
+                                <option value="20">20 per page</option>
+                                <option value="50">50 per page</option>
+                            </select>
+                        </div>
+
+                        @if (CanCreate)
+                        {
+                            <div class="col-12 col-lg-2 ms-lg-auto text-end">
+                                <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                        @onclick="AddNewInspect">
+                                    <i class="bi bi-plus-square me-1"></i> Add New Inspection
+                                </button>
+                            </div>
+                        }
+                    </div>
+
+                    @if (InspectionList.Any())
+                    {
+                        <div class="table-responsive">
+                            <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
+                                       Items="InspectionList.AsQueryable()"
+                                       ItemKey="@(m => m.Id)">
+
+                                @if (Columns.Count(c => c.IsVisible) >= 1)
                                 {
-                                    <div>
-                                        @switch (col.Field)
-                                        {
-                                            case "Screen":
-                                                <PropertyColumn Title="Screen Type"
-                                                                Property="@(c => c.DcType)" />
-                                                break;
-                                            case "InspectionType":
-                                                <PropertyColumn Title="Inspection Type"
-                                                                Property="@(c => c.InspectionType)" />
-                                                break;
+                                    foreach (var col in Columns.Where(c => c.IsVisible))
+                                    {
+                                        <div>
+                                            @switch (col.Field)
+                                            {
+                                                case "Screen":
+                                                    <PropertyColumn Title="Screen Type"
+                                                                    Property="@(c => c.DcType)" />
+                                                    break;
+                                                case "InspectionType":
+                                                    <PropertyColumn Title="Inspection Type"
+                                                                    Property="@(c => c.InspectionType)" />
+                                                    break;
 
 
-                                            // Instrument
-                                            case "Inspection":
-                                                <PropertyColumn Title="Inspection Number"
-                                                                Property="@(x => $"{x.InspectNo}{x.Suffix}")"
-                                                                Sortable="false" />
-                                                break;
+                                                // Instrument
+                                                case "Inspection":
+                                                    <PropertyColumn Title="Inspection Number"
+                                                                    Property="@(x => $"{x.InspectNo}{x.Suffix}")"
+                                                                    Sortable="false" />
+                                                    break;
 
-                                            //SheetName
-                                            case "Sheet":
-                                                <PropertyColumn Title="SheetName"
-                                                                Property="@(c => c.SheetName)"
-                                                                Sortable="false" />
-                                                break;
-                                            case "Status":
-                                                <TemplateColumn Title="SCN Status" Context="x">
-                                                    @if (x.status)
-                                                    {
-                                                        <span class="badge bg-success rounded-pill px-3">
-                                                            <i class="bi bi-check-circle me-1"></i> Completed
-                                                        </span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                        </span>
-                                                    }
-                                                </TemplateColumn>
-                                                break;
-
-                                            // Inspection Date
-                                            case "Date":
-                                                <TemplateColumn Title="Date">
-                                                    <ChildContent Context="c">
-                                                        @(c.InspectDate?.ToString("dd/MM/yyyy") ?? "")
-                                                    </ChildContent>
-                                                </TemplateColumn>
-                                                break;
-
-                                            //DcNo
-                                            case "DcNo":
-                                                <PropertyColumn Title="Dc No."
-                                                                Property="@(c => c.DCNo)"
-                                                                Sortable="true" />
-                                                break;
-
-                                            //DcDate
-                                            case "DcDate":
-                                                <TemplateColumn Title="Dc Date">
-                                                    <ChildContent Context="c">
-                                                        @(c.DcDate?.ToString("dd/MM/yyyy") ?? "")
-                                                    </ChildContent>
-                                                </TemplateColumn>
-                                                break;
-
-                                            //Customer
-                                            case "Customer":
-                                                <PropertyColumn Title="Customer Name"
-                                                                Property="@(c => c.CustomerName)" />
-
-                                                break;
-
-                                            // Item Code
-                                            case "ItemCode":
-                                                @* <PropertyColumn Title="Itemcode/Part No."
-                                                                Property="@(c => c.ItemCode)" /> *@
-                                                <TemplateColumn Title="Item Code / Part No." Context="c">
-                                                    <div class="d-flex align-items-center justify-content-between">
-
-                                                        <!-- Item Code -->
-                                                        <span>@c.ItemCode</span>
-
-                                                        <!-- Attachment Icon -->
-                                                        @if (c.ItemId > 0 && attachmentCounts.TryGetValue(c.ItemId.HasValue ? c.ItemId.Value : 0, out var count) && count > 0)
+                                                //SheetName
+                                                case "Sheet":
+                                                    <PropertyColumn Title="SheetName"
+                                                                    Property="@(c => c.SheetName)"
+                                                                    Sortable="false" />
+                                                    break;
+                                                case "Status":
+                                                    <TemplateColumn Title="SCN Status" Context="x">
+                                                        @if (x.status)
                                                         {
-                                                            <button class="btn btn-link p-0"
-                                                                    title="@($"This Item has {count} attachment(s). Click to view.")"
-                                                                    @onclick="() => OpenAttachmentButton(c.ItemId.GetValueOrDefault(0), count)">
-                                                                <i class="bi bi-paperclip fs-4"></i>
-                                                            </button>
+                                                            <span class="badge bg-success rounded-pill px-3">
+                                                                <i class="bi bi-check-circle me-1"></i> Completed
+                                                            </span>
                                                         }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                                <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                            </span>
+                                                        }
+                                                    </TemplateColumn>
+                                                    break;
 
-                                                    </div>
-                                                </TemplateColumn>
-                                                break;
+                                                // Inspection Date
+                                                case "Date":
+                                                    <TemplateColumn Title="Date">
+                                                        <ChildContent Context="c">
+                                                            @(c.InspectDate?.ToString("dd/MM/yyyy") ?? "")
+                                                        </ChildContent>
+                                                    </TemplateColumn>
+                                                    break;
 
-                                            // Item Name
-                                            case "ItemName":
-                                                <PropertyColumn Title="ItemName"
-                                                                Property="@(c => c.ItemName)" />
-                                                break;
+                                                //DcNo
+                                                case "DcNo":
+                                                    <PropertyColumn Title="Dc No."
+                                                                    Property="@(c => c.DCNo)"
+                                                                    Sortable="true" />
+                                                    break;
 
-                                            // Status
-                                            case "Qty":
-                                                <PropertyColumn Title="Qty"
-                                                                Property="@(c => c.Qty)" />
-                                                break;
+                                                //DcDate
+                                                case "DcDate":
+                                                    <TemplateColumn Title="Dc Date">
+                                                        <ChildContent Context="c">
+                                                            @(c.DcDate?.ToString("dd/MM/yyyy") ?? "")
+                                                        </ChildContent>
+                                                    </TemplateColumn>
+                                                    break;
 
-                                            // Inspected By
-                                            case "Authorised":
-                                                <PropertyColumn Title="Inspected By"
-                                                                Property="@(c => c.InspectBy)" />
-                                                break;
+                                                //Customer
+                                                case "Customer":
+                                                    <PropertyColumn Title="Customer Name"
+                                                                    Property="@(c => c.CustomerName)" />
 
-                                            // Details
-                                            case "Remarks":
-                                                <PropertyColumn Title="Remarks"
-                                                                Property="@(c => c.Remarks)" />
-                                                break;
-                                            case "WONo":
-                                                <PropertyColumn Title="WO No."
-                                                                Property="@(c => c.WONo)" />
-                                                break;
+                                                    break;
+
+                                                // Item Code
+                                                case "ItemCode":
+                                                    @* <PropertyColumn Title="Itemcode/Part No."
+                                                                    Property="@(c => c.ItemCode)" /> *@
+                                                    <TemplateColumn Title="Item Code / Part No." Context="c">
+                                                        <div class="d-flex align-items-center justify-content-between">
+
+                                                            <!-- Item Code -->
+                                                            <span>@c.ItemCode</span>
+
+                                                            <!-- Attachment Icon -->
+                                                            @if (c.ItemId > 0 && attachmentCounts.TryGetValue(c.ItemId.HasValue ? c.ItemId.Value : 0, out var count) && count > 0)
+                                                            {
+                                                                <button class="btn btn-link p-0"
+                                                                        title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                        @onclick="() => OpenAttachmentButton(c.ItemId.GetValueOrDefault(0), count)">
+                                                                    <i class="bi bi-paperclip fs-4"></i>
+                                                                </button>
+                                                            }
+
+                                                        </div>
+                                                    </TemplateColumn>
+                                                    break;
+
+                                                // Item Name
+                                                case "ItemName":
+                                                    <PropertyColumn Title="ItemName"
+                                                                    Property="@(c => c.ItemName)" />
+                                                    break;
+
+                                                // Status
+                                                case "Qty":
+                                                    <PropertyColumn Title="Qty"
+                                                                    Property="@(c => c.Qty)" />
+                                                    break;
+
+                                                // Inspected By
+                                                case "Authorised":
+                                                    <PropertyColumn Title="Inspected By"
+                                                                    Property="@(c => c.InspectBy)" />
+                                                    break;
+
+                                                // Details
+                                                case "Remarks":
+                                                    <PropertyColumn Title="Remarks"
+                                                                    Property="@(c => c.Remarks)" />
+                                                    break;
+                                                case "WONo":
+                                                    <PropertyColumn Title="WO No."
+                                                                    Property="@(c => c.WONo)" />
+                                                    break;
+                                            }
+                                        </div>
+                                    }
+                                }
+
+                                <TemplateColumn Title="Actions" Context="c">
+                                    <div class="d-flex gap-2">
+                                        @if (CanEdit)
+                                        {
+                                            <a href="@($"IncomingInspection/update/{c.Id}")"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Edit Item">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                        @if (CanView)
+                                        {
+                                            <a href="@($"IncomingInspection/details/{c.Id}")"
+                                               class="btn btn-sm btn-outline-info"
+                                               title="View Inspection">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        }
+                                        @if (CanDelete)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    title="Delete Item"
+                                                    @onclick="() => HandleDelete(c.Id)">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
                                         }
                                     </div>
-                                }
-                            }
-
-                            <TemplateColumn Title="Actions" Context="c">
-                                <div class="d-flex gap-2">
-                                    @if (CanEdit)
-                                    {
-                                        <a href="@($"IncomingInspection/update/{c.Id}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit Item">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                    }
-                                    @if (CanView)
-                                    {
-                                        <a href="@($"IncomingInspection/details/{c.Id}")"
-                                           class="btn btn-sm btn-outline-info"
-                                           title="View Inspection">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                    }
-                                    @if (CanDelete)
-                                    {
-                                        <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Item"
-                                                @onclick="() => HandleDelete(c.Id)">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    }
-                                </div>
-                            </TemplateColumn>
-                        </QuickGrid>
-                    </div>
-
-
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
-                        <div class="d-flex align-items-center gap-2 justify-content-center">
-
-                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-skip-backward-fill"></i>
-                            </button>
-
-                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-arrow-left-circle"></i>
-                            </button>
-
-                            <span class="px-3 fw-semibold">
-                                Page @currentPage of @totalPages
-                            </span>
-
-                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-arrow-right-circle"></i>
-                            </button>
-
-                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-skip-forward-fill"></i>
-                            </button>
-
+                                </TemplateColumn>
+                            </QuickGrid>
                         </div>
-                    </div>
 
-                    <div class="card-footer bg-white border-0 mt-3">
-                        <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
 
-                            <button class="btn btn-primary d-flex align-items-center px-3">
-                                <i class="bi bi-printer me-2"></i>
-                                Print
-                            </button>
+                        <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                            <div class="d-flex align-items-center gap-2 justify-content-center">
 
+                                <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
+
+                                <span class="px-3 fw-semibold">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                            </div>
                         </div>
-                    </div>
+
+
+                        <div class="card-footer bg-white border-0 mt-3">
+                            <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
+
+                                <button class="btn btn-primary d-flex align-items-center px-3"
+                                        @onclick="ShowPendingGRNs">
+                                    <i class="bi bi-hourglass-split me-2"></i>
+                                    Pending GRN's
+                                </button>
+
+                                <button class="btn btn-primary d-flex align-items-center px-3"
+                                        @onclick=ExportInspRecords>
+                                    <i class="bi bi-printer me-2"></i>
+                                    Print
+                                </button>
+
+                            </div>
+                        </div>
+
+
+
+                    }
+                    else
+                    {
+                        <p class="text-center mt-4 text-muted">No categories available.</p>
+                    }
 
                 }
                 else
                 {
-                    <p class="text-center mt-4 text-muted">No categories available.</p>
+                    <div class="card pending-grn-card shadow-sm">
+
+                        <!-- Card Header -->
+                        <div class="card-header pending-grn-header d-flex justify-content-between align-items-center">
+
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="pending-grn-icon">
+                                    <i class="bi bi-clipboard2-check"></i>
+                                </div>
+
+                                <div>
+                                    <h5 class="mb-0 fw-semibold">Pending GRN's</h5>
+                                    <small class="text-white-50">
+                                        GRN records waiting for inspection
+                                    </small>
+                                </div>
+
+                                <div>
+                                    <label class="form-label">GRN Type</label>
+                                    <select class="form-select form-select-sm shadow-sm"
+                                            value="@SelectedGRNType"
+                                            @onchange="OntypeChanged"
+                                            title="Select DC Type">
+
+                                        <option value="All">All</option>
+                                        <option value="Purchase">Purchase</option>
+                                        <option value="SubCon">SubCon</option>
+                                        <option value="Labour">Labour</option>
+                                        <option value="Prod. Comp">Prod. Comp</option>
+                                        <option value="Prod. Assembly">Prod. Assembly</option>
+                                    </select>
+                                </div>
+
+
+                            </div>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-light rounded-circle close-grn-btn"
+                                    title="Close"
+                                    @onclick="ClosePendingGRN">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="card-body p-0">
+
+                            @if (GrnPendingdata?.Any() == true)
+                            {
+                                <div class="table-responsive pending-grn-table-wrapper">
+                                    <table class="table table-hover align-middle mb-0 pending-grn-table">
+
+                                        <thead>
+                                            <tr>
+                                                @for (int i = 0; i < GRNColumns.Count; i++)
+                                                {
+                                                    @if (!GRNHiddenColumns.Contains(GRNColumnFields[i]))
+                                                    {
+                                                        <th>@GRNColumns[i]</th>
+                                                    }
+                                                }
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            @if (IEnumerableFilteredGrnPendingdata.Any())
+                                            {
+                                                @foreach (var item in IEnumerableFilteredGrnPendingdata)
+                                                {
+                                                    <tr>
+                                                        @foreach (var field in GRNColumnFields)
+                                                        {
+                                                            @if (!GRNHiddenColumns.Contains(field))
+                                                            {
+                                                                <td>
+                                                                    @if (item.TryGetValue(field, out var value))
+                                                                    {
+                                                                        @if (field == "Type")
+                                                                        {
+                                                                            <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2">
+                                                                                @value
+                                                                            </span>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @(value ?? "")
+                                                                        }
+                                                                    }
+
+                                                                </td>
+                                                            }
+                                                        }
+                                                    </tr>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <tr>
+                                                    <td colspan="@(GRNColumns.Count - GRNHiddenColumns.Count)"
+                                                        class="text-center py-4 text-muted">
+                                                        No records found for selected GRN Type.
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="pending-grn-empty text-center py-5">
+                                    <i class="bi bi-clipboard-x"></i>
+                                    <h6 class="mt-3 fw-semibold">No Pending GRN Records</h6>
+                                    <p class="text-muted mb-0">
+                                        All GRN items are inspected or no pending quantity is available.
+                                    </p>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+
+                            <small class="fw-semibold text-primary">
+                                Total: @(GrnPendingdata?.Count ?? 0) Records
+                            </small>
+                        </div>
+
+                    </div>
+                    
                 }
-            </div>
+                
+               </div>
         </div>
     </div>
 }
@@ -394,6 +630,39 @@ else
     private string ScreenTitle => "Incoming Inspection";
     private string MachineIcon => "bi bi-tools";
     public List<GridColumn> Columns { get; set; } = new();
+
+
+    private bool IsGrnPending { get; set; } = false;
+
+    private List<Dictionary<string, object>> GrnPendingdata = new();
+
+    private List<string> GRNColumns = new();
+    private List<string> GRNColumnFields = new();
+    private List<string> GRNHiddenColumns = new();
+
+
+    private string SelectedGRNType { get; set; } = "All";
+
+    private List<Dictionary<string, object>> FilteredGrnPendingdata = new();
+
+    private IEnumerable<Dictionary<string, object>> IEnumerableFilteredGrnPendingdata =>
+GrnPendingdata?
+  .Where(s =>
+      string.IsNullOrWhiteSpace(SelectedGRNType) ||
+      SelectedGRNType == "All" ||
+      string.Equals(
+          s["Type"]?.ToString(),
+          SelectedGRNType,
+          StringComparison.OrdinalIgnoreCase
+      )
+  )
+  .Select((s, index) =>
+  {
+      s["SlNo"] = index + 1;
+      return s;
+  })
+?? Enumerable.Empty<Dictionary<string, object>>();
+
 
     public async Task InitializeColumns(bool hidden)
     {
@@ -901,4 +1170,161 @@ else
             isProcessing = false;
         }
     }
+
+
+    private async Task ExportInspRecords()
+    {
+
+        try
+        {
+            if (InspectionList == null || !InspectionList.Any())
+            {
+                await _js.ToastrError("No Inspection records found.");
+                return;
+            }
+
+            var dataList = GetInspectionExportData();
+
+            var bytes = await ExcelExportService.ExportPendingDataToExcel(dataList, "GRN Inspection", "GRN Inspection Details");
+
+            if (bytes == null || bytes.Length == 0)
+            {
+                await _js.ToastrError("Excel file generation failed.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(base64, "GRNInspection.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in ExportInspRecords");
+
+            await _js.ToastrError("Error while exporting Inspection records!");
+        }
+
+    }
+
+    private DataTable GetInspectionExportData()
+    {
+        var visibleColumns = Columns
+            .Where(c => c.IsVisible)
+            .ToList();
+
+        DataTable dt = new DataTable();
+
+        // Define Excel column headings
+        foreach (var col in visibleColumns)
+        {
+            string columnName = col.Field switch
+            {
+                "Screen" => "Screen Type",
+                "InspectionType" => "Inspection Type",
+                "Inspection" => "Inspection Number",
+                "Sheet" => "SheetName",
+                "Status" => "SCN Status",
+                "Date" => "Date",
+                "DcNo" => "Dc No.",
+                "DcDate" => "Dc Date",
+                "Customer" => "Customer Name",
+                "ItemCode" => "Itemcode/Part No.",
+                "ItemName" => "ItemName",
+                "Qty" => "Qty",
+                "Authorised" => "Inspected By",
+                "Remarks" => "Remarks",
+                _ => col.Field
+            };
+
+            dt.Columns.Add(columnName);
+        }
+
+        // Populate Excel data
+        foreach (var item in InspectionList)
+        {
+            DataRow dr = dt.NewRow();
+
+            for (int i = 0; i < visibleColumns.Count; i++)
+            {
+                dr[i] = visibleColumns[i].Field switch
+                {
+                    "Screen" => item.DcType?.ToString() ?? "",
+                    "InspectionType" => item.InspectionType?.ToString() ?? "",
+                    "Inspection" => $"{item.InspectNo}{item.Suffix}",
+                    "Sheet" => item.SheetName ?? "",
+
+                    "Status" => item.status ? "Completed" : "Pending",
+
+                    "Date" => item.InspectDate?.ToString("dd/MM/yyyy") ?? "",
+                    "DcNo" => item.DCNo ?? "",
+                    "DcDate" => item.DcDate?.ToString("dd/MM/yyyy") ?? "",
+
+                    "Customer" => item.CustomerName ?? "",
+                    "ItemCode" => item.ItemCode ?? "",
+                    "ItemName" => item.ItemName ?? "",
+                    "Qty" => item.Qty,
+                    "Authorised" => item.InspectBy ?? "",
+                    "Remarks" => item.Remarks ?? "",
+
+                    _ => ""
+                };
+            }
+
+            dt.Rows.Add(dr);
+        }
+
+        return dt;
+    }
+
+
+
+    private async Task ShowPendingGRNs()
+    {
+        try
+        {
+            IsGrnPending = true;
+            GRNColumns = new() { "SubId", "Id", "Type", "DocNo", "Docdate", "ItemId", "ItemCode", "ItemName", "Qty", "BalQty", "UnitPrice", "Remark" };
+
+            GRNColumnFields = new() { "SubId", "Id", "Type", "DocNo", "DocDate", "ItemId", "ItemCode", "ItemName", "Qty", "BalQty", "UnitPrice", "Remark" };
+
+            GRNHiddenColumns = new() { "SubId", "Id", "ItemId" };
+            GrnPendingdata = await inspectionservice.GetPendingGRNList();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Incoming Inspection List");
+        }
+    }
+    private void ClosePendingGRN()
+    {
+        IsGrnPending = false;
+    }
+    private async Task OntypeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            SelectedGRNType = e.Value?.ToString() ?? "";
+
+
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error OnStatusChanged in Purchase Quotation List");
+
+            await _js.ToastrError(
+                "Failed to Load Purchase Quotation List filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 }

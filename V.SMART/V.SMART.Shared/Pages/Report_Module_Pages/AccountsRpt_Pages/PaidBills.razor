@@ -358,31 +358,27 @@ else
                     <div class="row g-3 align-items-end">
 
                         <div class="col-md-2">
-
                             <div class="filter-item">
-
                                 <label>From Date</label>
 
                                 <input type="date"
                                        class="form-control"
-                                       @bind="FromDate" />
-
+                                       @bind="FromDate"
+                                       @bind:format="yyyy-MM-dd"
+                                       @bind:after="OnDateChanged" />
                             </div>
-
                         </div>
 
                         <div class="col-md-2">
-
                             <div class="filter-item">
-
                                 <label>To Date</label>
 
                                 <input type="date"
                                        class="form-control"
-                                       @bind="ToDate" />
-
+                                       @bind="ToDate"
+                                       @bind:format="yyyy-MM-dd"
+                                       @bind:after="OnDateChanged" />
                             </div>
-
                         </div>
 
                         <div class="col-md-2">
@@ -411,15 +407,14 @@ else
                         </div>
 
                         <div class="col-md-3">
-
                             <div class="filter-item">
 
-                                <label>Paid Customer</label>
+                                <label>@PartyLabel</label>
 
                                 <select class="form-select"
                                         @onchange="OnCustomerChanged">
 
-                                    <option value="">Select Customer</option>
+                                    <option value="">Select @PartyLabel</option>
 
                                     @if (PaidCustomers != null && PaidCustomers.Any())
                                     {
@@ -434,7 +429,6 @@ else
                                 </select>
 
                             </div>
-
                         </div>
 
                         <div class="col-md-3">
@@ -497,7 +491,7 @@ else
 
                                 <tr>
 
-                                    <th>Customer Name</th>
+                                    <th>@PartyLabel Name</th>
                                     <th>PaymentType</th>
                                     <th>Payment & Adj No</th>
                                     <th>Trans Date</th>
@@ -606,6 +600,8 @@ else
 
     private int? SelectedCustomerId { get; set; }
 
+    private string PartyLabel { get; set; } = "Customer";
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -660,6 +656,13 @@ else
     {
         SelectedBillType = e.Value?.ToString() ?? "";
 
+        PartyLabel = SelectedBillType switch
+        {
+            "Sales" or "Labour" or "Service Bill Out" => "Customer",
+            "Purchase" or "Subcontract" or "Service Bill In" => "Vendor",
+            _ => "Customer"
+        };
+
         if (!string.IsNullOrEmpty(SelectedBillType))
         {
             AllData = await paidBillsService.GetPaidBills(
@@ -675,12 +678,10 @@ else
         else
         {
             PaidCustomers.Clear();
-
             SelectedCustomerId = null;
-
             PaidBillsVMs.Clear();
-
             AllData.Clear();
+            PaidInvoices.Clear();
         }
     }
 
@@ -852,5 +853,27 @@ else
                 "Error occurred while exporting Excel."
             );
         }
+    }
+
+
+    private async Task OnDateChanged()
+    {
+        if (string.IsNullOrEmpty(SelectedBillType))
+            return;
+
+        if (FromDate.HasValue && ToDate.HasValue &&
+            FromDate.Value.Date > ToDate.Value.Date)
+        {
+            await _JS.ToastrError("From Date cannot be greater than To Date.");
+            return;
+        }
+
+        AllData = await paidBillsService.GetPaidBills(
+            SelectedBillType,
+            FromDate,
+            ToDate
+        );
+
+        PaidBillsVMs = AllData;
     }
 }

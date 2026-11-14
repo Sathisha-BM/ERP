@@ -32,7 +32,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         // 🔹 GRN-specific logic
-        Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+     int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task ValidateBeforeRevertAsync(int grnSubId);
         Task<(bool CanDelete, string Message)> CanDeleteGRNAsync(int grnId, int screenCode);
         Task UpsertPurchGRNShortCloseAsync(PurchaseGRNVM purchaseGRNVM);
@@ -62,7 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task DeleteAndResequenceAsync(PurchaseGRNSubVM subitem, PurchaseGRNVM grnVM, int screenCode);
         Task<bool> GetPurchaseGRNByIdIsCancelAsync(int GRNId);
 
-        Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status);
+        Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status, DateTime fromDate, DateTime toDate);
 
         Task<List<Dictionary<string, object>>> GetPendingPurchPoDetailsAsync(DateTime? fromDate, DateTime? toDate);
         Task<bool> CheckItemInspectionRequiredAsync(int itemId);

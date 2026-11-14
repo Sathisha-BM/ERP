@@ -47,8 +47,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         /////////////
 
-        Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
+        Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task<(bool CanDelete, string Message)> CanDeleteSubconDcOutgoingAsync(int dcId, int screenCode);
         Task<bool> DeleteSubconDcByDcIdAsync(int dcId, int screenCode);
 
@@ -103,7 +103,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<bool> IsDocumentUploaded(int Dcid);
 
-        Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status);
+        //Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status);
+        Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status, DateTime fromDate, DateTime toDate);
         Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetPendingPODetailsAsync(DateTime? fromDate, DateTime? toDate, int? storeId);
 

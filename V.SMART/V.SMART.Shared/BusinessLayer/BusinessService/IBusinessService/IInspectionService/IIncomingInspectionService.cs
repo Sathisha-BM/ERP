@@ -18,6 +18,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService
 {
@@ -87,5 +88,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
 
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
+
+
+
+        Task<RouteCardVM?> GetRouteCardbyRCIdAsync(long GRNNo, string dcType);
+
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
+
+        Task<List<Dictionary<string, object>>> GetPendingGRNList();
     }
 }

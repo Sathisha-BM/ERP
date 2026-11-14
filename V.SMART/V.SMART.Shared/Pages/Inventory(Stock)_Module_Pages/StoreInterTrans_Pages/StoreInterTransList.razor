@@ -26,11 +26,13 @@
 </BsModal>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-    @if (ActiveModal == "InstantSearch")
+    @if (ActiveModal == "instantSearch")
     {
-        @* <InstantSearch screenName="@ScreenName"
-                       isInstantSearch="true"
-                       OnSearch="HandleInstantSearch" /> *@
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -87,6 +89,13 @@ else
                         </div>
                     </div>
 
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
                     <div class="col-12 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm" 
                                 @onchange="OnPageSizeChanged"
@@ -97,16 +106,7 @@ else
                         </select>
                     </div>
 
-                    <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                @onchange="OnStatusChanged" 
-                                value="@selectedStatus"
-                                title="Select status of records">
-                            <option value="">-- Select Status --</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Pending">Pending</option>
-                        </select>
-                    </div>
+                   
 
                     @if (CanCreate)
                     {
@@ -176,20 +176,7 @@ else
                                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
                                                 break;
 
-                                            case "InterStoreTransfer":
-                                                <TemplateColumn Title="InterStore Status" Context="c">
-                                                    @if (c.StoreInterTransSubVMs != null && c.StoreInterTransSubVMs.Any(x => x.BalQty == 0))
-                                                    {
-                                                        <span class="badge bg-success">Completed</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning">Pending</span>
-                                                    }
-                                                </TemplateColumn>
-
-
-                                                break;
+                                           
 
                                             // 🔹 Audit Info
                                             case "CreatedBy":
@@ -304,7 +291,7 @@ else
     private IQueryable<StoreInterTrans> ISTQueryable => interstoretrans.AsQueryable();
     private List<StoreInterTrans> FilteredISTs = new();
     private List<StoreInterTransVM> FilteredIST = new();
-    private Dictionary<string, string?> SearchFilters = new();
+ 
 
     // Modal state
     private bool isModalVisible = false;
@@ -313,6 +300,23 @@ else
 
     //Instant Search
     [Parameter] public EventCallback<Dictionary<string, string?>> OnSearch { get; set; }
+
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+    // === Paging & Search ===
+    private int totalItems;
+    // private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
+
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+    private DateTime FromDate { get; set; } = DateTime.Today.Month >= 4
+   ? new DateTime(DateTime.Today.Year, 4, 1)
+   : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime ToDate { get; set; } =
+        DateTime.Today;
 
     private PaginationState pagination = new() { ItemsPerPage = 10 };
     public List<GridColumn> Columns { get; set; } = new();
@@ -398,23 +402,45 @@ else
         selectedStatus = e.Value?.ToString() ?? "";
         FilteredIST = filteredIST.ToList();   // refresh list based on new status
     }
-
-    private async Task LoadAllISTDetailsAsync()
+     
+    private async Task RefreshPage()
     {
-        isProcessing = true;
         try
         {
-            StoreInterTransVMs = await _storeInterTransService.GetAllISTDetailsAsync() ?? Enumerable.Empty<StoreInterTransVM>();
+            isProcessing = true;
+            await LoadAllISTDetailsAsync();
+            StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "LoadAllISTDetailsAsync");
-            await _js.ToastrError("Failed to LoadAll IST DetailsAsync Data");
-            StoreInterTransVMs = Enumerable.Empty<StoreInterTransVM>();
+            await _logs.LogDeveloperError(ex, "Error refreshing data in Purchase Invoice List");
+            await _js.ToastrError("Failed to refresh Purchase Invoice List.");
         }
         finally
         {
             isProcessing = false;
+        }
+    }
+    private async Task LoadAllISTDetailsAsync()
+    {
+        try
+        {
+            var fromDate = FromDate;
+            var toDate = ToDate;
+            var result = await _storeInterTransService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters,
+                fromDate, toDate
+            );
+
+            FilteredIST = result.invVms;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error loading data in Purchase Invoice List");
+            await _js.ToastrError("Failed to load Purchase Invoice List.");
         }
     }
 
@@ -438,7 +464,7 @@ else
 
             // 🔹 Calculated Info
             new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
-             new() { Title = "InterStore Status", Field = "InterStoreTransfer", IsVisible = true },
+           
 
             // 🔹 Remarks
             new() { Title = "Remark", Field = "MainRemark", IsVisible = true },
@@ -500,108 +526,108 @@ else
 
     }
 
-    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
-    {
-        try
-        {
-            isProcessing = true;
-            SearchFilters = filters;
+    // private async Task HandleInstantSearch(Dictionary<string, string?> filters)
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         SearchFilters = filters;
 
-            var uiFiltered = ApplyFilters(StoreInterTransVMs).ToList();
+    //         var uiFiltered = ApplyFilters(StoreInterTransVMs).ToList();
 
-            if (uiFiltered.Any())
-            {
-                FilteredIST = uiFiltered;
-            }
-            else
-            {
-                StoreInterTransVMs = await _storeInterTransService.GetAllISTDetailsAsync();
-                FilteredIST = ApplyFilters(StoreInterTransVMs).ToList();
-            }
+    //         if (uiFiltered.Any())
+    //         {
+    //             FilteredIST = uiFiltered;
+    //         }
+    //         else
+    //         {
+    //             StoreInterTransVMs = await _storeInterTransService.GetAllISTDetailsAsync();
+    //             FilteredIST = ApplyFilters(StoreInterTransVMs).ToList();
+    //         }
 
-            isModalVisible = false;
-            StateHasChanged();
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
+    //         isModalVisible = false;
+    //         StateHasChanged();
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
 
 
 
-    private IEnumerable<StoreInterTransVM> ApplyFilters(IEnumerable<StoreInterTransVM> query)
-    {
-        foreach (var f in SearchFilters)
-        {
-            string key = f.Key;
-            string? value = f.Value;
+    // private IEnumerable<StoreInterTransVM> ApplyFilters(IEnumerable<StoreInterTransVM> query)
+    // {
+    //     foreach (var f in SearchFilters)
+    //     {
+    //         string key = f.Key;
+    //         string? value = f.Value;
 
-            if (string.IsNullOrWhiteSpace(value))
-                continue;
+    //         if (string.IsNullOrWhiteSpace(value))
+    //             continue;
 
-            switch (key)
-            {
-                case "ISTNo":
-                    query = query.Where(i =>
-                        !string.IsNullOrWhiteSpace(i.ISTNo) &&
-                        i.ISTNo.Trim().StartsWith(value.Trim())); 
-                    break;
+    //         switch (key)
+    //         {
+    //             case "ISTNo":
+    //                 query = query.Where(i =>
+    //                     !string.IsNullOrWhiteSpace(i.ISTNo) &&
+    //                     i.ISTNo.Trim().StartsWith(value.Trim())); 
+    //                 break;
 
-                case "ISTDate":
-                    if (DateTime.TryParse(value, out var istDate))
-                        query = query.Where(i => i.ISTDate.Date == istDate.Date);
-                    break;
+    //             case "ISTDate":
+    //                 if (DateTime.TryParse(value, out var istDate))
+    //                     query = query.Where(i => i.ISTDate.Date == istDate.Date);
+    //                 break;
 
-                case "StoreIssueId":
-                    if (int.TryParse(value, out var fromStore))
-                        query = query.Where(i => i.StoreIdFrom == fromStore);
-                    break;
+    //             case "StoreIssueId":
+    //                 if (int.TryParse(value, out var fromStore))
+    //                     query = query.Where(i => i.StoreIdFrom == fromStore);
+    //                 break;
 
-                case "StoreAddId":
-                    if (int.TryParse(value, out var toStore))
-                        query = query.Where(i => i.StoreIdTo == toStore);
-                    break;
+    //             case "StoreAddId":
+    //                 if (int.TryParse(value, out var toStore))
+    //                     query = query.Where(i => i.StoreIdTo == toStore);
+    //                 break;
 
-                case "StoreIssName":
-                    query = query.Where(i => i.StoreIssName != null &&
-                                             i.StoreIssName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                    break;
+    //             case "StoreIssName":
+    //                 query = query.Where(i => i.StoreIssName != null &&
+    //                                          i.StoreIssName.Contains(value, StringComparison.OrdinalIgnoreCase));
+    //                 break;
 
-                case "StoreAddName":
-                    query = query.Where(i => i.StoreAddName != null &&
-                                             i.StoreAddName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                    break;
+    //             case "StoreAddName":
+    //                 query = query.Where(i => i.StoreAddName != null &&
+    //                                          i.StoreAddName.Contains(value, StringComparison.OrdinalIgnoreCase));
+    //                 break;
 
-                case "MainRemark":
-                    query = query.Where(i => i.MainRemark != null &&
-                                             i.MainRemark.Contains(value, StringComparison.OrdinalIgnoreCase));
-                    break;
+    //             case "MainRemark":
+    //                 query = query.Where(i => i.MainRemark != null &&
+    //                                          i.MainRemark.Contains(value, StringComparison.OrdinalIgnoreCase));
+    //                 break;
 
-                case "CreatedBy":
-                    query = query.Where(i => i.CreatedBy != null &&
-                                             i.CreatedBy.Contains(value, StringComparison.OrdinalIgnoreCase));
-                    break;
+    //             case "CreatedBy":
+    //                 query = query.Where(i => i.CreatedBy != null &&
+    //                                          i.CreatedBy.Contains(value, StringComparison.OrdinalIgnoreCase));
+    //                 break;
 
-                case "ModifiedBy":
-                    query = query.Where(i => i.ModifiedBy != null &&
-                                             i.ModifiedBy.Contains(value, StringComparison.OrdinalIgnoreCase));
-                    break;
+    //             case "ModifiedBy":
+    //                 query = query.Where(i => i.ModifiedBy != null &&
+    //                                          i.ModifiedBy.Contains(value, StringComparison.OrdinalIgnoreCase));
+    //                 break;
 
-                case "FromDate":
-                    if (DateTime.TryParse(value, out var fromDate))
-                        query = query.Where(i => i.ISTDate.Date >= fromDate.Date);
-                    break;
+    //             case "FromDate":
+    //                 if (DateTime.TryParse(value, out var fromDate))
+    //                     query = query.Where(i => i.ISTDate.Date >= fromDate.Date);
+    //                 break;
 
-                case "ToDate":
-                    if (DateTime.TryParse(value, out var toDate))
-                        query = query.Where(i => i.ISTDate.Date <= toDate.Date);
-                    break;
-            }
-        }
+    //             case "ToDate":
+    //                 if (DateTime.TryParse(value, out var toDate))
+    //                     query = query.Where(i => i.ISTDate.Date <= toDate.Date);
+    //                 break;
+    //         }
+    //     }
 
-        return query;
-    }
+    //     return query;
+    // }
 
 
 
@@ -668,6 +694,27 @@ else
         finally
         {
             DeleteISTId = 0;
+        }
+    }
+
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllISTDetailsAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error applying search filters in Purchase Invoice List");
+            await _js.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

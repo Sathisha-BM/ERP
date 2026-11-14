@@ -1250,6 +1250,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                           && po.CustId == CustId
                           && sub.WoNO != null
                           && sub.WoNO != ""
+                    orderby sub.WoNO descending
                     select sub.WoNO
                 ).FirstOrDefaultAsync();
 
@@ -1272,6 +1273,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                           && po.CustId == CustId
                           && sub.WoNO != null
                           && sub.WoNO != ""
+                    orderby sub.WoNO descending
                     select sub.WoNO
                 ).FirstOrDefaultAsync();
 
@@ -2867,21 +2869,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             }
         }
 
-        public async Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId)
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? rcSubId)
         {
+            if (!rcSubId.HasValue || rcSubId.Value <= 0)
+                return null;
+
             var routeCard = await _unitOfWork.RouteCards.GetQueryable()
-                 .Where(x => x.RouteCardSubs.Any(sub => sub.RCSubId == rcSubId.Value))
-                 .Select(rc => new RouteCardVM
-                 {
-                     RCId = rc.RCId,
-                     RCNo = rc.RCNo,
-                     CompItemId = rc.CompItemId,
-                     RMId = rc.RMId
-                 })
-                 .FirstOrDefaultAsync();
+                .AsNoTracking()
+                .Where(c => c.RouteCardSubs.Any(s => s.RCSubId == rcSubId.Value))
+                .Select(c => new
+                {
+                    Parent = c,
+                    SubRecords = c.RouteCardSubs
+                        .Where(s => s.RCSubId == rcSubId.Value)
+                        .ToList()
+                })
+                .FirstOrDefaultAsync();
 
+            if (routeCard == null)
+                return null;
 
-            return routeCard;
+            var result = _mapper.Map<RouteCardVM>(routeCard.Parent);
+
+            result.RouteCardSubVMs = _mapper.Map<List<RouteCardSubVM>>(
+                routeCard.SubRecords);
+
+            return result;
         }
         public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
         {

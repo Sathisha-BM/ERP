@@ -273,12 +273,12 @@ namespace V.SMART
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
-            builder.Services.AddDbContext<MasterDbContext>(options =>
-                options.UseSqlServer("Server=DESKTOP-R60MNGC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+            //builder.Services.AddDbContext<MasterDbContext>(options =>
+            //    options.UseSqlServer("Server=DESKTOP-R60MNGC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             //GM Customer
-            //builder.Services.AddDbContext<MasterDbContext>(options =>
-            //    options.UseSqlServer("Server=GMIERP-SRV-001\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+            builder.Services.AddDbContext<MasterDbContext>(options =>
+                options.UseSqlServer("Server=GMIERP-SRV-001\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             //Raj Fish  Customer
             //builder.Services.AddDbContext<MasterDbContext>(options =>

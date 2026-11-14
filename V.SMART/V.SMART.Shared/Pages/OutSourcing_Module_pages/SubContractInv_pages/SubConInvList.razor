@@ -398,7 +398,7 @@ else
                                 <!-- From Date -->
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="FromDate"
+                                    <input type="date" @bind="DCFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -407,7 +407,7 @@ else
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">To:</label>
 
-                                    <input type="date" @bind="ToDate"
+                                    <input type="date" @bind="DCToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -481,11 +481,11 @@ else
     private int scnPendingCount = 0;
     private SubConInvVM SubConInvVMs { get; set; } = new();
 
-    private DateTime FromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime DCFromDate { get; set; } = DateTime.Today.Month >= 4
        ? new DateTime(DateTime.Today.Year, 4, 1)
        : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime ToDate { get; set; } =
+    private DateTime DCToDate { get; set; } =
         DateTime.Today;
 
 
@@ -635,11 +635,13 @@ else
         try
         {
 
-            var result = await _invService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = DCFromDate;
+            var toDate = DCToDate;
+            var result = await _invService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters, fromDate, toDate);
 
             PurchaseInvoiceVMs = result.Invies;
-            totalItems = result.TotalCount;
-
+            this.totalItems = result.TotalCount;
             foreach (var item in PurchaseInvoiceVMs)
             {
                 UploadStatus[item.InvId] = await _invService.IsDocumentUploaded(item.InvId);
@@ -915,7 +917,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _invService.GetSubContractInvoicePendingList(selectedStatus);
+            var exportData = await _invService.GetSubContractInvoicePendingList(selectedStatus, DCFromDate, DCToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SubContractInvExport", "SubContract Invoice's Pending List");
@@ -939,7 +941,7 @@ else
     {
         try
         {
-            if (FromDate > ToDate)
+            if (DCFromDate > DCToDate)
                 return;
 
             await LoadAllPurchaseInvoiceDetailsAsync();
@@ -963,8 +965,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = FromDate;
-            var toDate = ToDate;
+            var fromDate = DCFromDate;
+            var toDate = DCToDate;
             SCNData = await _invService.GetSCNDetailsAsync(fromDate, toDate);
             IsSCNModalVisible = true;
         }

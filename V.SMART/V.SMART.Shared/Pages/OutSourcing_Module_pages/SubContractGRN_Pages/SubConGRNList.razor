@@ -459,7 +459,7 @@ else
                                 <!-- From Date -->
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="GrnFromDate"
+                                    <input type="date" @bind="PoFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -468,7 +468,7 @@ else
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">To:</label>
 
-                                    <input type="date" @bind="GrnToDate"
+                                    <input type="date" @bind="PoToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -543,11 +543,11 @@ else
 
     private Dictionary<int, bool> UploadStatus = new();
 
-    private DateTime GrnFromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime PoFromDate { get; set; } = DateTime.Today.Month >= 4
    ? new DateTime(DateTime.Today.Year, 4, 1)
    : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime GrnToDate { get; set; } =
+    private DateTime PoToDate { get; set; } =
         DateTime.Today;
 
     private SubConGRNVM SubConGRNVM { get; set; } = new();
@@ -734,7 +734,10 @@ else
         isProcessing = true;
         try
         {
-            var result = await _grnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
+            var result = await _grnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize,
+                filters: SearchFilters, fromDate, toDate);
             SubConGRNVMs = result.SubconGRNVMs;
             this.totalItems = result.TotalCount;
 
@@ -1031,7 +1034,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _grnService.GetSubContractGrnPendingList(selectedStatus);
+            var exportData = await _grnService.GetSubContractGrnPendingList(selectedStatus, PoFromDate, PoToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SubContractGRNExport", "SubContract GRN's Pending List");
@@ -1054,7 +1057,7 @@ else
     {
         try
         {
-            if (GrnFromDate > GrnToDate)
+            if (PoFromDate > PoToDate)
                 return;
 
             await LoadAllSubconGRNDetailsAsync();
@@ -1077,9 +1080,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = GrnFromDate;
-            var toDate = GrnToDate;
-
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
             DcData = await _grnService.GetDCDetailsByVendorId(fromDate, toDate);
             IsDcModalVisible = true;
         }
@@ -1362,8 +1364,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = GrnFromDate;
-            var toDate = GrnToDate;
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
             await ConfigureJobOrderColumns();
 
             MachineList = await _grnService.GetAllActiveMachinesAsync();

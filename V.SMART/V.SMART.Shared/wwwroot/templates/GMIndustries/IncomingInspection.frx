@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/02/2026 15:21:55" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPT3/WlncIhBYoFh3H3N3Q9EfCkz0c8FksGSTSlIwQ5SNaWPm6FPB9nJin79AkKmX5uRZi+AcRwcqfaL3DlCJYrpd+Agj7KXNnJKaYnz3+WXkXuelH04nLnQvpjGCBOGz0nPYeaXh3DYaZEUinRroJGl0=">
+      <ProcedureDataSource Name="Sp_IncomingInspection" DataType="System.Int32" Enabled="true" TableName="Sp_IncomingInspection" SelectCommand="Sp_IncomingInspection">
+        <Column Name="InspectDetails" DataType="System.String"/>
+        <Column Name="DcDetails" DataType="System.String"/>
+        <Column Name="Grnno" DataType="System.String"/>
+        <Column Name="RMName" DataType="System.String"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="AcceptQty" DataType="System.Decimal"/>
+        <Column Name="RejQty" DataType="System.Decimal"/>
+        <Column Name="ReWorkQty" DataType="System.Decimal"/>
+        <Column Name="SlNo" DataType="System.Int32"/>
+        <Column Name="Desc" DataType="System.String"/>
+        <Column Name="Dimens" DataType="System.String"/>
+        <Column Name="LoTol" DataType="System.String"/>
+        <Column Name="HiTol" DataType="System.String"/>
+        <Column Name="Comp1" DataType="System.String"/>
+        <Column Name="Comp2" DataType="System.String"/>
+        <Column Name="Comp3" DataType="System.String"/>
+        <Column Name="Comp4" DataType="System.String"/>
+        <Column Name="Comp5" DataType="System.String"/>
+        <Column Name="Comp6" DataType="System.String"/>
+        <Column Name="Comp7" DataType="System.String"/>
+        <Column Name="Comp8" DataType="System.String"/>
+        <Column Name="Comp9" DataType="System.String"/>
+        <Column Name="Comp10" DataType="System.String"/>
+        <Column Name="Comp11" DataType="System.String"/>
+        <Column Name="Comp12" DataType="System.String"/>
+        <Column Name="Comp13" DataType="System.String"/>
+        <Column Name="Comp14" DataType="System.String"/>
+        <Column Name="Comp15" DataType="System.String"/>
+        <Column Name="Instrument" DataType="System.String"/>
+        <Column Name="DefectName" DataType="System.String"/>
+        <Column Name="Remark" DataType="System.String"/>
+        <Column Name="InspectDate" DataType="System.DateTime"/>
+        <Column Name="ItemCode" DataType="System.String"/>
+        <Column Name="ItemName" DataType="System.String"/>
+        <ProcedureParameter Name="@Id" DataType="8" DefaultValue="1" Direction="Input"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="Parameter" DataType="System.String" AsString=""/>
+  </Dictionary>
+  <ReportPage Name="Page1" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" Border.Lines="All" Watermark.Enabled="true" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="1047.06" Height="76.9">
+      <PictureObject Name="Picture1" Left="3.14" Top="1.84" Width="133.64" Height="72.6" Image=""/>
+      <TextObject Name="Text175" Left="268" Top="21.17" Width="493.5" Height="31.9" Text="INCOMING INSPECTION REPORT" Font="Verdana, 18pt, style=Bold"/>
+      <LineObject Name="Line9" Left="153.53" Top="1.18" Height="75.56"/>
+      <LineObject Name="Line28" Left="899.88" Top="1.89" Height="74.04"/>
+      <TextObject Name="Text208" Left="902" Top="3.04" Width="122.37" Height="17.9" Text="Doc.No:TL-QA-F-01" Padding="0, 0, 0, 0" VertAlign="Center" Font="Verdana, 8pt"/>
+      <TextObject Name="Text209" Left="901.83" Top="28.74" Width="101.37" Height="17.9" Text="Rev.No-00" Padding="0, 0, 0, 0" VertAlign="Center" Font="Verdana, 8pt"/>
+      <TextObject Name="Text210" Left="901.84" Top="54.15" Width="100.37" Height="16.9" Text="Date-17-7-2022" Padding="0, 0, 0, 0" VertAlign="Center" Font="Verdana, 8pt"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="80.1" Width="1047.06" Height="97.31" Border.Lines="Top">
+      <LineObject Name="Line31" Left="330.54" Top="0.81" Height="34.37"/>
+      <LineObject Name="Line12" Left="605.83" Top="-0.09" Height="73.52"/>
+      <LineObject Name="Line14" Left="818.74" Top="-0.09" Height="96.5"/>
+      <LineObject Name="Line13" Left="416" Top="0.63" Height="96.68"/>
+      <LineObject Name="Line15" Left="949.97" Top="0.31" Height="73.65"/>
+      <TextObject Name="Text98" Left="1.33" Top="1.58" Width="147.41" Height="31.82" Text="Supplier / Customer Name:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text186" Left="822.17" Top="3.31" Width="126.14" Height="29.54" Text="Part Name:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text212" Left="333.37" Top="2.92" Width="80.86" Height="29.92" Text="P.O No." Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text213" Left="609.08" Top="3.65" Width="66.05" Height="27.64" Text="Part No.:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text215" Left="418.02" Top="3.93" Width="185.1" Height="29.16" Text="[Sp_IncomingInspection.DcDetails]" Padding="0, 0, 0, 0" Font="Calibri, 10pt"/>
+      <TextObject Name="Text181" Left="678.53" Top="2.96" Width="137.81" Height="31.06" Text="[Sp_IncomingInspection.ItemCode]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text182" Left="952.14" Top="2.95" Width="92.88" Height="29.92" Text="[Sp_IncomingInspection.ItemName]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <LineObject Name="Line16" Left="-1.85" Top="35.47" Width="1047.2"/>
+      <TextObject Name="Text29" Left="1.03" Top="39.24" Width="50.03" Height="31.44" Text="D.C No.:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="txtPONo" Left="57.54" Top="39.13" Width="92.25" Height="32.2" Text="[Sp_IncomingInspection.DcDetails]" Padding="0, 0, 0, 0" Font="Calibri, 10pt"/>
+      <LineObject Name="Line30" Left="220.07" Top="73.83" Height="-38.37"/>
+      <TextObject Name="Text184" Left="417.53" Top="38.59" Width="94.55" Height="34.1" Text="RM Lot Batch #:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text187" Left="820.06" Top="39.12" Width="129.56" Height="32.58" Text="Inspection Report No:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text205" Left="678.98" Top="38.78" Width="138.68" Height="33.7" Text="[Sp_IncomingInspection.InspectDate]" Format="Date" Format.Format="d" Font="Calibri, 10pt"/>
+      <TextObject Name="Text211" Left="158.87" Top="40.05" Width="59.03" Height="31.44" Text="Heat No.:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text214" Left="607.83" Top="38.9" Width="66.33" Height="31.44" Text="Date of Inspection:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text207" Left="953.55" Top="38.12" Width="91.78" Height="32.96" Text="[Sp_IncomingInspection.InspectDetails]" Font="Calibri, 10pt"/>
+      <LineObject Name="Line17" Left="-0.12" Top="73.58" Width="1046.2"/>
+      <TextObject Name="Text218" Left="329.98" Top="75.75" Width="85.65" Height="21.56" Text="Qty Accepted:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text219" Left="680.14" Top="75.73" Width="86.03" Height="18.9" Text="Qty Rejected:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text216" Left="1.98" Top="75.37" Width="83.79" Height="19.66" Text="Qty Received:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text217" Left="156.37" Top="75.75" Width="88.69" Height="18.9" Text="Qty Inspected:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text232" Left="158" Top="2.27" Width="162.28" Height="31.04" Font="Arial, 10pt"/>
+      <LineObject Name="Line55" Left="677.35" Top="0.66" Height="95.97"/>
+      <LineObject Name="Line60" Left="54.79" Top="35.61" Height="37.78"/>
+      <TextObject Name="Text233" Left="222.56" Top="40.1" Width="191.79" Height="31.82" Fill.Color="White" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line61" Left="513.31" Top="38.11" Height="34.95"/>
+      <TextObject Name="Text234" Left="515.13" Top="38.82" Width="88.8" Height="32.96" Fill.Color="White" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line62" Left="153.51" Top="-0.37" Height="97.51"/>
+    </PageHeaderBand>
+    <ColumnHeaderBand Name="ColumnHeader1" Top="180.61" Width="1047.06" Height="37.57" Fill.Color="White" Guides="24.57">
+      <LineObject Name="Line4" Left="0.88" Top="-1" Width="1045.2"/>
+      <TextObject Name="Text37" Left="0.11" Top="-0.49" Width="45.8" Height="37.02" Border.Lines="Left, Right" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text38" Left="46.13" Top="-0.11" Width="107.48" Height="37.02" Border.Lines="Right" Text="Dimension" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text42" Left="522.28" Top="18.89" Width="46.43" Height="17.78" Border.Lines="Right, Top" Text="02" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text43" Left="568.76" Top="18.89" Width="44.92" Height="17.78" Border.Lines="Right, Top" Text="03" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text53" Left="614.23" Top="18.89" Width="41.47" Height="17.78" Border.Lines="Right, Top" Text="04" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text54" Left="474.58" Top="18.89" Width="47.26" Height="17.78" Border.Lines="Right, Top" Text="01" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text142" Left="655.6" Top="19" Width="46.33" Height="17.78" Border.Lines="Right, Top" Text="05" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text143" Left="702.85" Top="19" Width="52.47" Height="17.78" Border.Lines="Right, Top" Text="06" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text144" Left="755.1" Top="19" Width="45.47" Height="17.78" Border.Lines="Right, Top" Text="07" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text145" Left="801.35" Top="19" Width="46.09" Height="17.78" Border.Lines="Right, Top" Text="08" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text146" Left="847.6" Top="19" Width="49.85" Height="17.78" Border.Lines="Right, Top" Text="09" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text150" Left="946.7" Width="99.92" Height="36.78" Border.Lines="Right" Text="Remark" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text190" Left="153.88" Top="-0.87" Width="92.91" Height="37.9" Border.Lines="Right" Text="Specifcations" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text193" Left="475.09" Top="0.13" Width="471.54" Height="18.9" Text="Observations:" HorzAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text194" Left="897" Top="19.29" Width="50.09" Height="17.4" Border.Lines="Top" Text="10" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text196" Left="360.16" Top="-0.75" Width="114.5" Height="37.4" Border.Lines="Right" Text="Instrument ID No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line23" Left="947.13" Top="-1.85" Height="39.42"/>
+      <TextObject Name="Text195" Left="247.53" Top="-1.11" Width="111.98" Height="38.02" Border.Lines="Right" Text="Instrument Name" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line57" Left="328.19" Top="-1.59" Height="-23.74"/>
+      <LineObject Name="Line58" Left="246.68" Top="-1.53" Height="-23.74"/>
+      <LineObject Name="Line59" Left="86.89" Top="-2.57" Height="-22.98"/>
+    </ColumnHeaderBand>
+    <DataBand Name="Data1" Top="221.38" Width="1047.06" Height="34.4">
+      <LineObject Name="Line6" Width="718.2"/>
+      <TextObject Name="txtSlNo" Top="0.56" Width="45.8" Height="33.02" Border.Lines="Right, Bottom" Text="[Sp_IncomingInspection.SlNo]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="txtUOM" Left="153.87" Top="0.56" Width="93.09" Height="33.02" Border.Lines="Right, Bottom" Text="[Sp_IncomingInspection.LoTol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="txtPartNo" Left="45.8" Top="0.56" Width="107.95" Height="33.02" Border.Lines="Right, Bottom" Text="[Sp_IncomingInspection.Desc]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text55" Left="247.66" Top="0.56" Width="111.74" Height="33.02" Border.Lines="Right, Bottom" Text="[Sp_IncomingInspection.HiTol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text152" Left="360.45" Top="0.67" Width="114.07" Height="33.02" Border.Lines="Bottom" Text="[Sp_IncomingInspection.Instrument]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text154" Left="474.39" Width="47.49" Height="34.02" Border.Lines="All" Text="[Sp_IncomingInspection.Comp1]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text155" Left="522.56" Width="46.25" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp2]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text158" Left="946.3" Top="0.38" Width="100.62" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Remark]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text162" Left="613.81" Width="41.35" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp4]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text163" Left="569.74" Width="43.73" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp3]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text165" Left="655.1" Width="46.73" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp5]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text167" Left="702.62" Width="52.63" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp6]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text169" Left="755.32" Width="45.59" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp7]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text198" Left="800.97" Top="0.27" Width="46.73" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp8]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text199" Left="848.14" Top="0.32" Width="48.87" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp9]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text200" Left="897.01" Top="0.24" Width="50.25" Height="34.02" Border.Lines="Right, Top, Bottom" Text="[Sp_IncomingInspection.Comp10]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="258.98" Width="1047.06" Height="183" Border.Lines="Top, Bottom" PrintOnBottom="true">
+      <TextObject Name="Text52" Left="1.46" Top="125.97" Width="976.01" Height="15.9" Text="Legends: NDF-No dents &amp; Scratches observed, DSF-Dents and Scratches Found, NF-Not Found, FD-FOD Detected (use Comment cell to write details of Observations)" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line24" Left="-0.78" Top="122.56" Width="1049.2"/>
+      <LineObject Name="Line34" Left="942.04" Top="143.79" Height="38.07"/>
+      <LineObject Name="Line35" Left="523.09" Top="143.75" Height="38.07"/>
+      <LineObject Name="Line36" Left="106.12" Top="143.45" Height="35.8"/>
+      <LineObject Name="Line26" Left="345.95" Top="144.69" Height="38.07"/>
+      <LineObject Name="Line27" Left="757.06" Top="145.78" Height="37.04"/>
+      <LineObject Name="Line33" Left="887.87" Top="144.93" Height="38.07"/>
+      <LineObject Name="Line25" Left="217.1" Top="146.28" Height="35.8"/>
+      <TextObject Name="Text51" Left="0.22" Top="152.79" Width="102.78" Height="18.06" Text="Inspected By:" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text220" Left="220.16" Top="153" Width="40.78" Height="17.06" Text="Sign" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text221" Left="347.91" Top="152.92" Width="47.78" Height="17.06" Text="Date:" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text223" Left="889.83" Top="152.78" Width="48.78" Height="20.06" Text="Date:" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text159" Left="526.4" Top="154.45" Width="105.45" Height="18.14" Text="Approved By:" HorzAlign="Center" VertAlign="Bottom" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text222" Left="760.08" Top="154.24" Width="40.78" Height="17.06" Text="Sign" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <LineObject Name="Line54" Left="0.11" Top="145.34" Width="1049.2"/>
+      <TextObject Name="Text224" Left="-0.37" Top="3.82" Width="108.03" Height="18.9" Text="Dents &amp; Scratches" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text225" Left="-0.42" Top="26.86" Width="108.03" Height="18.9" Text="FOD Detection" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text226" Left="0.54" Top="50.17" Width="108.03" Height="18.9" Text="Warpedge" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text227" Left="1.64" Top="97.13" Width="75.03" Height="18.9" Text="Comments:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line37" Left="228.48" Top="1.63" Height="118.09"/>
+      <LineObject Name="Line38" Left="473.95" Top="1.16" Height="118.06"/>
+      <TextObject Name="Text228" Left="230.66" Top="2.73" Width="108.03" Height="18.9" Text="Visual Inspection" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text229" Left="230.61" Top="25.77" Width="108.03" Height="18.9" Text="Visual Inspection" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text230" Left="231.57" Top="49.09" Width="108.03" Height="18.9" Text="Visual Inspection" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line39" Left="-0.41" Top="24.62" Width="1048.35"/>
+      <LineObject Name="Line40" Left="-0.71" Top="47.7" Width="1048.35"/>
+      <LineObject Name="Line41" Left="-1.16" Top="70.74" Width="1049.35"/>
+      <LineObject Name="Line42" Left="-0.38" Top="95.65" Width="1048.78"/>
+      <LineObject Name="Line44" Left="521.61" Top="0.81" Height="118.06"/>
+      <LineObject Name="Line45" Left="568.87" Top="1.18" Height="118.06"/>
+      <LineObject Name="Line46" Left="613.1" Top="0.79" Height="118.06"/>
+      <LineObject Name="Line47" Left="655.05" Top="0.8" Height="118.06"/>
+      <LineObject Name="Line48" Left="701.52" Top="1.18" Height="118.06"/>
+      <LineObject Name="Line49" Left="754.85" Top="1.18" Height="118.06"/>
+      <LineObject Name="Line50" Left="800.57" Top="1.55" Height="118.06"/>
+      <LineObject Name="Line51" Left="847.43" Top="0.82" Height="118.06"/>
+      <LineObject Name="Line52" Left="896.6" Top="1.55" Height="118.06"/>
+      <LineObject Name="Line53" Left="946.63" Top="1.58" Height="118.06"/>
+      <TextObject Name="Text231" Left="35.67" Top="73.2" Width="189.03" Height="18.9" Text="Results (A=Accepted,R=Rejected)" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PageFooter1" Top="445.18" Width="1047.06" Height="18.9" Border.Lines="Top">
+      <TextObject Name="Text3" Left="465.25" Width="151.2" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

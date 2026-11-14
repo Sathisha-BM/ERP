@@ -99,7 +99,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
 
-        Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status);
+        Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status, DateTime fromDate, DateTime toDate);
 
         Task<IEnumerable<Process>> SearchProcessAsync(string searchText);
 

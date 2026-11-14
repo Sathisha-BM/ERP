@@ -42,8 +42,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
+        private readonly IReportExecutor _report;
 
-        
 
         public LabourSCNService(
             IUnitOfWork unitOfWork,
@@ -51,7 +51,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -59,7 +60,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
-            
+            _report = report;
+
         }
 
         //Companydetails
@@ -168,8 +170,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
 
-        public async Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
-            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
+        public async Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
@@ -182,7 +184,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 .AsQueryable()
                 .Where(x => (!fromDate.HasValue || x.SCNDate >= fromDate.Value.Date) &&
                         (!toDate.HasValue || x.SCNDate < toDate.Value.Date.AddDays(1)));
-                   
+
                 if (filters != null)
                 {
                     foreach (var f in filters)
@@ -1952,11 +1954,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status)
+        //public async Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status)
+        //{
+        //    try
+        //    {
+        //        var result = await _commonService.ExecuteStatusSPAsync<LabourSCNStatusListVM>("Sp_GetLabourSCNStatusList", status);
+        //        return result.ToList();
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+
+        public async Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<LabourSCNStatusListVM>("Sp_GetLabourSCNStatusList", status);
+                var parameters = new[]
+               {
+            new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+            new SqlParameter("@FromDate",fromDate.Date),
+            new SqlParameter("@ToDate",toDate.Date)
+        };
+                var result = await _report.ExecuteAsync<LabourSCNStatusListVM>("Sp_GetLabourSCNStatusList", parameters);
                 return result.ToList();
             }
             catch (Exception ex)

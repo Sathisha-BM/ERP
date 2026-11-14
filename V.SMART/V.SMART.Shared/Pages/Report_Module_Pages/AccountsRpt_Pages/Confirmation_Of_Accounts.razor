@@ -170,28 +170,21 @@ else
                 <div class="row g-3">
 
 
-                    <div class="col-md-2">
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">From Date</label>
+                            <input type="date"
+                                   class="form-control"
+                                   @bind="FromDate"
+                                   @bind:after="OnDateChanged" />
+                        </div>
 
-                        <label class="form-label fw-semibold">
-                            From Date
-                        </label>
-
-                        <input type="date"
-                               class="form-control" @bind="FromDate" />
-
-                    </div>
-
-
-                    <div class="col-md-2">
-
-                        <label class="form-label fw-semibold">
-                            To Date
-                        </label>
-
-                        <input type="date"
-                               class="form-control" @bind="ToDate" />
-
-                    </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">To Date</label>
+                            <input type="date"
+                                   class="form-control"
+                                   @bind="ToDate"
+                                   @bind:after="OnDateChanged" />
+                        </div>
 
 
                     <div class="col-md-3">
@@ -213,9 +206,9 @@ else
                     <div class="col-md-3">
                         @if (IsIncome)
                         {
-                            <label class="form-label fw-semibold">
-                                Select Vendor/Supplier
-                            </label>
+                                <label class="form-label fw-semibold">
+                                    Select Customer
+                                </label>
 
                             <select class="form-select" @onchange="OnCustomerChanged">
                                 <option value="" disabled selected>Select Type</option>
@@ -936,6 +929,29 @@ else
             await _loggingService.LogDeveloperError(ex, "Error while exporting Pending Bills Excel");
 
             await _js.InvokeVoidAsync("alert", "Error occurred while exporting Excel.");
+        }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            allCustomers = await AccountReportService.GetAllCustomersAsync(
+                selectedType,
+                FromDate ?? DateTime.Now.AddDays(-7),
+                ToDate ?? DateTime.Now
+            );
+
+            allVendors = await AccountReportService.GetAllVendorsAsync(
+                selectedType,
+                FromDate ?? DateTime.Now.AddDays(-7),
+                ToDate ?? DateTime.Now
+            );
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(
+                ex, "Error loading OnDateChanged");
         }
     }
 

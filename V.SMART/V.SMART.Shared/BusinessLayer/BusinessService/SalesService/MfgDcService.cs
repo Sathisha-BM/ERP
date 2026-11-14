@@ -2276,16 +2276,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         }
 
 
-        public async Task<List<MfgDcPendingVM>> GetMfgDCPendingList(string status)
+        public async Task<List<MfgDcPendingVM>> GetMfgDCPendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
                 return await _report.ExecuteAsync<MfgDcPendingVM>("Sp_GetMfgDcPendingList",
-                new SqlParameter("@Status",
-                    string.IsNullOrWhiteSpace(status)
-                    ? DBNull.Value
-                    : status));
-
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
             }
             catch (Exception ex)
             {

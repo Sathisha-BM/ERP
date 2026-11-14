@@ -28,7 +28,7 @@ namespace V.SMART.Shared.Mappings.LabourGRN_Profile
                 .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty))
                 .ForMember(dest => dest.CategoryCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryCode : 0))
                 .ForMember(dest => dest.LabourCost, opt => opt.MapFrom(src => src.Item!.AssemblyPrice))
-                .ForMember(dest => dest.RefPoNo, opt => opt.MapFrom(src => src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PONo : string.Empty))
+                .ForMember(dest => dest.RefPoNo, opt => opt.MapFrom(src =>src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PONo + src.MfgPoSub.MfgPo.Suffix : string.Empty))
                 .ForMember(dest => dest.RefPoDate,opt => opt.MapFrom(src => src.MfgPoSub != null && src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PODate: (DateTime?)null))
                 .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.MfgPoSub.BalQty))
                 .ForMember(dest => dest.LineNo, opt => opt.MapFrom(src => src.MfgPoSub.LineNo))

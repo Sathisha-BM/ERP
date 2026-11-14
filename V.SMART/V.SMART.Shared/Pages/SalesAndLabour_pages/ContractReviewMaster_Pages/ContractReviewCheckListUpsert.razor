@@ -371,32 +371,125 @@ else
                         <div class="col-12 mt-2">
                             <div class="card h-100 shadow-sm">
 
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Item Details</span>
+                                <div class="card-header bg-primary-subtle text-dark">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                                        <span class="fw-bold fs-6">Item Details</span>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                        type="button"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false">
+                                                    <i class="bi bi-layout-three-columns me-1"></i>
+                                                    Columns
+                                                </button>
+
+                                                <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                     style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                    @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                    {
+                                                        <div class="form-check mb-1" @key="col">
+                                                            <input class="form-check-input"
+                                                                   type="checkbox"
+                                                                   id="column_@col.Title"
+                                                                   checked="@col.IsVisible"
+                                                                   @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                            <label class="form-check-label small"
+                                                                   for="column_@col.Title">
+                                                                @col.Title
+                                                            </label>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
                                 </div>
+
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1800px;">
                                             <thead class="custom-blue">
                                                 <tr>
-                                                    <th style="width:60px;">Sl.No</th>
-                                                    <th style="width:150px;">Part No.</th>
-                                                    <th style="width:200px;">Description</th>
-                                                    <th style="width:100px;">UOM</th>
-                                                    <th style="width:100px;">Qty</th>
-                                                    <th style="width:120px;">Unit Price</th>
-                                                    <th style="width:120px;">CGST%</th>
-                                                    <th style="width:120px;">SGST%</th>
-                                                    <th style="width:120px;">IGST%</th>
-                                                    <th style="width:150px;">Issue</th>
-                                                    <th style="width:170px;">Further Revision</th>
-                                                    <th style="width:180px;">Delivery Terms</th>
-                                                    <th style="width:140px;">Lead Time</th>
-                                                    <th style="width:160px;">Mode Of Transp.</th>
-                                                    <th style="width:130px;">Type</th>
-                                                    <th style="width:180px;">Customer Specific</th>
-                                                    <th style="width:220px;">Risk In Order Acceptance</th>
-                                                    <th style="width:200px;">Remarks</th>
+                                                    
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.SlNo)))
+                                                    {
+                                                        <th style="width:50px;">Sl.No</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.ItemCode)))
+                                                    {
+                                                        <th style="width:150px;">Part No.</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.ItemName)))
+                                                    {
+                                                        <th style="width:200px;">Description</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.MeasureUnit)))
+                                                    {
+                                                        <th style="width:100px;">UOM</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.Qty)))
+                                                    {
+                                                        <th style="width:100px;">Qty</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.UnitPrice)))
+                                                    {
+                                                        <th style="width:120px;">Unit Price</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.LineCGSTRate)))
+                                                    {
+                                                        <th style="width:120px;">CGST %</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.LineSGSTRate)))
+                                                    {
+                                                        <th style="width:120px;">SGST %</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.LineIGSTRate)))
+                                                    {
+                                                        <th style="width:120px;">IGST %</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.Issue)))
+                                                    {
+                                                        <th style="width:150px;">Issue</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.FurtherRevision)))
+                                                    {
+                                                        <th style="width:170px;">Further Revision</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.DeliveryTerms)))
+                                                    {
+                                                        <th style="width:180px;">Delivery Terms</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.LeadTime)))
+                                                    {
+                                                        <th style="width:140px;">Lead Time</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.ModeOfTransport)))
+                                                    {
+                                                        <th style="width:160px;">Mode Of Transport</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.Type)))
+                                                    {
+                                                        <th style="width:130px;">Type</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.CustomerSplReq)))
+                                                    {
+                                                        <th style="width:180px;">Customer Specific </th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.RiskOrderAccept)))
+                                                    {
+                                                        <th style="width:220px;">Risk Order Accept </th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ContractReviewSubVM.Remarks)))
+                                                    {
+                                                        <th style="width:200px;">Remarks </th>
+                                                    }
                                                 </tr>
 
                                             </thead>
@@ -407,108 +500,163 @@ else
                                                     @foreach (var enq in ContractReviewVMS.ContractReviewSubVMS)
                                                     {
                                                         <tr>
-                                                            <td>@enq.SlNo</td>
-                                                            <td>@enq.ItemCode</td>
-                                                            <td>@enq.ItemName</td>
-                                                            <td>@enq.MeasureUnit</td>
-                                                            <td>@enq.Qty</td>
-                                                            <td>@enq.UnitPrice</td>
+                                                            
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.SlNo)))
+                                                            {
+                                                                <td>@enq.SlNo</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.ItemCode)))
+                                                            {
+                                                                <td>@enq.ItemCode</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.ItemName)))
+                                                            {
+                                                                <td>@enq.ItemName</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.MeasureUnit)))
+                                                            {
+                                                                <td>@enq.MeasureUnit</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.Qty)))
+                                                            {
+                                                                <td>@enq.Qty</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.UnitPrice)))
+                                                            {
+                                                                <td>@enq.UnitPrice</td>
+                                                            }
+                                                          
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.LineIGSTRate)))
+                                                            {
+                                                                <td>
+                                                                    <InputNumber @bind-Value="enq.LineCGSTRate"
+                                                                                 class="form-control form-control-sm"
+                                                                                 placeholder="Enter CGST"
+                                                                                 title="Enter CGST Percentage" />
+                                                                    <ValidationMessage For="@(() => enq.LineCGSTRate)" />
+                                                                </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.LineSGSTRate)))
+                                                            {
+                                                                <td>
+                                                                    <InputNumber @bind-Value="enq.LineSGSTRate"
+                                                                                 class="form-control form-control-sm"
+                                                                                 placeholder="Enter SGST"
+                                                                                 title="Enter SGST Percentage" />
+                                                                    <ValidationMessage For="@(() => enq.LineSGSTRate)" />
+                                                                </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.LineIGSTRate)))
+                                                            {
+                                                                <td>
+                                                                    <InputNumber @bind-Value="enq.LineIGSTRate"
+                                                                                 class="form-control form-control-sm"
+                                                                                 placeholder="Enter IGST"
+                                                                                 title="Enter IGST Percentage" />
+                                                                    <ValidationMessage For="@(() => enq.LineIGSTRate)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputNumber @bind-Value="enq.LineCGSTRate"
-                                                                             class="form-control form-control-sm"
-                                                                             placeholder="Enter CGST"
-                                                                             title="Enter CGST Percentage" />
-                                                                <ValidationMessage For="@(() => enq.LineCGSTRate)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.Issue)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.Issue"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Issue Details"
+                                                                               title="Issue Details" />
+                                                                    <ValidationMessage For="@(() => enq.Issue)" />
+                                                                </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.FurtherRevision)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.FurtherRevision"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Further Revision"
+                                                                               title="Further Revision" />
+                                                                    <ValidationMessage For="@(() => enq.FurtherRevision)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputNumber @bind-Value="enq.LineSGSTRate"
-                                                                             class="form-control form-control-sm"
-                                                                             placeholder="Enter SGST"
-                                                                             title="Enter SGST Percentage" />
-                                                                <ValidationMessage For="@(() => enq.LineSGSTRate)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.DeliveryTerms)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.DeliveryTerms"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Delivery Terms"
+                                                                               title="Delivery Terms" />
+                                                                    <ValidationMessage For="@(() => enq.DeliveryTerms)" />
+                                                                </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.LeadTime)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.LeadTime"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Lead Time"
+                                                                               title="Lead Time" />
+                                                                    <ValidationMessage For="@(() => enq.LeadTime)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputNumber @bind-Value="enq.LineIGSTRate"
-                                                                             class="form-control form-control-sm"
-                                                                             placeholder="Enter IGST"
-                                                                             title="Enter IGST Percentage" />
-                                                                <ValidationMessage For="@(() => enq.LineIGSTRate)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.ModeOfTransport)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.ModeOfTransport"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Mode of Transport"
+                                                                               title="Mode of Transport" />
+                                                                    <ValidationMessage For="@(() => enq.ModeOfTransport)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.Issue"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Issue Details"
-                                                                           title="Issue Details" />
-                                                                <ValidationMessage For="@(() => enq.Issue)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.Type)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.Type"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Type"
+                                                                               title="Type" />
+                                                                    <ValidationMessage For="@(() => enq.Type)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.FurtherRevision"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Further Revision"
-                                                                           title="Further Revision" />
-                                                                <ValidationMessage For="@(() => enq.FurtherRevision)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.CustomerSplReq)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.CustomerSplReq"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Customer Specific Requirement"
+                                                                               title="Customer Specific Requirement" />
+                                                                    <ValidationMessage For="@(() => enq.CustomerSplReq)" />
+                                                                </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.DeliveryTerms"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Delivery Terms"
-                                                                           title="Delivery Terms" />
-                                                                <ValidationMessage For="@(() => enq.DeliveryTerms)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.RiskOrderAccept)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.RiskOrderAccept"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Risk in Order Acceptance"
+                                                                               title="Risk in Order Acceptance" />
+                                                                    <ValidationMessage For="@(() => enq.RiskOrderAccept)" />
+                                                                </td>
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.LeadTime"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Lead Time"
-                                                                           title="Lead Time" />
-                                                                <ValidationMessage For="@(() => enq.LeadTime)" />
-                                                            </td>
+                                                            }
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.ModeOfTransport"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Mode of Transport"
-                                                                           title="Mode of Transport" />
-                                                                <ValidationMessage For="@(() => enq.ModeOfTransport)" />
-                                                            </td>
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.Type"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Type"
-                                                                           title="Type" />
-                                                                <ValidationMessage For="@(() => enq.Type)" />
-                                                            </td>
+                                                            @if (ShowColumn(nameof(ContractReviewSubVM.RiskOrderAccept)))
+                                                            {
+                                                                <td>
+                                                                    <InputText @bind-Value="enq.Remarks"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Remarks"
+                                                                               title="Remarks" />
+                                                                    <ValidationMessage For="@(() => enq.Remarks)" />
+                                                                </td>
 
-                                                            <td>
-                                                                <InputText @bind-Value="enq.CustomerSplReq"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Customer Specific Requirement"
-                                                                           title="Customer Specific Requirement" />
-                                                                <ValidationMessage For="@(() => enq.CustomerSplReq)" />
-                                                            </td>
-
-                                                            <td>
-                                                                <InputText @bind-Value="enq.RiskOrderAccept"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Risk in Order Acceptance"
-                                                                           title="Risk in Order Acceptance" />
-                                                                <ValidationMessage For="@(() => enq.RiskOrderAccept)" />
-                                                            </td>
-
-                                                            <td>
-                                                                <InputText @bind-Value="enq.Remarks"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Enter Remarks"
-                                                                           title="Remarks" />
-                                                                <ValidationMessage For="@(() => enq.Remarks)" />
-                                                            </td>
+                                                            }
+                                                            
                                                         </tr>
                                                     }
                                                 }
@@ -691,7 +839,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
-
+            await LoadColumns();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -1351,6 +1499,37 @@ else
     private void SetReviewHeaderValue(ContractReviewMasterVM row,string header,string? value)
     {
         row.ReviewHeaderValues[header] = value ?? string.Empty;
+    }
+
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(ContractReviewSubVM.SlNo))) count++;
+        if (ShowColumn(nameof(ContractReviewSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(ContractReviewSubVM.ItemName))) count++;
+        if (ShowColumn(nameof(ContractReviewSubVM.MeasureUnit))) count++;
+        if (ShowColumn(nameof(ContractReviewSubVM.HSNCode))) count++;
+
+        return count;
+    }
+    private int GetRemainingFooterColumns()
+    {
+        int totalVisible = Columns.Count(x => x.IsVisible);
+
+        int usedColumns = 0;
+
+        return Math.Max(0, usedColumns + 1);
     }
 
 }

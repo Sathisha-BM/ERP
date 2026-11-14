@@ -94,11 +94,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> UpdateTDSAmountAsync(PurchaseInvoiceVM purchgInvoiceVM);
         #endregion
 
-        Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
 
-        Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status);
+        Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status, DateTime fromDate, DateTime toDate);
 
         Task<bool> IsDocumentUploaded(int invId);
 

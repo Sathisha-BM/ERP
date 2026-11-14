@@ -17,6 +17,9 @@ namespace V.SMART.Shared.Data.Planning.ComponentRouteCard
         public bool MfgOrLab { get; set; } = true;
         public bool IsManual { get; set; } = false;
 
+        [StringLength(12)]
+        public string? Prefix { get; set; }
+
         [Required]
         public string RCNo { get; set; }
 

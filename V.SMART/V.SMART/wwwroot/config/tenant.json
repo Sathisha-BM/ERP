@@ -1,6 +1,6 @@
 ﻿{
   "Tenant": "BSPL",
-  "HostName": "localhost",
-  "CompanyName": "localhost",
-  "ServerPath": "\\\\BsplServer\\E\\STAFF FOLDER\\Tarak"
+  "HostName": "GMIndustries",
+  "CompanyName": "GMIndustries",
+  "ServerPath": "\\\\Gmierp-srv-001\\erp-shared"
 }

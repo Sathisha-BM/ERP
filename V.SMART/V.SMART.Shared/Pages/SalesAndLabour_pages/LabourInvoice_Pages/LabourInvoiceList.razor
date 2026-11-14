@@ -948,10 +948,13 @@ else
         try
         {
 
+            var fromDate = LabDcFromDate;
+            var toDate = LabDcToDate;
             var result = await _LabourInvoiceService.SearchWithDynamicFilterAsync(
                pageNumber: currentPage,
                pageSize: pageSize,
-               filters: SearchFilters
+               filters: SearchFilters,
+               fromDate, toDate
            );
 
             LabourInvoiceVMs = result.LabInv;
@@ -1356,7 +1359,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _LabourInvoiceService.GetLabourInvoiceStatusListAsync(Status);
+            var exportData = await _LabourInvoiceService.GetLabourInvoiceStatusListAsync(Status,LabDcFromDate,LabDcToDate);
 
             if (exportData == null || !exportData.Any())
                 return;

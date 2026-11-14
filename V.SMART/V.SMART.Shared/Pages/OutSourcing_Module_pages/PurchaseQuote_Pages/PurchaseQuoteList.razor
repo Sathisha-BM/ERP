@@ -603,10 +603,13 @@ else
     {
         try
         {
+            var fromDate = EnquiryFromDate;
+            var toDate = EnquiryToDate;
             var result = await purchaseQuoteService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters,
+                fromDate, toDate
             );
 
             PurchaseQuoteVMs = result.purchaseQuoteVMs;
@@ -1104,7 +1107,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await purchaseQuoteService.GetPurchSubQuotePendingList(selectedStatus);
+            var exportData = await purchaseQuoteService.GetPurchSubQuotePendingList(selectedStatus,EnquiryFromDate,EnquiryToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PurchaseQuotation", "Purchase and SubContract Quote's Pending List");

@@ -50,5 +50,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<string> GenerateNewInspectionNoAsync();
 
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
+
+        Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid);
+
+        Task<int> GetRMidAsync(int compid, int processid);
     }
 }

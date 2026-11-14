@@ -11,6 +11,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
     {
         public int FesId { get; set; }
 
+        public string? Prefix { get; set; }
+
         [Required(ErrorMessage = "Feasibility No. is required.")]
         [StringLength(20, ErrorMessage = "Feasibility No. cannot exceed 20 characters.")]
         public string FesNo { get; set; }

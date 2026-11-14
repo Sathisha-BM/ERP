@@ -96,7 +96,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<bool> GetParamemterLisAsync();
 
-        Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status);
+        //Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status);
+        Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status, DateTime fromDate, DateTime toDate);
 
         Task<bool> IsDocumentUploaded(int scnId);
         Task<bool> GetRejectionSelectionEnableAsync();

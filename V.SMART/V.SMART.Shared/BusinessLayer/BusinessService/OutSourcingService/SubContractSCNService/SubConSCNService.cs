@@ -1,5 +1,7 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Vml.Office;
+using FastReport;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -10,6 +12,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
@@ -35,6 +38,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IProductionLogService _ProductionLogService;
+        private readonly IReportExecutor _report;
 
         public SubConSCNService(
             IUnitOfWork unitOfWork,
@@ -42,12 +46,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IProductionLogService productionLogService)
+            IMapper mapper, IProductionLogService productionLogService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _stockManagerService = stockManagerService;
+            _report = report;
             _logs = logs;
             _mapper = mapper;
             _ProductionLogService = productionLogService;
@@ -153,7 +158,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         // 🔹 Production Assembly SCN operations
 
         public async Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters)
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.SubConSCNs.GetQueryable()
                 .Include(j => j.IssueStore)
@@ -163,7 +168,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 .Include(j => j.SubConSCNSubs)
                     .ThenInclude(s => s.SubConGRNSub)
                 .Include(j => j.vendor)
-                .AsQueryable();
+                .AsQueryable()
+                 .Where(x => (!fromDate.HasValue || x.SCNDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.SCNDate < toDate.Value.Date.AddDays(1)));
 
             if (filters != null)
             {
@@ -528,18 +535,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             try
             {
                 var entity = await _unitOfWork.SubConSCNs.GetQueryable()
-                    .Include(q => q.SubConSCNSubs)
-                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.SubConGRNSub).ThenInclude(g=>g.SubConGRNs)
-                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.Item)
-                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
-                     .Include(q => q.SubConSCNSubs).ThenInclude(s => s.PurchPoSub).ThenInclude(p=>p.PurchPo)
-                    .Include(q => q.AddStore)
-                    .Include(q => q.IssueStore)
-                    .Include(q => q.SubConSCNSubs)
-                    .ThenInclude(s => s.RouteCardSub)
-                        .ThenInclude(s => s.RouteCard)
-                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.RouteCardSub).ThenInclude(s => s.Process)
-                    .FirstOrDefaultAsync(q => q.SCNId == scnId);
+                                    .AsNoTracking() 
+                                    .AsSplitQuery()
+                                    .Where(q => q.SCNId == scnId)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.SubConGRNSub)
+                                            .ThenInclude(g => g.SubConGRNs)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.Item)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.CostCenter)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.PurchPoSub)
+                                            .ThenInclude(p => p.PurchPo)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.RouteCardSub)
+                                            .ThenInclude(r => r.RouteCard)
+
+                                    .Include(q => q.SubConSCNSubs)
+                                        .ThenInclude(s => s.RouteCardSub)
+                                            .ThenInclude(r => r.Process)
+
+                                    .Include(q => q.AddStore)
+                                    .Include(q => q.IssueStore)
+
+                                    .FirstOrDefaultAsync();
 
                 if (entity == null)
                     return null;
@@ -1783,17 +1808,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status)//Shankar
+        public async Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-
-                var result = await _commonService.ExecuteStatusSPAsync<SubContractSCNPendingVM>("Sp_GetSubContractScnPendingList", status);
-                return result.ToList();
+                return await _report.ExecuteAsync<SubContractSCNPendingVM>("Sp_GetSubContractScnPendingList",
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
             }
             catch (Exception ex)
             {
-
                 throw;
             }
         }

@@ -379,7 +379,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Select(po => new MfgPoSub
                     {
                         Qty = po.Qty,
-                        RouteCardBalQty = po.RouteCardBalQty
+                        RouteCardBalQty = po.RouteCardBalQty,
+                        WoNO= po.WoNO   
                     })
                     .FirstOrDefaultAsync();
             }

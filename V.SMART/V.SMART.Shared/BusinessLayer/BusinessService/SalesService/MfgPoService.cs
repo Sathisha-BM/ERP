@@ -1,5 +1,16 @@
 ﻿using AutoMapper;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -14,17 +25,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-using Microsoft.Data.SqlClient;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -37,13 +38,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly IMessengerService _messegeService;
+        private readonly IReportExecutor _report;
         public MfgPoService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService, IMessengerService messegeService)
+            IExcelTemplateService excelTemplateService, IMessengerService messegeService, IReportExecutor report
+            )
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -52,6 +55,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
             _messegeService = messegeService;
+            _report = report;
 
 
         }
@@ -161,7 +165,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                             .GetQueryable()
                             .AnyAsync(pqs => pqs.RefPoSubId.HasValue && poSubIds.Contains(pqs.RefPoSubId.Value));
                     }
-
+                    
                     if (!hasTransactions)
                     {
                         hasTransactions = await _unitOfWork.RouteCards
@@ -1864,13 +1868,33 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<List<MfgPoPendingVM>> GetMfgPosPendingList(string status)
+        //public async Task<List<MfgPoPendingVM>> GetMfgPosPendingList(string status)
+        //{
+        //    try
+        //    {
+
+        //        var result = await _commonService.ExecuteStatusSPAsync<MfgPoPendingVM>("Sp_GetMfgPosPendingList", status);
+        //        return result.ToList();  
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+
+        public async Task<List<MfgPoPendingVM>> GetMfgPosPendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-
-                var result = await _commonService.ExecuteStatusSPAsync<MfgPoPendingVM>("Sp_GetMfgPosPendingList", status);
-                return result.ToList();  
+                var parameters = new[]
+                {
+            new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+            new SqlParameter("@FromDate",fromDate.Date),
+            new SqlParameter("@ToDate",toDate.Date)
+        };
+                var result = await _report.ExecuteAsync<MfgPoPendingVM>("Sp_GetMfgPosPendingList",parameters);
+                return result.ToList();
             }
             catch (Exception ex)
             {

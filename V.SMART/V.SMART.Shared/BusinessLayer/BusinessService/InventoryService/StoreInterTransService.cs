@@ -1086,5 +1086,103 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     "Failed to retrieve PO details. Please try again.");
             }
         }
+
+        public async Task<(List<StoreInterTransVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            var query = _unitOfWork.StoreInterTrans
+                .GetQueryable()
+                .AsSplitQuery()
+                .Include(e => e.StoreAdd)
+                .Include(e => e.StoreIssue)
+                .Include(e => e.StoreInterTransSubs)
+                    .ThenInclude(s => s.Item)
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.ISTDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.ISTDate < toDate.Value.Date.AddDays(1)));
+
+            if (filters != null && filters.Any())
+            {
+                foreach (var filter in filters)
+                {
+                    query = PurchaseInvFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.ISTId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var vmList = _mapper.Map<List<StoreInterTransVM>>(list);
+
+            return (vmList, total);
+        }
+    }
+
+    public static class PurchaseInvFilterBuilder
+    {
+        public static IQueryable<StoreInterTrans> ApplyFilter(IQueryable<StoreInterTrans> query, string field, object value)
+        {
+            if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                return query;
+
+            string val = value.ToString().Trim();
+
+            switch (field)
+            {
+                case "ISTNo":
+                    {
+                        var input = val.ToString()?.Trim();
+                        if (string.IsNullOrEmpty(input))
+                            return query;
+
+                        string part1 = input;
+                        string part2 = "";
+
+                        int slashIndex = input.IndexOf('/');
+
+                        if (slashIndex > -1)
+                        {
+                            part1 = input.Substring(0, slashIndex).Trim();
+                            part2 = input.Substring(slashIndex).Trim();
+                        }
+
+                        return query.Where(x =>
+                            (string.IsNullOrEmpty(part1) || x.ISTNo.StartsWith(part1)) &&
+                            (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                        );
+                    }
+
+                case "StoreIssueName":
+                    return query.Where(x => x.StoreIssue.StoreName.Contains(val));
+
+                case "StoreAddName":
+                    return query.Where(x => x.StoreAdd.StoreName.Contains(val));
+
+                case "ItemName":
+                    return query.Where(x => x.StoreInterTransSubs
+                        .Any(s => s.Item.ItemName.Contains(val)));
+
+                case "ItemCode":
+                    return query.Where(x => x.StoreInterTransSubs
+                        .Any(s => s.Item.ItemCode.Contains(val)));
+
+                case "CreatedBy":
+                    return query.Where(x => x.CreatedBy.Contains(val));
+
+                case "ModifiedBy":
+                    return query.Where(x => x.ModifiedBy.Contains(val));
+
+               
+            }
+
+            return query;
+        }
+
+        
     }
 }

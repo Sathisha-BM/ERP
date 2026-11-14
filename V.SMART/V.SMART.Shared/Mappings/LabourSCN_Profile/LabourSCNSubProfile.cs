@@ -24,7 +24,12 @@ namespace V.SMART.Shared.Mappings.LabourSCN_Profile
             .ForMember(dest => dest.RefDcNo, opt => opt.MapFrom(src => src.LabourGRNSub.LabourGRN != null ? src.LabourGRNSub.LabourGRN.RefDcNo : string.Empty))
             .ForMember(dest => dest.RefDcDate, opt => opt.MapFrom(src => src.LabourGRNSub.LabourGRN != null ? (DateTime?)src.LabourGRNSub.LabourGRN.RefDcDate : null))
 
-            .ForMember(dest => dest.WONo, opt => opt.MapFrom(src => src.LabourGRNSub.MfgPoSub != null ? src.LabourGRNSub.MfgPoSub.WoNO : string.Empty))
+           .ForMember(dest => dest.WONo, opt => opt.MapFrom(src =>
+                    src.LabourGRNSub != null &&
+                    src.LabourGRNSub.TransType == "Out" &&
+                    src.LabourGRNSub.MfgPoSub != null
+                        ? src.LabourGRNSub.MfgPoSub.WoNO
+        : string.Empty))
 
             .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
             .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))

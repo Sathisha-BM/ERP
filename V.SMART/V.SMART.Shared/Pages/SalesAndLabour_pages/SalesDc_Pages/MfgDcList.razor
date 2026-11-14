@@ -692,6 +692,7 @@ else
         }
     }
 
+
     public async Task InitializeColumns(bool hidden)
     {
         try
@@ -1302,7 +1303,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _mfgDcService.GetMfgDCPendingList(selectedStatus);
+            var exportData = await _mfgDcService.GetMfgDCPendingList(selectedStatus,PoFromDate,PoToDate);
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "MfgDcPending", "Manufacturing Dc Pending's Pending List");
 

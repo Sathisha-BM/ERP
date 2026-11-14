@@ -1,6 +1,7 @@
 ﻿@page "/SalesOrderExecutor"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.ISalesExecutor
 @using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.Sales_ExecutorVM
 
 @inherits BaseUserRightsComponent
 
@@ -15,6 +16,196 @@
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
          Title="@ModalTitle" />
+
+<style>
+
+
+    .item-panel {
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    }
+
+    .panel-header {
+        background-color: #005A9C;
+        color: white;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .panel-header h3 {
+            margin: 0;
+            font-size: 17px;
+        }
+
+    .close-btn {
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 26px;
+        cursor: pointer;
+    }
+
+    .cancel-btn {
+        background: #E00000;
+        border: none;
+        color: black;
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    .panel-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .generate-btn {
+        margin-right: auto;
+    }
+
+    .save-btn,
+    .cancel-btn {
+        margin-left: 10px;
+    }
+
+    .save-btn {
+        background: #9FED72;
+        border: none;
+        color: black;
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    .panel-body {
+        padding: 15px;
+        overflow-x: auto;
+    }
+
+    .table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .item-panel table {
+        width: 100%;
+        min-width: 650px;
+        border-collapse: collapse;
+    }
+
+    .panel-footer {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        padding: 15px;
+        border-top: 1px solid #ddd;
+        flex-wrap: wrap;
+    }
+
+    .footer-btn {
+        min-width: 160px;
+        height: 44px;
+        padding: 0 18px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        border: none;
+        border-radius: 9px;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 3px 7px rgba(0,0,0,0.18);
+    }
+
+        .footer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.22);
+        }
+
+    .generate-btn {
+        background: linear-gradient(135deg, #198754, #20b978);
+    }
+
+    .save-btn {
+        background: linear-gradient(135deg, #2878D0, #1456A0);
+    }
+
+    .cancel-btn {
+        background: linear-gradient(135deg, #6c757d, #495057);
+    }
+
+    .footer-btn i {
+        font-size: 17px;
+    }
+
+    /* Mobile responsive */
+    @@media (max-width: 576px) {
+        .panel-footer {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .footer-btn {
+            width: 100%;
+            min-width: 0;
+        }
+    }
+
+
+    .item-panel th,
+    .item-panel td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+    .item-panel th {
+        background: #FCF1D0;
+        white-space: nowrap;
+    }
+
+    .item-panel td input {
+        width: 100%;
+        min-width: 90px;
+        padding: 7px;
+        box-sizing: border-box;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+
+        .item-panel td input[readonly] {
+            background: #eeeeee;
+        }
+
+    .panel-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 12px 15px;
+        border-top: 1px solid #ddd;
+    }
+
+    @@media (max-width: 576px) {
+        .panel-header h3 {
+            font-size: 15px;
+        }
+
+        .panel-body {
+            padding: 8px;
+        }
+    }
+
+</style>
+
 
 @if (isProcessing)
 {
@@ -46,12 +237,6 @@ else
                                 @onclick="@(() => SetTab("Order Booking"))">
                                     Order Booking
                                 </button>
-
-                                @*  <button type="button"
-                                        class="btn @(activeTab == "Job Order" ? "btn-primary" : "")"
-                                        @onclick="@(() => SetTab("Job Order"))">
-                                    Job Order
-                                </button> *@
 
                                 <button type="button" style="background-color:#22396F;color:antiquewhite"
                                 class="btn @(activeTab == "Cutting Schedule" ? "btn-primary" : "")"
@@ -118,6 +303,9 @@ else
                                                         <i class="bi bi-printer"></i> Print
                                                     </button>
                                                 </div>
+
+                                               @*  <input id="Button1" type="button" value="button" />
+                                                <input id="Hidden1" type="hidden" /> *@
 
                                             </div>
                                         </div>
@@ -189,8 +377,18 @@ else
                             {
                                 <div class="card mt-3 shadow-sm">
 
-                                    <div class="card-header text-white" style="background-color:#EB455F">
-                                        <p class="mb-0">Route Card (Work-Order)</p>
+                                    <div class="card-header text-white d-flex justify-content-between align-items-center flex-wrap gap-2"
+                                         style="background-color:#EB455F">
+
+                                        <p class="mb-0 fw-semibold">Route Card (Work-Order)</p>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-glass-primary rounded-3"
+                                                @onclick="OpenItemPanel">
+                                            <i class="bi bi-plus-circle me-1"></i>
+                                            Add Sub Process
+                                        </button>
+
                                     </div>
 
                                     <div class="card-body" style="background-color:#FCF1D0">
@@ -254,32 +452,155 @@ else
                                                 @bind="  MfgPoSubVM.WoNO" readonly />
                                             </div>
 
-                                            <div class="d-flex justify-content-end mt-4">
-                                                <button type="button"
-                                                @onclick="GenerateRouteCardsAsync"
-                                                style="background: linear-gradient(135deg, #171717 0%, #1F06AC 50%, #70452e 100%);
-                                                        color: #ffffff;
-                                                        border: 1px solid #79513a;
-                                                        border-radius: 10px;
-                                                        padding: 11px 28px;
-                                                        font-size: 15px;
-                                                        font-weight: 600;
-                                                        letter-spacing: 0.4px;
-                                                        box-shadow: 0 4px 10px rgba(45, 27, 18, 0.28);
-                                                        cursor: pointer;
-                                                        transition: all 0.25s ease;"
-                                                onmouseover="this.style.background='linear-gradient(135deg, #38251e 0%, #70452e 100%)'; this.style.transform='translateY(-2px)'"
-                                                onmouseout="this.style.background='linear-gradient(135deg, #171717 0%, #38251e 50%, #70452e 100%)'; this.style.transform='translateY(0)'">
-
-                                                    <i class="bi bg-info me-2"></i>
-                                                    Generate Route Card
-                                                </button>
-                                            </div>
-
                                         </div>
                                     </div>
 
                                 </div>
+
+                                @if (ShowItemPanel)
+                                {
+                                    <div class="item-panel mt-3">
+
+                                        <div class="panel-header">
+                                            <h3>Add Sub Process</h3>
+
+                                            <button class="close-btn" @onclick="CloseItemPanel">
+                                                &times;
+                                            </button>
+                                        </div>
+
+                                        <div class="panel-body">
+                                            <div class="table-wrapper">
+                                                <table>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>CONDITION</th>
+                                                            <th>Temp.Deg Centgr</th>
+                                                            <th>Soak Teme(Hrs)</th>
+                                                            <th>Cooling Medium</th>
+                                                            <th>Required Hardness (HBW)</th>
+                                                        </tr>
+                                                    </thead>
+
+                                                    <tbody>
+                                                        @foreach (var item in Items)
+                                                        {
+                                                            <tr>
+                                                                <td>
+                                                                    <input value="@item.Condition" readonly />
+                                                                </td>
+                                                                <td>
+                                                                    <input @bind="item.Temperature" />
+                                                                </td>
+                                                                <td>
+                                                                    <input @bind="item.SoakTime" />
+                                                                </td>
+                                                                <td>
+                                                                    <input @bind="item.CoolingMedium" />
+                                                                </td>
+                                                                <td>
+                                                                    <input @bind="item.RequiredHardness" />
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mt-3">
+                                            <div class="col-md-12">
+
+                                                <div class="card shadow-sm rounded-3">
+
+                                                    <div class="card-header text-white"
+                                                         style="background-color:#7692FF">
+                                                        <i class="bi bi-gear me-2"></i>
+                                                        Special Requirements
+                                                    </div>
+
+                                                    <div class="card-body">
+                                                        <div class="row g-3">
+
+                                                            @* Left Side *@
+                                                            <div class="col-md-6">
+                                                                <label class="form-label">Special Process</label>
+                                                                <textarea class="form-control form-control-sm rounded-3"
+                                                                          rows="6"
+                                                                          @bind="Items[0].specialRequirment"
+                                                                          placeholder="Enter Special Process...">
+                                                               </textarea>
+                                                            </div>
+
+                                                            @* Right Side *@
+                                                            <div class="col-md-6">
+
+                                                                <div class="mb-2">
+                                                                    <label class="form-label">Chemical Test</label>
+                                                                    <input class="form-control form-control-sm"
+                                                                           @bind="Items[0].ChemicalTest" />
+                                                                </div>
+
+                                                                <div class="mb-2">
+                                                                    <label class="form-label">Mechanical Test</label>
+                                                                    <input class="form-control form-control-sm"
+                                                                           @bind="Items[0].MechanicalTest" />
+                                                                </div>
+
+                                                                <div class="mb-2">
+                                                                    <label class="form-label">UT Test</label>
+                                                                    <input class="form-control form-control-sm"
+                                                                           @bind="Items[0].UtTest" />
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+
+
+                                        <div class="panel-footer">
+
+                                            <button type="button"
+                                                    class="footer-btn generate-btn"
+                                                    @onclick="GenerateRouteCardsAsync">
+                                                <i class="bi bi-arrow-right-circle"></i>
+                                                <span>Generate Route Card</span>
+                                            </button>
+
+                                            <button type="button"
+                                                    class="footer-btn save-btn"
+                                                    @onclick="SaveItems">
+                                                <i class="bi bi-save"></i>
+                                                <span>Save</span>
+                                            </button>
+
+                                            <button type="button"
+                                                    class="footer-btn save-btn">
+                                                <i class="bi bi-printer"></i>
+                                                <span>Print</span>
+                                            </button>
+
+                                            <button type="button"
+                                                    class="footer-btn cancel-btn"
+                                                    @onclick="CloseItemPanel">
+                                                <i class="bi bi-x-circle"></i>
+                                                <span>Close</span>
+                                            </button>
+
+                                        </div>
+
+
+
+
+                                    </div>
+                                }
                             }
                         </div>
                     </div>
@@ -310,7 +631,8 @@ else
     private List<MfgPoSubVM> materialGrades = new();
 
     private MfgPoSubVM MfgPoSubVM = new MfgPoSubVM();
-    private int selectedCustId = 0;
+    private int? selectedCustId = 0;
+    private int? Id = 0;
     private string selectedPONo = string.Empty;
     private int selectedPoSubId;
     public string? WoNO { get; set; }
@@ -321,6 +643,27 @@ else
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
 
+    private List<HeatTreatmentSubProcessVM> Items = new();
+    private bool ShowItemPanel = false;
+
+    private string selectedRemark = string.Empty;
+
+    private List<string> GetDefaultConditions()
+    {
+        return new List<string>
+     {
+         "Annealing",
+         "Normalising",
+         "Solution hardening",
+         "Ageing",
+         "Agenin2",
+         "Tempering",
+         "Tempirng2",
+         "Stabilization",
+         "Stress"
+     };
+    }
+    
 
 
     protected override async Task OnInitializedAsync()
@@ -365,8 +708,7 @@ else
 
         if (selectedCustId > 0)
         {
-            poNumbers = await _salesExecutorService
-                .GetPONumbersAsync(selectedCustId);
+            poNumbers = await _salesExecutorService.GetPONumbersAsync(selectedCustId.GetValueOrDefault());
         }
     }
 
@@ -384,14 +726,53 @@ else
     }
     private async Task LoadWoNo()
     {
-        if (string.IsNullOrWhiteSpace(selectedMaterialCode))
+        try     
         {
-            MfgPoSubVM.WoNO = string.Empty;
-            return;
+            if (string.IsNullOrWhiteSpace(selectedMaterialCode))
+            {
+                MfgPoSubVM.WoNO = string.Empty;
+                return;
+            }
+            if (int.TryParse(selectedPONo, out int poId))
+            {
+                MfgPoSubVM.WoNO = await _salesExecutorService.GetWoNoByMaterialGradeAsync(selectedMaterialCode, poId) ?? string.Empty;
+            }
+
+            int customerId = selectedCustId ?? 0;
+
+            var result = await _salesExecutorService.GetHeatTreatmentSubProcessAsync(customerId, poId, selectedRemark);
+
+            // Display all default conditions
+            Items = GetDefaultConditions()
+                .Select(condition =>
+                {
+                    // Check whether this condition already exists
+                    var existingItem = result?
+                        .FirstOrDefault(x => x.Condition == condition);
+
+                    if (existingItem != null)
+                    {
+                        // Existing data
+                        return existingItem;
+                    }
+
+                    // New empty row
+                    return new HeatTreatmentSubProcessVM
+                    {
+                        Condition = condition,
+                        Temperature = string.Empty,
+                        SoakTime = string.Empty,
+                        CoolingMedium = string.Empty,
+                        RequiredHardness = string.Empty
+                    };
+                })
+                .ToList();
+
+            ShowItemPanel = true;
         }
-        if (int.TryParse(selectedPONo, out int poId))
+        catch (Exception ex)
         {
-            MfgPoSubVM.WoNO = await _salesExecutorService.GetWoNoByMaterialGradeAsync(selectedMaterialCode, poId) ?? string.Empty;
+            Console.WriteLine(ex.Message);
         }
         
     }
@@ -411,12 +792,7 @@ else
             // Call the service to generate Route Cards.
             var generatedRouteCards = await _salesExecutorService.AutoGenerateRouteCardsAsync(woNumbers);
 
-            // Refresh your Route Card list or grid here if required.
-
-            // Display success using your existing notification mechanism.
-
-            //await _js.ToastrSuccess($"Material Requisition {generatedRouteCards.RCNo}/{generatedRouteCards.Suffix} generated successfully.");
-           // _navigationManager.NavigateTo("/materialRequisitionList");
+            
             await _js.ToastrSuccess($"RouteCard generated successfully.");
             // _navigationManager.NavigateTo("/routeCardList");
         }
@@ -512,25 +888,6 @@ else
                 return;
             }
 
-
-            // var templatePath = Path.GetFullPath(
-            //   Path.Combine(
-            //       Environment.CurrentDirectory,
-            //       "..",
-            //       "V.SMART.Shared",
-            //       "wwwroot",
-            //       "templates",
-            //       "OrderBooking.xlsx"));
-
-            // if (!File.Exists(templatePath))
-            // {
-            //     await _js.ToastrError("Order Booking template not found");
-            //     return;
-            // }
-
-            // using var workbook = new XLWorkbook(templatePath);
-            // var worksheet = workbook.Worksheet(1);
-
             var templateBytes = await reportService.GetExcelTemplateAsync("OrderBooking.xlsx");
 
 
@@ -595,16 +952,6 @@ else
                 return;
             }
 
-
-            // var templatePath = Path.GetFullPath(
-            //   Path.Combine(
-            //       Environment.CurrentDirectory,
-            //       "..",
-            //       "V.SMART.Shared",
-            //       "wwwroot",
-            //       "templates",
-            //       "CuttingShedule.xlsx"));
-
             var templateBytes = await reportService.GetExcelTemplateAsync("CuttingShedule.xlsx");
 
 
@@ -620,10 +967,7 @@ else
 
             var worksheet = workbook.Worksheet(1);
 
-            // using var workbook = new XLWorkbook(templateBytes);
-            // var worksheet = workbook.Worksheet(1);
-
-            // We'll map your data to the template in Step 7.
+           
             int row = 11;
             foreach (var item in data)
             {
@@ -667,5 +1011,93 @@ else
         await _js.InvokeVoidAsync("ShowConfirmationModal");
     }
 
+    private void OpenItemPanel()
+    {
+        string[] defaultValues =
+        {
+            "Annealing",
+            "Normalising",
+            "Solution hardening",
+            "Ageing",
+            "Agenin2",
+            "Tempering",
+            "Tempirng2",
+            "Stabilization",
+            "Stress"
+        };
+
+        Items = defaultValues
+            .Select(value => new HeatTreatmentSubProcessVM
+            {
+                Condition = value
+            })
+            .ToList();
+
+
+        ShowItemPanel = true;
+    }
+    private void CloseItemPanel()
+    {
+        ShowItemPanel = false;
+    }
+
+    private async Task SaveItems()
+    {
+        try
+        {
+            int customerId = selectedCustId ?? 0;
+                                                 
+            int.TryParse(selectedPONo, out int poId);
+
+
+            var vm = Items
+                    .Where(item =>
+                        !string.IsNullOrWhiteSpace(item.Temperature) ||
+                        !string.IsNullOrWhiteSpace(item.SoakTime) ||
+                        !string.IsNullOrWhiteSpace(item.CoolingMedium) ||
+                        !string.IsNullOrWhiteSpace(item.RequiredHardness) ||
+                        !string.IsNullOrWhiteSpace(item.specialRequirment) ||
+                        !string.IsNullOrWhiteSpace(item.ChemicalTest) ||
+                        !string.IsNullOrWhiteSpace(item.MechanicalTest) ||
+                        !string.IsNullOrWhiteSpace(item.UtTest))
+                .Select(item => new HeatTreatmentSubProcessVM
+                {
+                    CustomerId = customerId,
+                    POId = poId,
+                    MaterialGrade = selectedRemark,
+                    WONO = MfgPoSubVM.WoNO,
+
+                    Condition = item.Condition,
+                    Temperature = item.Temperature,
+                    SoakTime = item.SoakTime,
+                    CoolingMedium = item.CoolingMedium,
+                    RequiredHardness = item.RequiredHardness,
+                    specialRequirment = item.specialRequirment.ToString(),
+                    ChemicalTest = item.ChemicalTest.ToString(),
+                    MechanicalTest = item.MechanicalTest.ToString(),
+                    UtTest = item.UtTest.ToString(),
+
+
+                }).ToList();
+
+
+
+            if (!vm.Any())
+            {
+                // No data entered
+                return;
+            }
+
+            var result = await _salesExecutorService.UpsertHeatTreatmentSubProcessAsync(vm);
+
+            await _js.ToastrSuccess($"HeatSubProcess Saved Successfully");
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
 
 }
+

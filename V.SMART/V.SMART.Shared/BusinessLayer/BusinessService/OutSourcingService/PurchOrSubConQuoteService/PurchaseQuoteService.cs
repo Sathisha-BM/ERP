@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Spreadsheet;
 using FastReport;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections;
@@ -12,6 +13,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
@@ -43,19 +45,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IReportExecutor _report;
         public PurchaseQuoteService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _report = report;
         }
 
 
@@ -1185,7 +1189,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        public async Task<(List<PurchaseQuoteVM> purchaseQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseQuoteVM> purchaseQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string,
+               object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.PurchaseQuotes.GetQueryable()
                 .Include(j => j.Vendor)
@@ -1193,7 +1198,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                     .ThenInclude(s => s.Item)
                 .Include(j => j.PurchaseQuoteSub)
                     .ThenInclude(s => s.CostCenter)
-                .AsQueryable();
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.QuoteDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.QuoteDate < toDate.Value.Date.AddDays(1)));
 
 
             // Apply dynamic filters
@@ -1316,16 +1323,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        public async Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status)//Shankar
+        //public async Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status)//Shankar
+        //{
+        //    try
+        //    {
+        //        var result = await _commonService.ExecuteStatusSPAsync<PurchaseQuotationPendingList>("Sp_GetPurchandSubQuotePendingList", status);
+        //        return result.ToList();
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+
+        public async Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<PurchaseQuotationPendingList>("Sp_GetPurchandSubQuotePendingList", status);
+                var parameters = new[]
+                {
+                    new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+                    new SqlParameter("@FromDate", fromDate.Date),
+                    new SqlParameter("@ToDate", toDate.Date)
+                };
+
+                var result = await _report.ExecuteAsync<PurchaseQuotationPendingList>(
+                    "Sp_GetPurchandSubQuotePendingList",
+                    parameters
+                );
+
                 return result.ToList();
             }
-            catch (Exception ex)
+            catch
             {
-
                 throw;
             }
         }

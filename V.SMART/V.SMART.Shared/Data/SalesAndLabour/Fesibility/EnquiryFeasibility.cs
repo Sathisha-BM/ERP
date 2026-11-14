@@ -15,6 +15,9 @@ namespace V.SMART.Shared.Data.SalesAndLabour.Fesibility
         [Key]
         public int FesId { get; set; }
 
+        [StringLength(12)]
+        public string? Prefix { get; set; }
+
         [Required(ErrorMessage = "Feasibility No. is required.")]
         [MaxLength(20)]
         [StringLength(20, ErrorMessage = "Feasibility No. cannot exceed 20 characters.")]

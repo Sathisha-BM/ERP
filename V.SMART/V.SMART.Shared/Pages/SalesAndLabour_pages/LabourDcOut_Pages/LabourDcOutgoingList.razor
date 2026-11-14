@@ -1904,7 +1904,12 @@ else
         isProcessing = true;
         try
         {
-            var result = await _dcService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = LabSCNFromDate;
+            var toDate = LabSCNToDate;
+            var result = await _dcService.SearchWithDynamicFilterAsync(pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters,
+            fromDate, toDate);
             LabourDcOutgoingVMs = result.Grns;
             this.totalItems = result.TotalCount;
 
@@ -2228,7 +2233,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _dcService.GetLabourDcStatusListAsync(selectedStatus);
+            var exportData = await _dcService.GetLabourDcStatusListAsync(selectedStatus,LabSCNFromDate,LabSCNToDate);
 
             if (exportData == null || !exportData.Any())
                 return;

@@ -3,7 +3,9 @@ using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Vml.Office;
 using ExcelDataReader.Log;
+using FastReport;
 using FastReport.Import.RDL;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,6 +18,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
@@ -50,6 +53,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly IMapper _mapper;
         private readonly IMessengerService _messegeService;
         private readonly ISubConSCNService _subconscnservice;
+        private readonly IReportExecutor _report;
 
         public SubConGRNService(
             IUnitOfWork unitOfWork,
@@ -59,7 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IMessengerService messegeService)
+            IMessengerService messegeService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -69,6 +73,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _logs = logs;
             _mapper = mapper;
             _messegeService = messegeService;
+            _report = report;
         }
 
 
@@ -1262,7 +1267,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
 
-        public async Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+     int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.SubConGRNs.GetQueryable()
                 .Include(j => j.SubConGRNSubs)
@@ -1270,7 +1276,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 .Include(j => j.SubConGRNSubs)
                     .ThenInclude(s => s.RouteCardSubs)
                 .Include(j => j.vendor)
-                .AsQueryable();
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.GRNDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.GRNDate < toDate.Value.Date.AddDays(1)));
 
             // Apply Dynamic Filters
             if (filters != null)
@@ -5653,13 +5661,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             return dc?.IsOutItemSameAsInItem ?? false;
         }
 
-        public async Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status)//Shankar
+
+        public async Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<SubContractGRNPendingVM>("Sp_GetSubContractDcGRNPendingList", status);
-                return result.ToList();
-
+                return await _report.ExecuteAsync<SubContractGRNPendingVM>("Sp_GetSubContractDcGRNPendingList",
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
             }
             catch (Exception ex)
             {

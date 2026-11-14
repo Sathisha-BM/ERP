@@ -79,6 +79,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IRiskAnalysisReportRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISales_ExecutorRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
@@ -139,6 +140,8 @@ namespace V.SMART.Shared.Repository.IRepository
         IProcessFlowMultiMachineRepository ProcessFlowMultiMachines { get; }
 
         IAssemblyDefLabourRepository AssmblyDefLabs { get; }
+
+        IAssemblyCostingTrakRepository AssemblyCostingTraks { get; }
 
         //General
         IStateRepository States { get; }
@@ -413,6 +416,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IRiskAnalysisReportRepository RiskAnalysisReport { get; }
         IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; }
 
+        IHeatTreatmentSubProcessRepository HeatTreatmentSubProcessRepositorys { get; }
 
 
         #region Raj Fish Udupi

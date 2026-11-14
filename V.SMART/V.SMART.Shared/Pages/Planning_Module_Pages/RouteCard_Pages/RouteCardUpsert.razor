@@ -242,6 +242,13 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100 rounded-3">
+                                                 <!-- Prefix -->
+                                                    <input type="text"
+                                                            class="form-control rounded-start"
+                                                            placeholder="Prefix"
+                                                            maxlength="10"
+                                                            @bind="@RouteCardVMs.Prefix"
+                                                            style="max-width: 100px;" />
                                                 <InputText class="form-control form-control-sm rounded-3"
                                                             placeholder="Job No."
                                                             maxlength="30"
@@ -1434,6 +1441,8 @@ else
                 return;
             }
 
+            IsLabourSelected = !RouteCardVMs.MfgOrLab;
+
             string fullRC = $"{RouteCardVMs.RCNo}{RouteCardVMs.Suffix}";
             RouteCardVMs.BarCodeImage = barcodeService.GenerateBarcodeBytes(fullRC);
             RouteCardVMs.QrCodeImage = barcodeService.GenerateQrBytes(fullRC);
@@ -1460,17 +1469,11 @@ else
             {
                 foreach (var process in RouteCardVMs.RouteCardSubVMs)
                 {
-                    process.ProcessflowchartSubId =
-                        await rcService.GetProcessflowchatSubidAsync(
-                            RouteCardVMs.CompItemId.Value,
-                            process.ProcessId.Value,
-                            RouteCardVMs.RMId.Value);
+                    process.ProcessflowchartSubId = await rcService.GetProcessflowchatSubidAsync(RouteCardVMs.CompItemId.Value,process.ProcessId.Value,RouteCardVMs.RMId.Value);
 
                     if (process.ProcessId > 0)
                     {
-                        processAttachmentCounts[process.ProcessflowchartSubId.Value] =
-                            await rcService.GetCorrespondenceAttachmentsCountAsync(
-                                process.ProcessflowchartSubId.Value, "ProcessFlowChart");
+                        processAttachmentCounts[process.ProcessflowchartSubId.Value] = await rcService.GetCorrespondenceAttachmentsCountAsync(process.ProcessflowchartSubId.Value, "ProcessFlowChart");
                     }
                 }
             }

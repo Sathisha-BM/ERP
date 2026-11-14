@@ -36,7 +36,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode);
         Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId);
         Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         //Task<bool> CheckIfTransactionsMadeAsync(
         //        List<int> itemIds,
         //        int storeId,
@@ -73,7 +73,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
 
 
-        Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status);//Shankar
+        Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status, DateTime fromDate, DateTime toDate);
 
         Task<bool> IsDocumentUploaded(int invId);
         Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null);

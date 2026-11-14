@@ -354,7 +354,7 @@ else
                                 <!-- From Date -->
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="SCNFromDate"
+                                    <input type="date" @bind="GRNFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -363,7 +363,7 @@ else
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">To:</label>
 
-                                    <input type="date" @bind="SCNToDate"
+                                    <input type="date" @bind="GRNToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -432,11 +432,11 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
-    private DateTime SCNFromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime GRNFromDate { get; set; } = DateTime.Today.Month >= 4
     ? new DateTime(DateTime.Today.Year, 4, 1)
     : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-      private DateTime SCNToDate { get; set; } =
+      private DateTime GRNToDate { get; set; } =
         DateTime.Today;
       private SubConSCNVM SubConSCNVM { get; set; } = new();
         private List<Dictionary<string, object>>? ProdReturnData;
@@ -611,10 +611,10 @@ else
     {
         try
         {
-           var result = await subConSCNService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
+            var result = await subConSCNService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters, fromDate, toDate
             );
 
             SubConSCNVMs = result.scnCompVMs;
@@ -981,7 +981,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await subConSCNService.GetSubContractScnPendingList(selectedStatus);
+            var exportData = await subConSCNService.GetSubContractScnPendingList(selectedStatus, GRNFromDate, GRNToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SubContractSCNExport", "SubContract SCN's Pending List");
@@ -1004,7 +1004,7 @@ else
     {
         try
         {
-            if (SCNFromDate > SCNToDate)
+            if (GRNFromDate > GRNToDate)
                 return;
 
             await LoadAllProuctionAssySCNs();
@@ -1028,8 +1028,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = SCNFromDate;
-            var toDate = SCNToDate;
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
             // Get pending enquiry details
 
             ProdReturnData = await subConSCNService.GetPendingGRNDetailsAsync(fromDate, toDate);

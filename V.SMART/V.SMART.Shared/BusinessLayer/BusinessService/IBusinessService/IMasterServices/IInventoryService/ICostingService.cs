@@ -26,7 +26,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<bool> IsLabourMaterialValidateEnabledAsync();
         Task<Dictionary<int, decimal>> GetBulkLabourCostsAsync(List<int> itemIds);
 
-       
+        Task<List<AssemblyCostingTrackVM>> GetAssemblyCostingHistoryByAssyId(int assyId);
+
+
+
 
     }
 }

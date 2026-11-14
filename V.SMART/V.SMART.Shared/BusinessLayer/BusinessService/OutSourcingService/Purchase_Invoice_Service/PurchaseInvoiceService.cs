@@ -30,6 +30,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using Microsoft.Data.SqlClient;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service
 {
@@ -41,6 +43,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IReportExecutor _report;
 
         public PurchaseInvoiceService(
             IUnitOfWork unitOfWork,
@@ -48,12 +51,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IPurchaseSCNService scnService)
+            IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
+            _report = report;
             _mapper = mapper;
 
         }
@@ -1308,7 +1312,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.PurchaseInvoices
                 .GetQueryable()
@@ -1321,7 +1326,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         .ThenInclude(g => g.PurchaseSCN)
                 .Include(e => e.PurchaseInvoiceSubs)
                     .ThenInclude(s => s.CostCenter)
-                .AsQueryable();
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.InvDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.InvDate < toDate.Value.Date.AddDays(1)));
 
             if (filters != null && filters.Any())
             {
@@ -1461,42 +1468,71 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
         #region Auto TDS Deducts
         //-------TDS----------------
+
+
         public async Task<bool> UpdateTDSAmountAsync(PurchaseInvoiceVM purchgInvoiceVM)
         {
             try
             {
-                var changes = new StringBuilder();
+                if (purchgInvoiceVM == null)
+                    return false;
 
-                PurchaseInvoice entity;
+                if (purchgInvoiceVM.InvId <= 0)
+                    return false;
 
-                entity = await _unitOfWork.PurchaseInvoices.GetAsync(purchgInvoiceVM.InvId);
+                decimal newTDS = purchgInvoiceVM.TDSAmount;
+
+                // Validate TDS amount
+                if (newTDS < 0)
+                    return false;
+
+                var entity = await _unitOfWork.PurchaseInvoices
+                    .GetAsync(purchgInvoiceVM.InvId);
 
                 if (entity == null)
                     return false;
 
+                // Previously saved TDS
+                decimal oldTDS = entity.TDSAmount;
+
+                // Reverse previous TDS and apply new TDS
+                decimal newBalance = entity.Balance + oldTDS - newTDS;
+
+                // Do not allow negative outstanding balance
+                if (newBalance < 0)
+                    return false;
+
+                var changes = new StringBuilder();
+
                 var parentChanges = GetPropertyChanges(entity, purchgInvoiceVM);
+
                 if (!string.IsNullOrEmpty(parentChanges))
                     changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                entity.TDSAmount = purchgInvoiceVM.TDSAmount;
-                entity.Balance = (entity.GrandTotal) - purchgInvoiceVM.TDSAmount;
-
-                if (entity.Balance < 0)
-                    entity.Balance = 0;
+                // Update only TDS and Balance
+                // GrandTotal remains unchanged
+                entity.TDSAmount = newTDS;
+                entity.Balance = newBalance;
 
                 await _unitOfWork.PurchaseInvoices.UpdateAsync(entity);
                 await _unitOfWork.SaveAsync();
 
-                await LogChangesAsync(changes, purchgInvoiceVM.InvId == 0 ? "Purchase Invoice Created" : "Purchase Invoice TDS  Updated");
+                await LogChangesAsync(
+                    changes,
+                    "Purchase Invoice TDS Updated");
 
                 return true;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error Updating Purchase Invoice TDS Amount");
+
                 return false;
             }
         }
+
 
         public async Task<bool> AutoDeductTDSForVendorAsync(PurchaseInvoice invoice)
         {
@@ -1593,24 +1629,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status)
+        public async Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<PurchaseInvoiceStatusVM>("Sp_GetPurchaseInvoiceStatusList", status);
-                return result.ToList();
-
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw new InvalidOperationException(ex.Message);
+                return await _report.ExecuteAsync<PurchaseInvoiceStatusVM>("Sp_GetPurchaseInvoiceStatusList",
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
             }
             catch (Exception ex)
             {
 
                 throw;
             }
-
         }
 
         public async Task<bool> IsDocumentUploaded(int invId)

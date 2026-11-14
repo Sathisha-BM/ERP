@@ -524,6 +524,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(j => j.AssyItem)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
                     .Include(j => j.Staff)
+                    .Include(j => j.MfgPoSub)
                     .Where(j => !j.Cancel && j.JobBalQty > 0 && !j.JobTally)
                     .ToListAsync();
 
@@ -582,6 +583,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                          ? $"{job.Staff?.DepartmentCode}/{job.JobNo ?? ""}{job.Suffix ?? ""}"
                                          : $"{job.JobNo ?? ""}{job.Suffix ?? ""}",
                         ["RefJobDate"] = job.JobDate.ToString("dd/MM/yyyy"),
+                        ["LineNo"] = job.MfgPoSub?.LineNo??0,
 
                         ["Assy/SubAssyId"] = job.AssyId,
                         ["Assy/SubAssyCode"] = job.AssyItem?.ItemCode,

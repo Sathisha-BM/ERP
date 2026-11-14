@@ -434,4 +434,200 @@ public class ExcelExportService
 
         return dataTable;
     }
+
+
+
+    public async Task<byte[]> ExportPendingDataToExcel(DataTable dataTable, string sheetName = "Sheet1", params object[] Name1)
+    {
+        try
+        {
+            _company = await _commonService.GetCompanyDetailsAsync();
+            using (var workbook = new XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add(sheetName);
+
+
+
+                if (_company != null)
+                {
+                    var cell1 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null) ? worksheet.Cell(1, 4) : worksheet.Cell(1, 2);
+                    cell1.Value = _company.CompanyName;
+                    cell1.Style.Font.FontSize = 16;
+                    cell1.Style.Font.Bold = true;
+                    cell1.Style.Font.FontColor = XLColor.Blue;
+
+                    var cell2 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)
+                     ? worksheet.Cell(2, 4)
+                     : worksheet.Cell(2, 2);
+
+                    // Merge cells first
+                    if (!(Name1 != null && Name1.Length > 1 && Name1[1] != null))
+                    {
+                        worksheet.Range(2, 4, 2, 8).Merge(); // D2:L2
+                    }
+                    else
+                    {
+                        worksheet.Range(2, 2, 2, 6).Merge();  // B2:F2
+                    }
+
+                    // Set value after merge
+                    cell2.SetValue(_company.RegisteredAddress);
+
+                    // Apply formatting
+                    cell2.Style.Alignment.WrapText = true;
+                    cell2.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+                    cell2.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
+                    cell2.Style.Font.FontSize = 12;
+                    cell2.Style.Font.Italic = true;
+                    cell2.Style.Font.FontColor = XLColor.DarkGreen;
+
+                    // Set row height
+                    worksheet.Row(2).Height = 40;
+                }
+
+                // ✅ OPTIONAL: HEADER CONTENT ABOVE TABLE
+
+
+                if (Name1 != null && Name1.Length > 1 && Name1[1] != null)
+                {
+                    worksheet.Cell(6, 2).Value = "Assembly Details: " + Name1[1].ToString();
+
+                    worksheet.Cell(5, 2).Value = "Generated On: " + DateTime.Now;
+                }
+                else
+                {
+                    worksheet.Cell(4, 4).Value = $"{Name1[0]}";
+                    worksheet.Cell(5, 4).Value = "Generated On: " + DateTime.Now;
+                }
+
+                // ✅ INSERT TABLE STARTING FROM ROW 8
+                // worksheet.Cell(8, 1).InsertTable(dataTable);
+                var table = worksheet.Cell(8, 1).InsertTable(dataTable);
+
+                var imageColumn = dataTable.Columns["DrawingImage"];
+
+                if (imageColumn != null)
+                {
+                    int imageColIndex = imageColumn.Ordinal + 1;
+
+                    for (int i = 0; i < dataTable.Rows.Count; i++)
+                    {
+                        int excelRow = i + 9;
+
+                        worksheet.Cell(excelRow, imageColIndex).Value = "";
+
+                        var imageObj = dataTable.Rows[i]["DrawingImage"];
+
+                        if (imageObj is byte[] imageBytes && imageBytes.Length > 0)
+                        {
+                            worksheet.Row(excelRow).Height = 60;
+
+                            using var stream = new MemoryStream(imageBytes);
+
+                            worksheet.AddPicture(stream)
+                                .MoveTo(worksheet.Cell(excelRow, imageColIndex))
+                                .WithSize(80, 80);
+                        }
+                    }
+
+                    worksheet.Column(imageColIndex).Width = 15;
+                }
+
+                var range = worksheet.RangeUsed();
+
+                foreach (var column in table.DataRange.Columns())
+                {
+                    bool isNumericColumn = true;
+
+                    foreach (var cell in column.Cells())
+                    {
+                        if (cell.IsEmpty())
+                            continue;
+
+                        object value = cell.Value;
+
+                        if (value == null)
+                            continue;
+
+                        if (!decimal.TryParse(value.ToString(), out _))
+                        {
+                            isNumericColumn = false;
+                            break;
+                        }
+                    }
+
+                    if (isNumericColumn)
+                    {
+                        foreach (var cell in column.Cells())
+                        {
+                            if (cell.IsEmpty())
+                                continue;
+
+                            if (decimal.TryParse(cell.Value.ToString(), out decimal num))
+                            {
+                                cell.Value = num;
+                            }
+                        }
+
+                        //column.Style.NumberFormat.Format = "#,##0.00";
+                    }
+                }
+
+                // ✅ AUTO FIT COLUMNS
+                worksheet.Columns().AdjustToContents();
+
+                // ✅ APPLY BORDERS
+                if (range != null)
+                {
+                    range.Style.Border.TopBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.LeftBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.RightBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+                }
+
+                // ✅ HEADER ROW IS NOW ROW 8
+                var headerRow = worksheet.Row(8);
+                headerRow.Style.Font.Bold = true;
+                //headerRow.Style.Fill.BackgroundColor = XLColor.LightGray;
+
+                //---------------------------------------------------------------------------  
+                // ✅ LOCK REQUIRED COLUMNS
+                if (Name1 != null && Name1.Length > 0)
+                {
+                    // Unlock all cells first
+                    //worksheet.Cells().Style.Protection.SetLocked(false);
+
+                    foreach (var colNameObj in Name1)
+                    {
+                        string colNameStr = Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
+                        if (string.IsNullOrEmpty(colNameStr)) continue;
+
+                        var headerCell = headerRow.Cells().FirstOrDefault(c => string.Equals(c.GetString().Trim(), colNameStr, StringComparison.OrdinalIgnoreCase));
+
+                        if (headerCell == null) continue;
+
+                        int colIndex = headerCell.Address.ColumnNumber;
+
+                        // Lock full column
+                        //  worksheet.Column(colIndex).Cells().Style.Protection.SetLocked(false);
+                    }
+
+                }
+                //---------------------------------------------------------------------------
+
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    return stream.ToArray();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDeveloperError(ex, "Error in ExcelExportService on ExportPendingListToExcel method");
+            return null;
+        }
+    }
 }

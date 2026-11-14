@@ -34,10 +34,11 @@
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
-    @if (ActiveModal == "Attachments")
+    @if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+        <CorrespondenceListByReference refType="@AttachRefType" refId="@AttachRefId" refName="@AttachRefName" docType="@AttachDocType" isModelVisible="true" />
+
+    
     }
 </MasterModal>
 @if (isProcessing)
@@ -395,9 +396,28 @@ else
                                 <!-- Process -->
                                 <div class="row mb-2 align-items-center">
                                     <label class="col-sm-3 col-form-label">Process</label>
+
                                     <div class="col-sm-9">
-                                        <input class="form-control form-control-sm"
-                                               @bind-value="IncomingInspectionVM.processName" readonly />
+                                        <div class="input-group input-group-sm">
+                                            <input class="form-control"
+                                                   @bind-value="IncomingInspectionVM.processName"
+                                                   readonly />
+
+                                            @if (IncomingInspectionVM.ProcessflowchartSubId > 0 &&
+                                                                                    processAttachmentCounts.TryGetValue(
+                                                                                    IncomingInspectionVM.ProcessflowchartSubId.Value, out var count1) &&
+                                                                                    count1 > 0)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-outline-primary"
+                                                        title="@($"This Process has {count1} attachment(s). Click to view.")"
+                                                        @onclick="@(async () => await OpenProcessAttachmentButton(IncomingInspectionVM.ProcessflowchartSubId.Value,count1,IncomingInspectionVM.processName))">
+
+                                                    <i class="bi bi-paperclip"></i>
+                                                    
+                                                </button>
+                                            }
+                                        </div>
                                     </div>
                                 </div>
 
@@ -987,6 +1007,14 @@ else
     private Dictionary<string, int> InstrumentItemIds = new();
     private Dictionary<int, int> InsattachmentCounts = new();
 
+
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
+
     //Sathish
     private bool buttondisable { get; set; } = false;
 
@@ -1009,7 +1037,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-        
+
         new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Incoming Inspection", IsLast = true }
     };
@@ -1037,7 +1065,7 @@ else
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
-
+    private RouteCardVM RouteCardVMs = new();
 
 
     #region Initialization
@@ -1138,10 +1166,10 @@ else
 
                 attachmentCounts[itemId.GetValueOrDefault()] = count;
 
-             
-                 IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
 
-                
+                IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
+
+
             }
 
 
@@ -1162,6 +1190,35 @@ else
                 InsattachmentCounts[InstrumentItemIds.Values.FirstOrDefault()] = count;
             }
 
+            if (IncomingInspectionVM.DcType == "Purchase")
+            {
+                Customer = "Vendor";
+
+
+            }else if (IncomingInspectionVM.DcType == "SubContract")
+            {
+                Customer = "Supplier";
+                await LoadProcessFlowAsync(IncomingInspectionVM.RefSubconGRNSubId.Value);
+
+            }else if (IncomingInspectionVM.DcType == "Labour")
+            {
+                Customer = "Customer";
+
+            }else if (IncomingInspectionVM.DcType == "Production_Log")
+            {
+                Customer = "Customer";
+                await LoadProcessFlowAsync(IncomingInspectionVM.ProductionLogId.Value);
+
+            }else if (IncomingInspectionVM.DcType == "Production_Assy")
+            {
+                Customer = "Customer";
+
+            }else if (IncomingInspectionVM.DcType == "Production_Comp")
+            {
+                Customer = "Customer";
+                await LoadProcessFlowAsync(IncomingInspectionVM.RefProductionCompGRNSubId.Value);
+
+            }
 
 
         }
@@ -1625,6 +1682,36 @@ else
                     IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
 
                     
+                }
+
+                if (IncomingInspectionVM.DcType == "Purchase")
+                {
+                    Customer = "Vendor";
+
+
+                }else if (IncomingInspectionVM.DcType == "SubContract")
+                {
+                    Customer = "Supplier";
+                    await LoadProcessFlowAsync(IncomingInspectionVM.RefSubconGRNSubId.Value);
+
+                }else if (IncomingInspectionVM.DcType == "Labour")
+                {
+                    Customer = "Customer";
+
+                }else if (IncomingInspectionVM.DcType == "Production_Log")
+                {
+                    Customer = "Customer";
+                    await LoadProcessFlowAsync(IncomingInspectionVM.ProductionLogId.Value);
+
+                }else if (IncomingInspectionVM.DcType == "Production_Assy")
+                {
+                    Customer = "Customer";
+
+                }else if (IncomingInspectionVM.DcType == "Production_Comp")
+                {
+                    Customer = "Customer";
+                    await LoadProcessFlowAsync(IncomingInspectionVM.RefProductionCompGRNSubId.Value);
+
                 }
 
             }
@@ -2278,6 +2365,10 @@ else
             }
 
             AttachItemSelected = await IncomingInspectionService.GetItemByItemIdAsync(ItemId);
+            AttachRefType = "Item";
+            AttachRefId = ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
 
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
@@ -2314,6 +2405,9 @@ else
                     if (AttachItemSelected != null)
                         await OpenModal("Attachments");
                     break;
+                case "OpenProcessFiles":
+                    await OpenModal("ProcessAttachments");
+                    break;
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -2334,6 +2428,7 @@ else
             MasterModalTitle = type switch
             {
                 "Attachments" => "Attached Drawings",
+                "ProcessAttachments" => "Process Attachments",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2363,6 +2458,78 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
             await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+
+    private async Task OpenProcessAttachmentButton(int subid, int count, string processName)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task LoadProcessFlowAsync(long grnSubId)
+    {
+        try
+        {
+            RouteCardVMs = await IncomingInspectionService.GetRouteCardbyRCIdAsync(grnSubId, IncomingInspectionVM.DcType);
+
+            if (RouteCardVMs == null && RouteCardVMs?.CompItemId == null || RouteCardVMs.RMId == null)
+                return;
+
+            IncomingInspectionVM.ProcessflowchartSubId =
+                await IncomingInspectionService.GetProcessflowchatSubidAsync(RouteCardVMs.CompItemId.Value,IncomingInspectionVM.ProcessId ?? 0,
+                    RouteCardVMs.RMId.Value);
+            var ProcessflowchartSubId = IncomingInspectionVM.ProcessflowchartSubId;
+            if (ProcessflowchartSubId.HasValue &&
+                   ProcessflowchartSubId.Value > 0)
+            {
+                processAttachmentCounts[ProcessflowchartSubId.Value] =
+                    await IncomingInspectionService.GetCorrespondenceAttachmentsCountAsync(
+                        ProcessflowchartSubId.Value,
+                        "ProcessFlowChart");
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadProcessFlowAsync");
+            await _js.ToastrError("Error while loading process flow.");
+           
         }
     }
 }

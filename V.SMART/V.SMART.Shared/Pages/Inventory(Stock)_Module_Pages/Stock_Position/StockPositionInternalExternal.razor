@@ -268,29 +268,34 @@ else
                                     </thead>
                                     @{
                                         int i = 1;
-                                        var grandTotalQty = StockRows.Sum(x => x.TotalQty);
-                                        var grandTotalAmount = StockRows.Sum(x => x.TotalAmount);
+
+                                        // Use the same filtered records for table and totals
+                                        var filteredRows = FilteredStockRows.ToList();
+
+                                        var grandTotalQty = filteredRows.Sum(x => x.TotalQty);
+                                        var grandTotalAmount = filteredRows.Sum(x => x.TotalAmount);
                                     }
                                     <tbody class="custom-size">
-                                        @if (FilteredStockRows.Any())
+                                        @if (filteredRows.Any())
                                         {
-                                            @foreach (var row in FilteredStockRows)
+                                            @foreach (var row in filteredRows)
                                             {
                                                 <tr>
                                                     <td style="min-width:70px; text-align:left;">
                                                         @i
                                                     </td>
-                                                   <td style="min-width:280px; text-align:left;">
+
+                                                    <td style="min-width:280px; text-align:left;">
                                                         <div class="d-flex align-items-center justify-content-between gap-2">
                                                             <span>@row.ItemDescription</span>
 
                                                             @if (attachmentCounts.TryGetValue(row.ItemId, out var count) && count > 0)
                                                             {
                                                                 <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                Size="Size.Small"
-                                                                                Color="Color.Primary"
-                                                                                OnClick="@(async () => await OpenAttachmentButton(row.ItemId, count))"
-                                                                                Title="@($"{count} attachment(s)")" />
+                                                                               Size="Size.Small"
+                                                                               Color="Color.Primary"
+                                                                               OnClick="@(async () => await OpenAttachmentButton(row.ItemId, count))"
+                                                                               Title="@($"{count} attachment(s)")" />
                                                             }
                                                         </div>
                                                     </td>
@@ -298,54 +303,64 @@ else
                                                     @foreach (var store in StockItemVMs)
                                                     {
                                                         <td style="min-width:140px;">
-                                                            @row.StoreQty.GetValueOrDefault(store.StoreId, 0)
+                                                            @row.StoreQty.GetValueOrDefault(store.StoreId, 0).ToString("N3")
                                                         </td>
 
                                                         <td style="min-width:160px;">
-                                                            @row.StoreValue.GetValueOrDefault(store.StoreId, 0).ToString("0.00")
+                                                            @row.StoreValue.GetValueOrDefault(store.StoreId, 0).ToString("N2")
                                                         </td>
                                                     }
 
                                                     <td class="fw-bold" style="min-width:120px;">
-                                                        @row.TotalQty
+                                                        @row.TotalQty.ToString("N3")
                                                     </td>
 
                                                     <td class="fw-bold" style="min-width:150px;">
-                                                        @row.TotalAmount.ToString("0.00")
+                                                        @row.TotalAmount.ToString("N2")
                                                     </td>
                                                 </tr>
 
                                                 i++;
-
                                             }
-
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="@(2 + StockItemVMs.Count * 2 + 2)"
+                                                    class="text-center text-muted py-3">
+                                                    No records found.
+                                                </td>
+                                            </tr>
                                         }
                                     </tbody>
                                     <tfoot class="sticky-bottom bg-light">
                                         <tr class="table-light fw-bold">
+
                                             <td colspan="2" class="text-end fw-bold">
                                                 Grand Total
                                             </td>
 
                                             @foreach (var store in StockItemVMs)
                                             {
-                                                <td style="min-width:140px;text-align:left;">
-                                                    @StockRows.Sum(r => r.StoreQty.GetValueOrDefault(store.StoreId, 0))
+                                                <td style="min-width:140px; text-align:left;">
+                                                    @filteredRows.Sum(r =>
+                                                    r.StoreQty.GetValueOrDefault(store.StoreId, 0)).ToString("N3")
                                                 </td>
 
-                                                <td style="min-width:160px;text-align:left;">
-                                                    @StockRows.Sum(r => r.StoreValue.GetValueOrDefault(store.StoreId, 0))
-
+                                                <td style="min-width:160px; text-align:left;">
+                                                    @filteredRows.Sum(r =>
+                                                    r.StoreValue.GetValueOrDefault(store.StoreId, 0)).ToString("N2")
                                                 </td>
                                             }
 
-                                            <td style="min-width:120px;text-align:left;">
-                                                @grandTotalQty
+                                            <td style="min-width:120px; text-align:left;">
+                                                @grandTotalQty.ToString("N3")
                                             </td>
 
-                                            <td style="min-width:150px;text-align:left;">
-                                                @grandTotalAmount.ToString("0.00")
+                                            <td style="min-width:150px; text-align:left;">
+                                                @grandTotalAmount.ToString("N2")
                                             </td>
+
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -553,31 +568,9 @@ else
         if (string.IsNullOrWhiteSpace(categorySearch))
             return;
     }
-    private async Task OnInputChanged(ChangeEventArgs e)
+    private void OnInputChanged(ChangeEventArgs e)
     {
-        try
-        {
-            searchText = e.Value?.ToString() ?? "";
-
-            if (string.IsNullOrWhiteSpace(searchText))
-                return;
-
-            if (StockRows is null || !StockRows.Any())
-            {
-                await _js.ToastrWarning("No data available to search.");
-                return;
-            }
-
-        }
-        catch (Exception ex)
-        {
-            await _logs.LogDeveloperError(ex, "OnInputChanged in Stock Positions(Internal and external)");
-
-        }
-        finally
-        {
-            isProcessing = false;
-        }
+        searchText = e.Value?.ToString()?.Trim() ?? string.Empty;
     }
     #endregion
 
@@ -945,13 +938,14 @@ else
         }
     }
 
-    public async Task<byte[]> CreateTemplateAsync(string sheetName, string[] headers, IEnumerable<object> data)
+    public async Task<byte[]> CreateTemplateAsync(string sheetName,string[] headers,IEnumerable<object> data)
     {
         try
         {
             using var workbook = new XLWorkbook();
             var worksheet = workbook.Worksheets.Add(sheetName);
 
+            // Header
             for (int col = 0; col < headers.Length; col++)
             {
                 worksheet.Cell(1, col + 1).Value = headers[col];
@@ -968,20 +962,34 @@ else
                     var header = headers[col];
                     object? value = null;
 
-
                     if (obj is IDictionary<string, object> dict)
                     {
                         dict.TryGetValue(header, out value);
                     }
                     else
                     {
-
                         var prop = obj.GetType().GetProperty(header);
                         if (prop != null)
                             value = prop.GetValue(obj);
                     }
 
-                    worksheet.Cell(rowIndex, col + 1).Value = value.ToString() ?? "";
+                    var cell = worksheet.Cell(rowIndex, col + 1);
+
+                    if (value == null)
+                    {
+                        cell.Value = "";
+                    }
+                    else if (value is int || value is long ||
+                             value is decimal || value is double ||
+                             value is float)
+                    {
+                        cell.Value = Convert.ToDouble(value);
+                        cell.Style.NumberFormat.Format = "#,##0.00";
+                    }
+                    else
+                    {
+                        cell.Value = value.ToString() ?? "";
+                    }
                 }
 
                 rowIndex++;
@@ -991,20 +999,17 @@ else
 
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
+
             return stream.ToArray();
         }
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, "CreateTemplateAsync");
             await _js.ToastrError("Excel export failed. Please try again.");
-            return null;
-        }
-        finally
-        {
-            isProcessing = false;
-            await InvokeAsync(StateHasChanged);
+            throw;
         }
     }
+
 
     #endregion
 

@@ -25,7 +25,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-        private readonly ApplicationDbContext _context;
+      //  private readonly ApplicationDbContext _context;
 
         public AdvaceAdjustmentService(
             IUnitOfWork unitOfWork,

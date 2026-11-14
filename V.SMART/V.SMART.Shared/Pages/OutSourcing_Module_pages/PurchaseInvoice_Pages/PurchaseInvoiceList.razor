@@ -701,10 +701,13 @@ else
     {
         try
         {
+            var fromDate = SCNFromDate;
+            var toDate = SCNToDate;
             var result = await purchaseInvService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters,
+                fromDate, toDate
             );
 
             PurchaseInvoiceVMs = result.invVms;
@@ -1223,7 +1226,7 @@ else
             await _JS.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 
-            var exportData = await purchaseInvService.GetPurchaseInvoicePendingListAsync(selectedStatus);
+            var exportData = await purchaseInvService.GetPurchaseInvoicePendingListAsync(selectedStatus, SCNFromDate, SCNToDate);
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PurchaseInvoice", "Purchase Invoice's Pending List");
 

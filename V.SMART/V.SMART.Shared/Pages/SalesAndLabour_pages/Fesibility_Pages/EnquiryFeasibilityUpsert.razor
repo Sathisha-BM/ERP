@@ -194,6 +194,13 @@ else
                                             <div class="col-12 col-sm-9">
                                                 <div class="input-group input-group-sm w-100 rounded-3">
 
+                                                    <input type="text"
+                                                           class="form-control rounded-start"
+                                                           placeholder="Prefix"
+                                                           maxlength="10"
+                                                           @bind="@EnquiryFeasibilityVMs.Prefix"
+                                                           style="max-width: 100px;" />
+
                                                     <InputText class="form-control form-control-sm rounded-3"
                                                                placeholder="Feasibilty No."
                                                                maxlength="30"

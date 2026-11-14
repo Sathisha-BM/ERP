@@ -13,7 +13,9 @@ namespace V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport
     {
         [Key]
         public int RiskId { get; set; }
-       
+
+        [StringLength(12)]
+        public string? Prefix { get; set; }
 
         [Required(ErrorMessage = "Risk Analysis Report Number is required.")]
         [StringLength(100)]

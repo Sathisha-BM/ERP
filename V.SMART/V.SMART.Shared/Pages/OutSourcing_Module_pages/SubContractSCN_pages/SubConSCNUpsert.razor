@@ -1575,6 +1575,10 @@ else
             }
 
             AttachItemSelected = await subConSCNService.GetItemByItemIdAsync(ItemId);
+            AttachRefType = "Item";
+            AttachRefId = ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
 
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";

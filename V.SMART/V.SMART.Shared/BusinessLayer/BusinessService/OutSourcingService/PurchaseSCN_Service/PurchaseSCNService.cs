@@ -34,6 +34,8 @@ using System.Text;
 using System.Threading.Tasks;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service.PurchaseInvoiceService;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
+using Microsoft.Data.SqlClient;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service
 {
@@ -45,8 +47,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManager;
+        private readonly IReportExecutor _report;
 
-        
 
         public PurchaseSCNService(
             IUnitOfWork unitOfWork,
@@ -54,7 +56,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IStockManagerService stockManager)
+            IStockManagerService stockManager,
+            IReportExecutor report  )
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -62,6 +65,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             _logs = logs;
             _mapper = mapper;
             _stockManager = stockManager;
+            _report = report;
         }
 
         //Companydetails
@@ -1788,7 +1792,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public async Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber,int pageSize,Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.PurchaseSCNs
                 .GetQueryable()
@@ -1803,13 +1808,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         .ThenInclude(g => g.PurchaseGRN)
                 .Include(e => e.PurchaseSCNSubs)
                     .ThenInclude(s => s.CostCenter)
-                .AsQueryable();
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.SCNDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.SCNDate < toDate.Value.Date.AddDays(1)));
 
             if (filters != null && filters.Any())
             {
                 foreach (var filter in filters)
                 {
-                    query = PurchaseSCNFilterBuilder.ApplyFilter(query,filter.Key,filter.Value);
+                    query = PurchaseSCNFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
                 }
             }
 
@@ -1826,12 +1833,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             return (vmList, total);
         }
 
-        public async Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status)
+        public async Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<PurchaseSCNStatusVM>("Sp_GetPurchaseSCNsPendingList", status);
-                return result.ToList();
+                return await _report.ExecuteAsync<PurchaseSCNStatusVM>("Sp_GetPurchaseSCNsPendingList",
+                new SqlParameter("@Status", string.IsNullOrWhiteSpace(status) ? DBNull.Value : status),
+                new SqlParameter("@FromDate", fromDate.Date),
+                new SqlParameter("@ToDate", toDate.Date));
 
             }
             catch (InvalidOperationException ex)

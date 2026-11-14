@@ -17,6 +17,7 @@
 @inject ILoggingService LoggingService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
+@inject ExcelExportService ExcelExportService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -306,7 +307,8 @@ else
                     <div class="card-footer bg-white border-0 mt-3">
                         <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
 
-                            <button class="btn btn-primary d-flex align-items-center px-3">
+                            <button class="btn btn-primary d-flex align-items-center px-3"
+                                    @onclick=ExportInspRecords>
                                 <i class="bi bi-printer me-2"></i>
                                 Print
                             </button>
@@ -904,6 +906,107 @@ else
         {
             isProcessing = false;
         }
+    }
+
+
+    private async Task ExportInspRecords()
+    {
+
+        try
+        {
+            if (InspectionList == null || !InspectionList.Any())
+            {
+                await _js.ToastrError("No Inspection records found.");
+                return;
+            }
+
+            var dataList = GetInspectionExportData();
+
+            var bytes = await ExcelExportService.ExportPendingDataToExcel(dataList, "Final Inspection", "Final Inspection Details");
+
+            if (bytes == null || bytes.Length == 0)
+            {
+                await _js.ToastrError("Excel file generation failed.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(base64, "FinalInspection.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in ExportInspRecords");
+
+            await _js.ToastrError("Error while exporting Inspection records!");
+        }
+
+    }
+
+    private DataTable GetInspectionExportData()
+    {
+        var visibleColumns = Columns
+            .Where(c => c.IsVisible)
+            .ToList();
+
+        DataTable dt = new DataTable();
+
+        // Define visible Excel columns
+        foreach (var col in visibleColumns)
+        {
+            string columnName = col.Field switch
+            {
+                "Screen" => "Screen Type",
+                "InspectionType" => "Inspection Type",
+                "Inspection" => "Inspection Number",
+                "Sheet" => "SheetName",
+                "Date" => "Date",
+                "DcNo" => "Dc No.",
+                "DcDate" => "Dc Date",
+                "Customer" => "Customer Name",
+                "ItemCode" => "Itemcode/Part No.",
+                "ItemName" => "ItemName",
+                "Qty" => "Qty",
+                "Authorised" => "Inspected By",
+                "Remarks" => "Remarks",
+                _ => col.Field
+            };
+
+            dt.Columns.Add(columnName);
+        }
+
+        // Populate data
+        foreach (var item in InspectionList)
+        {
+            DataRow dr = dt.NewRow();
+
+            for (int i = 0; i < visibleColumns.Count; i++)
+            {
+                dr[i] = visibleColumns[i].Field switch
+                {
+                    "Screen" => item.DcType ?? "",
+                    "InspectionType" => item.InspectionType ?? "",
+                    "Inspection" => $"{item.InspectNo}{item.Suffix}",
+                    "Sheet" => item.SheetName ?? "",
+                    "Date" => item.InspectDate.ToString("dd/MM/yyyy"),
+                    "DcNo" => item.DCNo ?? "",
+                    "DcDate" => item.DcDate.ToString("dd/MM/yyyy"),
+                    "Customer" => item.CustomerName ?? "",
+                    "ItemCode" => item.ItemCode ?? "",
+                    "ItemName" => item.ItemName ?? "",
+                    "Qty" => item.Qty,
+                    "Authorised" => item.InspectBy ?? "",
+                    "Remarks" => item.Remarks ?? "",
+                    _ => ""
+                };
+            }
+
+            dt.Rows.Add(dr);
+        }
+
+        return dt;
     }
 
 }

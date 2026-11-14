@@ -1465,7 +1465,7 @@ else
             await InvokeAsync(StateHasChanged);
             includedColumns = new[] { "SlNo", "ProjectInitiatedDate", "PONo", "ProjectNo", "ItemCode", "ItemName",
             "QuoteQty", "MfgBalQty", "VendorPONos", "VendorPODate", "VendorName", "DueDate", "PoQty",
-            "PurchaseBalQty" };//, "FinalShippedDate", "OverdueDays"
+            "PurchaseBalQty","FinalShippedDate", "OverdueDays" };
 
             var headers = includedColumns;
 
@@ -1485,10 +1485,10 @@ else
                                         item.VendorName,
                                         item.DueDate,
                                         item.PoQty,
-                                        item.PurchaseBalQty
+                                        item.PurchaseBalQty,
 
-                                        // item.FinalShippedDate,
-                                        // item.OverdueDays
+                                        item.FinalShippedDate,
+                                        item.OverdueDays
                                     })
                                     .ToList();
 

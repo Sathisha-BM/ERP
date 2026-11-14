@@ -1590,15 +1590,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<DataTable> GetMfgLabQuotePendingList(string status)//Shankar
+        //public async Task<DataTable> GetMfgLabQuotePendingList(string status)//Shankar
+        //{
+        //    try
+        //    {
+        //        var parameters = new[]
+        //        {
+        //            new SqlParameter("@Status", status ?? (object)DBNull.Value),
+                   
+        //        };
+        //        var result = await _report.ExecuteDataTableAsync("Sp_GetSalesandLabQuotePendingList", parameters);
+        //        return result ?? new DataTable();
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+        public async Task<DataTable> GetMfgLabQuotePendingList(string status, DateTime fromDate, DateTime toDate)//Shankar
         {
             try
             {
                 var parameters = new[]
                 {
-                    new SqlParameter("@Status", status ?? (object)DBNull.Value),
-                   
-                };
+            new SqlParameter("@Status", status ?? (object)DBNull.Value),
+            new SqlParameter("@FromDate",fromDate.Date),
+            new SqlParameter("@ToDate",toDate.Date)
+
+        };
                 var result = await _report.ExecuteDataTableAsync("Sp_GetSalesandLabQuotePendingList", parameters);
                 return result ?? new DataTable();
             }

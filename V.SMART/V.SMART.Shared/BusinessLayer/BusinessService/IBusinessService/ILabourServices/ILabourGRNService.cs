@@ -90,7 +90,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> GetPriceLockStatusAsync();
         Task<bool> GetIsSameItemasInAsync();
 
-        Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status);
+        //Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status);
+        Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status, DateTime fromDate, DateTime toDate);
 
         Task<bool> BatchNoOption();
 

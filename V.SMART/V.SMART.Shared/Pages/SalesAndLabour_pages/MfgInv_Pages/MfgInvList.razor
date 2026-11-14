@@ -1670,7 +1670,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await mfgInvService.GetMfgInvoiceStatusListAsync(selectedStatus);
+            var exportData = await mfgInvService.GetMfgInvoiceStatusListAsync(selectedStatus,DcFromDate,DcToDate);
 
             if (exportData == null || !exportData.Any())
                 return;

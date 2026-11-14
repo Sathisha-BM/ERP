@@ -37,6 +37,7 @@ using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using V.SMART.Shared.Data.OutSourcing.SubContractGRN;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 {
@@ -77,7 +78,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
-        public async Task<string> GetWONoByInspectionIdAsync(int ItemId,int CustId)
+        public async Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId)
                         => await _commonService.GetWONoByInspectionIdAsync(ItemId, CustId);
 
         // Get All Get No Of Samples
@@ -112,6 +113,67 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
         public async Task<List<TermsAndConditions>> GetTermsAsync()
             => await _commonService.GetAllActiveTermsAsync();
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(long grnno, string dcType)
+        {
+            try
+            {
+                if (dcType == "Production_Log")
+                {
+                    var routeCard = await _unitOfWork.ProductionLogs.GetQueryable()
+                        .Where(p => p.LogId == grnno)
+                        .Include(p => p.RouteCard)
+                        .Select(p => new RouteCardVM
+                        {
+                            RCNo = p.RouteCard.RCNo,
+                            CompItemId = p.RouteCard.CompItemId,
+                            RMId = p.RouteCard.RMId
+                        })
+                        .FirstOrDefaultAsync();
+
+                    return routeCard;
+                }
+                else if (dcType == "Production_Comp")
+                {
+                    var routeCard = await _unitOfWork.ProductionReturnCompSubs.GetQueryable()
+                                .Where(p => p.ReturnSubId == grnno)
+                                .Include(p => p.RouteCardSubs)
+                                    .ThenInclude(rcs => rcs.RouteCard)
+                                .Select(p => new RouteCardVM
+                                {
+                                    RCNo = p.RouteCardSubs.RouteCard.RCNo,
+                                    CompItemId = p.RouteCardSubs.RouteCard.CompItemId,
+                                    RMId = p.RouteCardSubs.RouteCard.RMId
+                                })
+                                .FirstOrDefaultAsync();
+                    return routeCard;
+                }
+                else if (dcType == "SubContract")
+                {
+                    var routeCard = await _unitOfWork.SubConGRNSubs.GetQueryable()
+                               .Where(p => p.GRNSubId == grnno)
+                               .Include(p => p.RouteCardSubs)
+                                   .ThenInclude(rcs => rcs.RouteCard)
+                               .Select(p => new RouteCardVM
+                               {
+                                   RCNo = p.RouteCardSubs.RouteCard.RCNo,
+                                   CompItemId = p.RouteCardSubs.RouteCard.CompItemId,
+                                   RMId = p.RouteCardSubs.RouteCard.RMId
+                               })
+                               .FirstOrDefaultAsync();
+                    return routeCard;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetRouteCardbyRCIdAsync");
+                return null;
+            }
+        }
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value);
 
 
         #region  Get All Get Inspection RowVMs Async
@@ -313,7 +375,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
                 var vmList = _mapper.Map<List<IncomingInspectionVM>>(list);
 
-                vmList=await UpdateStatus(vmList);
+                vmList = await UpdateStatus(vmList);
 
                 return (vmList, totalCount);
             }
@@ -330,9 +392,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
-                var inspectionEntity = await _unitOfWork.IncomingInspections
-                    .GetQueryable()
+                var inspectionEntity = await _unitOfWork.IncomingInspections.GetQueryable()
                     .Include(x => x.Item)
+                    .Include(x => x.LabourGRNSub).ThenInclude(x => x.LabourGRN).ThenInclude(x => x.Customer)
+                    .Include(x => x.PurchaseGRNSub).ThenInclude(x => x.PurchaseGRN).ThenInclude(x => x.Vendor)
+                    .Include(x => x.SubConGRNSub).ThenInclude(x => x.SubConGRNs).ThenInclude(x => x.vendor)
+                    .Include(x => x.SubConGRNSub).ThenInclude(x => x.Process)
+                    .Include(x => x.ProductionReturnCompSub).ThenInclude(x => x.ProductionReturnComp).ThenInclude(x => x.Customer)
+                    .Include(x => x.ProductionReturnCompSub).ThenInclude(x => x.Process)
+                    .Include(x => x.ProductionReturnSub).ThenInclude(x => x.ProductionReturnAssy)
+                    .Include(x => x.ProductionLog).ThenInclude(x => x.Customer)
+                    .Include(x => x.ProductionLog).ThenInclude(x => x.Process)
                     .FirstOrDefaultAsync(x => x.Id == inspectionId);
 
                 if (inspectionEntity == null)
@@ -555,6 +625,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                                                     && x.RejQty <= 0 && x.ReturnQty <= 0 && x.InspectId == null)
                                             .Include(x => x.Process)
                                             .Include(x => x.ItemIn)
+                                            .Include(x => x.Customer)
                                             .OrderByDescending(x => x.LogId)
                                             .ToListAsync();
 
@@ -575,7 +646,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             try
             {
                 var productionCompEntities = await _unitOfWork.ProductionReturnComps
-                    .GetQueryable()
+                    .GetQueryable().Include(dc => dc.Customer)
 
                     // Get GRNs having at least one sub
                     // which is NOT inspected
@@ -612,7 +683,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                                 ReturnId = sub.ReturnId,
                                 Item = sub.Item,
                                 ItemId = sub.ItemId,
-                                Qty = sub.Qty
+                                Qty = sub.Qty,
+                                ProcessId = sub.ProcessId,
+                                Process = sub.Process,
+
                             })
                             .ToList()
                     })
@@ -695,7 +769,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             try
             {
                 var PurchaseGRN = await _unitOfWork.PurchaseGRNs
-                    .GetQueryable()
+                    .GetQueryable().Include(grn => grn.Vendor)
 
                     // Only Purchase GRNs having at least one
                     // PurchaseGRNSub which is NOT inspected
@@ -881,7 +955,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             try
             {
                 var SubConGRN = await _unitOfWork.SubConGRNs
-                    .GetQueryable()
+                    .GetQueryable().Include(dc => dc.vendor)
 
                     // Get GRNs having at least one "In" sub
                     // which does NOT have an Incoming Inspection
@@ -945,7 +1019,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             try
             {
                 var LabourGRNdata = await _unitOfWork.LabourGRNs
-                                    .GetQueryable()
+                                    .GetQueryable().Include(grn => grn.Customer)
                                     .Where(grn => grn.LabourGRNSubs
                                         .Any(sub =>
                                             sub.TransType == "In" &&
@@ -989,6 +1063,151 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             {
                 await _logs.LogDeveloperError(ex, "Error in GetAllLabourGRNsAsync: ");
                 return new List<LabourGRNVM>();
+            }
+        }
+
+
+        public async Task<List<Dictionary<string, object>>> GetPendingGRNList()
+        {
+            try
+            {
+                var pendingPurchaseGRNs = await _unitOfWork.PurchaseGRNSubs
+                 .GetQueryable()
+                 .Include(x => x.PurchaseGRN)
+                 .Include(x => x.Item)
+                 .Where(x => x.BalQty > 0 &&
+                     !_unitOfWork.IncomingInspections
+                         .GetQueryable()
+                         .Any(i => i.RefPurchaseGRNSubId == x.GRNSubId))
+                 .Select(x => new Dictionary<string, object>
+                 {
+                     { "SubId", x.GRNSubId },
+                     { "Id", x.GRNId },
+                     { "Type", "Purchase" },
+                     { "DocNo", x.PurchaseGRN.GRNNo + x.PurchaseGRN.Suffix },
+                     { "DocDate", x.PurchaseGRN.GRNDate },
+                     { "ItemId", x.ItemId },
+                     { "ItemCode", x.Item != null ? x.Item.ItemCode : string.Empty },
+                     { "ItemName", x.Item != null ? x.Item.ItemName : string.Empty },
+                     { "Qty", x.Qty },
+                     { "BalQty", x.BalQty },
+                     { "UnitPrice", x.UnitPrice },
+                     { "Remark", x.Remark }
+                         })
+                 .ToListAsync();
+
+                var pendingsubconGRNs = await _unitOfWork.SubConGRNSubs
+                    .GetQueryable()
+                    .Include(x => x.SubConGRNs)
+                    .Include(x => x.Item)
+                    .Where(x => x.BalQty > 0 && x.TransType == "In" &&
+                        !_unitOfWork.IncomingInspections
+                            .GetQueryable()
+                            .Any(i => i.RefSubconGRNSubId == x.GRNSubId))
+                .Select(x => new Dictionary<string, object>
+                {
+                     { "SubId", x.GRNSubId },
+                     { "Id", x.GRNId },
+                     { "Type", "SubCon" },
+                     { "DocNo", x.SubConGRNs.GRNNo + x.SubConGRNs.Suffix },
+                     { "DocDate", x.SubConGRNs.GRNDate },
+                     { "ItemId", x.ItemId },
+                     { "ItemCode", x.Item != null ? x.Item.ItemCode : string.Empty },
+                     { "ItemName", x.Item != null ? x.Item.ItemName : string.Empty },
+                     { "Qty", x.Qty },
+                     { "BalQty", x.BalQty },
+                     { "UnitPrice", x.UnitPrice },
+                     { "Remark", x.Remarks }
+                        })
+                .ToListAsync();
+
+                var pendingProdCompGRN = await _unitOfWork.ProductionReturnCompSubs
+                   .GetQueryable()
+                   .Include(x => x.ProductionReturnComp)
+                   .Include(x => x.Item)
+                   .Where(x => x.BalQty > 0 && x.TransType == "In" &&
+                       !_unitOfWork.IncomingInspections
+                           .GetQueryable()
+                           .Any(i => i.RefProductionCompGRNSubId == x.ReturnSubId))
+               .Select(x => new Dictionary<string, object>
+               {
+                     { "SubId", x.ReturnSubId },
+                     { "Id", x.ReturnId },
+                     { "Type", "Prod. Comp" },
+                     { "DocNo", x.ProductionReturnComp.ReturnNo + x.ProductionReturnComp.Suffix },
+                     { "DocDate", x.ProductionReturnComp.ReturnDate },
+                     { "ItemId", x.ItemId },
+                     { "ItemCode", x.Item != null ? x.Item.ItemCode : string.Empty },
+                     { "ItemName", x.Item != null ? x.Item.ItemName : string.Empty },
+                     { "Qty", x.Qty },
+                     { "BalQty", x.BalQty },
+                     { "UnitPrice", x.UnitPrice },
+                     { "Remark", x.Remarks }
+                       })
+               .ToListAsync();
+                var pendingProdAssyGRN = await _unitOfWork.ProductionReturnAssySubs
+                                  .GetQueryable()
+                                  .Include(x => x.ProductionReturnAssy)
+                                  .Include(x => x.Item)
+                                  .Where(x => x.BalQty > 0 &&
+                                      !_unitOfWork.IncomingInspections
+                                          .GetQueryable()
+                                          .Any(i => i.RefProductionAssyGRNSubId == x.ReturnSubId))
+                              .Select(x => new Dictionary<string, object>
+                              {
+                                 { "SubId", x.ReturnSubId },
+                                 { "Id", x.ReturnId },
+                                 { "Type", "Prod. Assembly" },
+                                 { "DocNo", x.ProductionReturnAssy.ReturnNo + x.ProductionReturnAssy.Suffix },
+                                 { "DocDate", x.ProductionReturnAssy.ReturnDate },
+                                 { "ItemId", x.ItemId },
+                                 { "ItemCode", x.Item != null ? x.Item.ItemCode : string.Empty },
+                                 { "ItemName", x.Item != null ? x.Item.ItemName : string.Empty },
+                                 { "Qty", x.QtyReturned },
+                                 { "BalQty", x.BalQty },
+                                 { "UnitPrice", x.UnitPrice },
+                                 { "Remark", x.Remarks }
+                              })
+                              .ToListAsync();
+                var pendingLabGRNs = await _unitOfWork.LabourGRNSubs
+                   .GetQueryable()
+                   .Include(x => x.LabourGRN)
+                   .Include(x => x.Item)
+                   .Where(x => x.BalQty > 0 && x.TransType == "In" &&
+                       !_unitOfWork.IncomingInspections
+                           .GetQueryable()
+                           .Any(i => i.RefLabGRNSubId == x.GRNSubId))
+               .Select(x => new Dictionary<string, object>
+               {
+                     { "SubId", x.GRNSubId },
+                     { "Id", x.GRNId },
+                     { "Type", "Labour" },
+                     { "DocNo", x.LabourGRN.GRNNo + x.LabourGRN.Suffix },
+                     { "DocDate", x.LabourGRN.GRNDate },
+                     { "ItemId", x.ItemId },
+                     { "ItemCode", x.Item != null ? x.Item.ItemCode : string.Empty },
+                     { "ItemName", x.Item != null ? x.Item.ItemName : string.Empty },
+                     { "Qty", x.DCQty },
+                     { "BalQty", x.BalQty },
+                     { "UnitPrice", x.UnitPrice },
+                     { "Remark", x.RowRemarks }
+               })
+               .ToListAsync();
+
+
+
+                var pendingGRNs = pendingPurchaseGRNs
+                 .Concat(pendingsubconGRNs)
+                 .Concat(pendingProdCompGRN)
+                    .Concat(pendingProdAssyGRN)
+                    .Concat(pendingLabGRNs)
+                 .ToList();
+                return pendingGRNs;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetPendingGRNList");
+                return new List<Dictionary<string, object>>();
             }
         }
     }

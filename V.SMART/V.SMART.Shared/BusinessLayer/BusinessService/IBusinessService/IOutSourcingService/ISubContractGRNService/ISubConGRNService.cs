@@ -60,9 +60,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> DeleteSubconGRNByIdAsync(int GRNId, int screenCode);
         Task<(bool CanDelete, string Message)> CanDeleteSubconGRNAsync(int GRNId, int screenCode);
 
-        Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)>
-                          SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                          Dictionary<string, object>? filters);
+        Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+   int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task<List<int>> GetDcIdsByDcSubIdAsync(int DcSubId);
         Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(int vendorCode);
         Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdsAsync(List<int> dcIds);
@@ -126,7 +125,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<int>> GetDistinctRcSubIdsWithPendingIssueDcAsync();
         Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
 
-        Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status);//Shankar;
+        Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status, DateTime fromDate, DateTime toDate);
 
         Task<bool> IsDocumentUploaded(int invId);
         Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(DateTime? fromDate = null, DateTime? toDate = null);

@@ -732,7 +732,13 @@ else
         isProcessing = true;
         try
         {
-            var result = await _scnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
+            var result = await _scnService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters,
+                fromDate, toDate);
             LabourSCNVMs = result.Scns;
             totalItems = result.TotalCount;
 
@@ -752,6 +758,8 @@ else
             isProcessing = false;
         }
     }
+
+    
 
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
@@ -1294,7 +1302,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _scnService.GetLabourSCNStatusListAsync(selectedStatus);
+            var exportData = await _scnService.GetLabourSCNStatusListAsync(selectedStatus,GRNFromDate,GRNToDate);
 
             if (exportData == null || !exportData.Any())
                 return;

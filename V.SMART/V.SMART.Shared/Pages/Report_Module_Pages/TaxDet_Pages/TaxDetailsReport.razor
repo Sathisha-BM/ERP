@@ -1067,11 +1067,19 @@ else
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("LabourTimeMinutes"))
                                                     {
-                                                        <td></td>
+                                                        <td>
+                                                            @(IsDetailView ? FilteredTaxDetailsData.Sum(x => x.LabourTimeMinutes ?? 0)
+                                                              : FilteredTaxDetailsData.Sum(x => x.LabourTimeMinutes ?? 0))
+
+                                                        </td>
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
                                                     {
-                                                        <td></td>
+                                                        <td>
+                                                            @(IsDetailView ? FilteredTaxDetailsData.Sum(x => x.LabourGrandTotal ?? 0)
+                                                             : FilteredTaxDetailsData.Sum(x => x.LabourGrandTotal ?? 0))
+
+                                                         </td>
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("DepartmentCode"))
                                                     {

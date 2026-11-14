@@ -1,18 +1,14 @@
 ﻿@page "/SalesPoPending"
-@* @rendermode InteractiveServer *@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
 @using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
-
 
 @inherits BaseUserRightsComponent
 
 @inject IPoPendingServices PoPendingServices
 @inject IJSRuntime _JS
 @inject IExcelTemplateService excelTemplateService
-
 @inject NavigationManager _navigation
-
 
 @if (isProcessing)
 {
@@ -21,12 +17,10 @@
 else if (!CanView)
 {
     <RedirectToLogin />
-    return;
 }
 else
 {
     <div class="container-fluid px-2 px-md-4 mt-4">
-
         <div class="card shadow-sm border-1">
 
             <PageHeader TitleText="PO Pending List"
@@ -37,194 +31,173 @@ else
 
                 <div class="row g-3 mb-4">
 
-                    <!-- TYPE -->
+                    <!-- SALES / PURCHASE -->
                     <div class="col-12 col-md-6 col-xl-2">
                         <div class="section-box h-100">
-
                             <label class="fw-bold mb-3 d-block">
                                 Choose Type
                             </label>
 
                             <div class="d-flex align-items-center justify-content-between">
-
-                                <span class="fw-semibold text-primary">
-                                    Sales
-                                </span>
+                                <span class="fw-semibold text-primary">Sales</span>
 
                                 <div class="form-check form-switch m-0">
                                     <input class="form-check-input"
                                            type="checkbox"
-                                           @bind="IsPurchase"
+                                           checked="@isPurchase"
+                                           @onchange="OnPurchaseChanged"
                                            style="width:1.7rem; height:1.7rem;" />
                                 </div>
 
-                                <span class="fw-semibold text-success">
-                                    Purchase
-                                </span>
-
+                                <span class="fw-semibold text-success">Purchase</span>
                             </div>
+                        </div>
+                    </div>
 
+                    <!-- SUB TYPE -->
+                    <div class="col-12 col-md-6 col-xl-2">
+                        <div class="section-box h-100">
+                            <label class="fw-bold mb-2">Select Type</label>
+
+                            <select class="form-select"
+                                    value="@SelectedSubType"
+                                    @onchange="OnSubTypeChanged">
+
+                                @foreach (var item in SubTypes)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </select>
                         </div>
                     </div>
 
                     <!-- FROM DATE -->
                     <div class="col-6 col-md-6 col-xl-2">
                         <div class="section-box h-100">
-
-                            <label class="fw-bold mb-2">
-                                From Date
-                            </label>
+                            <label class="fw-bold mb-2">From Date</label>
 
                             <InputDate class="form-control"
                                        @bind-Value="FromDate"
                                        @bind-Value:after="OnDateChanged" />
-
                         </div>
                     </div>
 
                     <!-- TO DATE -->
                     <div class="col-6 col-md-6 col-xl-2">
                         <div class="section-box h-100">
-
-                            <label class="fw-bold mb-2">
-                                To Date
-                            </label>
+                            <label class="fw-bold mb-2">To Date</label>
 
                             <InputDate class="form-control"
                                        @bind-Value="ToDate"
                                        @bind-Value:after="OnDateChanged" />
-
                         </div>
                     </div>
 
-                    <!-- CUSTOMER -->
-                    <div class="col-12 col-lg-6 col-xl-3">
+                    <!-- CUSTOMER / VENDOR -->
+                    <div class="col-12 col-lg-6 col-xl-2">
                         <div class="section-box h-100">
-
-                            <label class="fw-bold mb-2">
-                                @ComboLabel
-                            </label>
+                            <label class="fw-bold mb-2">@ComboLabel</label>
 
                             <select class="form-select"
-                                    @onchange="OnCustomerChanged"
-                                    value="@SelectedId">
+                                    value="@SelectedId"
+                                    @onchange="OnCustomerChanged">
 
                                 <option value="0">@AllText</option>
 
                                 @foreach (var item in ComboList)
                                 {
-                                    <option value="@item.Id">
-                                        @item.Name
-                                    </option>
+                                    <option value="@item.Id">@item.Name</option>
                                 }
-
                             </select>
-
                         </div>
                     </div>
 
                     <!-- DAYS -->
                     <div class="col-6 col-md-3 col-xl-1">
                         <div class="section-box h-100">
-
-                            <label class="fw-bold mb-2">
-                                Due Days
-                            </label>
+                            <label class="fw-bold mb-2">Due Days</label>
 
                             <InputNumber class="form-control"
                                          @bind-Value="NoOfDays" />
-
                         </div>
                     </div>
 
                     <!-- SEARCH -->
-                    <div class="col-12 col-lg-6 col-xl-2">
+                    <div class="col-12 col-lg-6 col-xl-1">
                         <div class="section-box h-100">
+                            <label class="fw-bold mb-2">Search</label>
 
-                            <label class="fw-bold mb-2">
-                                Search
-                            </label>
-
-                            <div class="input-group">
-
-                                <span class="input-group-text">
-                                    <i class="bi bi-search"></i>
-                                </span>
-
-                                <InputText class="form-control"
-                                           placeholder="Search here..."
-                                           @bind-Value="searchText"
-                                           @oninput="e => searchText = e.Value?.ToString()" />
-
-                            </div>
-
+                            <InputText class="form-control"
+                                       placeholder="Search..."
+                                       @bind-Value="searchText" />
                         </div>
                     </div>
-
-
-                    <div class="d-flex justify-content-end mb-3">
-                        <button class="btn btn-outline-primary"
-                                @onclick="ToggleDueDateInstructions">
-                            <i class="bi bi-info-circle me-1"></i>
-                            Due Date Instructions
-                        </button>
-                    </div>
-
-                    @if (ShowDueDateInstructions)
-                    {
-                        <div class="card shadow-sm mb-3 border-primary">
-                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                                <strong>
-                                    <i class="bi bi-info-circle me-2"></i>
-                                    Due Date Color Instructions
-                                </strong>
-
-                                <button class="btn btn-sm btn-light"
-                                        @onclick="ToggleDueDateInstructions">
-                                    <i class="bi bi-x-lg"></i> Close
-                                </button>
-                            </div>
-
-                            <div class="card-body">
-                                <div class="row g-3">
-
-                                    <div class="col-md-6">
-                                        <span class="badge bg-success p-2">GREEN</span>
-                                        <span class="ms-2">Above 30 Days</span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <span class="badge bg-warning text-dark p-2">YELLOW</span>
-                                        <span class="ms-2">16 to 30 Days</span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <span class="badge bg-danger p-2">RED</span>
-                                        <span class="ms-2">0 to 15 Days</span>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <span class="badge bg-dark p-2">BLACK</span>
-                                        <span class="ms-2">Below 0 Days (Overdue)</span>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-                    }
-
 
                 </div>
+
+                <!-- DUE DATE INSTRUCTIONS -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button class="btn btn-outline-primary"
+                            @onclick="ToggleDueDateInstructions">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Due Date Instructions
+                    </button>
+                </div>
+
+                @if (ShowDueDateInstructions)
+                {
+                    <div class="card shadow-sm mb-3 border-primary">
+
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <strong>
+                                <i class="bi bi-info-circle me-2"></i>
+                                Due Date Color Instructions
+                            </strong>
+
+                            <button class="btn btn-sm btn-light"
+                                    @onclick="ToggleDueDateInstructions">
+                                <i class="bi bi-x-lg"></i> Close
+                            </button>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <span class="badge bg-success p-2">GREEN</span>
+                                    <span class="ms-2">Above 30 Days</span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <span class="badge bg-warning text-dark p-2">YELLOW</span>
+                                    <span class="ms-2">16 to 30 Days</span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <span class="badge bg-danger p-2">RED</span>
+                                    <span class="ms-2">0 to 15 Days</span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <span class="badge bg-dark p-2">BLACK</span>
+                                    <span class="ms-2">Below 0 Days (Overdue)</span>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                }
 
                 <!-- TABLE -->
                 @if (FilteredPoPendingDetails.Any())
                 {
-                    <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+                    <div class="table-responsive border rounded"
+                         style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                        <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+                        <table class="table table-bordered table-sm mb-0 align-middle"
+                               style="min-width:1900px; white-space:nowrap;">
 
                             <thead class="custom-blue text-center align-middle sticky-top">
-
                                 <tr>
                                     <th style="width:60px;">Sl No.</th>
                                     <th style="width:220px;">Customer/Vendor</th>
@@ -242,16 +215,13 @@ else
                                     <th class="text-end" style="width:110px;">Bal Qty</th>
                                     <th class="text-end" style="width:110px;">Stock Qty</th>
                                     <th style="width:130px;">Due Date</th>
-
                                     <th style="width:90px;">ROL</th>
                                     <th style="width:90px;">MOL</th>
                                     <th style="width:90px;">Type</th>
                                 </tr>
-
                             </thead>
 
                             <tbody>
-
                                 @{
                                     i = 1;
                                 }
@@ -260,31 +230,17 @@ else
                                 {
                                     <tr>
                                         <td>@i</td>
-
-
                                         <td>@item.Name</td>
-
                                         <td>@item.PoNo</td>
-
-                                        <td>
-                                            @item.PoDate.ToString("dd-MM-yyyy")
-                                        </td>
-
+                                        <td>@item.PoDate.ToString("dd-MM-yyyy")</td>
                                         <td>@item.LineNo</td>
-
                                         <td>@item.ItemCode</td>
-
                                         <td>@item.ItemName</td>
-
                                         <td>@item.Specification</td>
-
                                         <td>@item.UOM</td>
-
                                         <td>@item.HSNCode</td>
 
-                                        <td class="text-end">
-                                            @item.Qty
-                                        </td>
+                                        <td class="text-end">@item.Qty</td>
 
                                         <td class="text-end">
                                             @item.UnitPrice.ToString("0.00")
@@ -294,104 +250,67 @@ else
                                             @item.BalanceAmount.ToString("0.00")
                                         </td>
 
-                                        <td class="text-end">
-                                            @item.BalQty
-                                        </td>
-
-                                        <td class="text-end">
-                                            @item.StockQty
-                                        </td>
+                                        <td class="text-end">@item.BalQty</td>
+                                        <td class="text-end">@item.StockQty</td>
 
                                         <td class="@GetDueDateClass(item.DueDate)">
-
                                             @item.DueDate.ToString("dd-MM-yyyy")
-
                                         </td>
 
                                         <td>@item.ROL</td>
-
                                         <td>@item.MOL</td>
 
                                         <td class="@GetTypeClass(item.Type)">
                                             @item.Type
                                         </td>
-
-
-
                                     </tr>
+
                                     i++;
                                 }
+                            </tbody>
 
-                        </tbody>
+                            <tfoot class="table-warning fw-bold fixed-footer">
+                                <tr>
+                                    <td colspan="11" class="text-end">
+                                        Total Balance Amount:
+                                    </td>
 
-                        <tfoot class="table-warning fw-bold  fixed-footer">
+                                    <td class="text-end text-danger">
+                                        @FilteredPoPendingDetails.Sum(x => x.BalanceAmount).ToString("0.00")
+                                    </td>
 
-                            <tr>
+                                    <td class="text-end text-danger">
+                                        @FilteredPoPendingDetails.Sum(x => x.BalQty).ToString("0.00")
+                                    </td>
 
-                                <td colspan="11" class="text-end">
-                                    Total Balance Amount :
-                                </td>
+                                    <td class="text-end text-danger">
+                                        @FilteredPoPendingDetails.Sum(x => x.StockQty).ToString("0.00")
+                                    </td>
 
-                                <td class="text-end text-danger fw-bold">
+                                    <td></td>
 
-                                    @(FilteredPoPendingDetails
-                                                                    .Sum(x => x.BalanceAmount)
-                                                                    .ToString("0.00"))
+                                    <td class="text-end text-danger">
+                                        @FilteredPoPendingDetails.Sum(x => x.ROL).ToString("0.00")
+                                    </td>
 
-                                </td>
+                                    <td class="text-end text-danger">
+                                        @FilteredPoPendingDetails.Sum(x => x.MOL).ToString("0.00")
+                                    </td>
 
-                                <td class="text-end text-danger fw-bold">
-
-                                    @(FilteredPoPendingDetails
-                                                                    .Sum(x => x.BalQty)
-                                                                    .ToString("0.00"))
-
-                                </td>
-
-                                <td class="text-end text-danger fw-bold">
-
-                                    @(FilteredPoPendingDetails
-                                                                    .Sum(x => x.StockQty)
-                                                                    .ToString("0.00"))
-
-                                </td>
-
-                                <td></td>
-
-                                <td class="text-end text-danger fw-bold">
-
-                                    @(FilteredPoPendingDetails
-                                                                    .Sum(x => x.ROL)
-                                                                    .ToString("0.00"))
-
-                                </td>
-
-
-                                <td class="text-end text-danger fw-bold">
-
-                                    @(FilteredPoPendingDetails
-                                                                    .Sum(x => x.MOL)
-                                                                    .ToString("0.00"))
-
-                            </td>
-
-                                    <td colspan="6"></td>
-
+                                    <td></td>
                                 </tr>
-
                             </tfoot>
 
                         </table>
-
                     </div>
-                    <!-- EXPORT -->
-                    <div class=" col-12 d-flex justify-content-md-end mt-3">
 
-                        <button class="btn btn-primary  text-center "
+                    <!-- EXPORT -->
+                    <div class="col-12 d-flex justify-content-md-end mt-3">
+                        <button class="btn btn-primary"
                                 @onclick="OnPrintPendingTrack"
                                 disabled="@isProcessing">
 
-                    @if (isProcessing)
+                            @if (isProcessing)
                             {
                                 <span>
                                     <span class="spinner-border spinner-border-sm me-1"></span>
@@ -405,39 +324,37 @@ else
                                     Export
                                 </span>
                             }
-
                         </button>
-
-
                     </div>
                 }
                 else
                 {
                     <div class="alert alert-warning mt-4 rounded-4 shadow-sm">
-
                         <i class="bi bi-exclamation-triangle me-2"></i>
                         No records found.
-
                     </div>
                 }
 
             </div>
-
         </div>
-
     </div>
 }
-
-
 
 @code
 {
     protected override string ScreenName => "Po Pendings";
 
     private bool isProcessing = true;
-    int i = 0;
 
-    private DateTime? FromDate = DateTime.Today.AddMonths(-1);
+    private int i = 0;
+
+    private DateTime? FromDate = new DateTime(
+        DateTime.Today.Month >= 4
+            ? DateTime.Today.Year
+            : DateTime.Today.Year - 1,
+        4,
+        1
+    );
 
     private DateTime? ToDate = DateTime.Today;
 
@@ -446,11 +363,13 @@ else
 
     private string selectedType = Sales;
 
-    private int SelectedId = 0;
-
     private bool isPurchase = false;
 
+    private int SelectedId = 0;
+
     private string searchText = string.Empty;
+
+    private double NoOfDays = 30;
 
     private List<ComboModelVM> ComboList = new();
 
@@ -458,12 +377,37 @@ else
 
     private bool ShowDueDateInstructions = false;
 
-    private void ToggleDueDateInstructions()
+    private string SelectedSubType = "All";
+
+    private List<string> SubTypes = new();
+
+    private string SelectedType
     {
-        ShowDueDateInstructions = !ShowDueDateInstructions;
+        get => selectedType;
+        set => selectedType = value;
     }
 
+    private string ComboLabel =>
+        SelectedType == Sales ? "Select Customer" : "Select Vendor";
 
+    private string AllText =>
+        SelectedType == Sales ? "All Customers" : "All Vendors";
+
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Report",
+            Url = "reports-home"
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Sales / Purchase PO Pending",
+            IsLast = true
+        }
+    };
+
+    // INITIAL LOAD
     protected override async Task OnInitializedAsync()
     {
         try
@@ -477,12 +421,14 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
-            await LoadCombo();
-        }
-        catch (Exception)
-        {
 
-            throw;
+            LoadSubTypes();
+
+            SelectedId = 0;
+
+            await LoadCombo();
+
+            await ReloadData();
         }
         finally
         {
@@ -490,130 +436,65 @@ else
         }
     }
 
-    bool IsPurchase
+    // LOAD SALES / PURCHASE SUBTYPES
+    private void LoadSubTypes()
     {
-        get => isPurchase;
-        set
+        if (SelectedType == Sales)
         {
-            if (isPurchase != value)
+            SubTypes = new List<string>
             {
-                isPurchase = value;
-
-                SelectedType = isPurchase
-                    ? Purchase
-                    : Sales;
-
-                _ = OnTypeChanged();
-            }
-        }
-    }
-
-    string SelectedType
-    {
-        get => selectedType;
-        set => selectedType = value;
-    }
-
-    private string ComboLabel =>
-        SelectedType == Sales
-        ? "Select Customer"
-        : "Select Vendor";
-
-    private string AllText =>
-        SelectedType == Sales
-        ? "All Customers"
-        : "All Vendors";
-
-    // SEARCH FILTER
-    private IEnumerable<PoPendingDetailsVM> FilteredPoPendingDetails
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(searchText))
-                return PoPendingDetailsVMs;
-
-            return PoPendingDetailsVMs.Where(x =>
-
-                (!string.IsNullOrEmpty(x.Name) &&
-                 x.Name.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
-
-                ||
-
-                (!string.IsNullOrEmpty(x.ItemCode) &&
-                 x.ItemCode.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
-
-                ||
-
-                (!string.IsNullOrEmpty(x.ItemName) &&
-                 x.ItemName.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
-
-                ||
-
-                (!string.IsNullOrEmpty(x.PoNo) &&
-                 x.PoNo.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase)) ||
-
-                 (!string.IsNullOrEmpty(x.Type) &&
-                 x.Type.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
-                 ||
-
-                 (!string.IsNullOrEmpty(x.LineNo?.ToString()) &&
-                 x.LineNo.ToString().Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
-
-        );
-        }
-    }
-
-    private string GetTypeClass(string type)
-    {
-        if (selectedType == "Sales")
-        {
-            return type == "Sales" ? "bg-primary text-white fw-bold" : "bg-success text-white fw-bold";
+                "All",
+                "MFG",
+                "Labour",
+                "Export"
+            };
         }
         else
         {
-            return type == "Purchase" ? "bg-primary text-white fw-bold" : "bg-success text-white fw-bold";
+            SubTypes = new List<string>
+            {
+                "All",
+                "Purchase",
+                "Subcontract"
+            };
         }
+
+        SelectedSubType = "All";
     }
 
-    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    // SALES / PURCHASE SWITCH
+    private async Task OnPurchaseChanged(ChangeEventArgs e)
     {
-        new PageHeader.BreadcrumbItem
-        {
-            Text = "Report",Url="reports-home"
-        },
+        bool value = e.Value is bool b && b;
 
-        new PageHeader.BreadcrumbItem
-        {
-            Text = "Sales / Purchase PO Pending",
-            IsLast = true
-        }
-    };
+        if (isPurchase == value)
+            return;
 
+        isPurchase = value;
 
+        await OnTypeChanged(isPurchase ? Purchase : Sales);
+    }
 
-    // TYPE CHANGE
-    private async Task OnTypeChanged()
+    // MAIN TYPE CHANGE
+    private async Task OnTypeChanged(string value)
     {
         try
         {
             isProcessing = true;
+
+            SelectedType = value;
+
             SelectedId = 0;
+
+            searchText = string.Empty;
 
             PoPendingDetailsVMs.Clear();
 
+            LoadSubTypes();
+
             await LoadCombo();
 
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            throw;
+            await ReloadData();
         }
         finally
         {
@@ -621,6 +502,30 @@ else
         }
     }
 
+    // SUBTYPE CHANGE
+    private async Task OnSubTypeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            SelectedSubType = e.Value?.ToString() ?? "All";
+
+            SelectedId = 0;
+
+            searchText = string.Empty;
+
+            await LoadCombo();
+
+            await ReloadData();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // DATE CHANGE
     private async Task OnDateChanged()
     {
         if (isProcessing)
@@ -642,43 +547,46 @@ else
         }
     }
 
-    private async Task ReloadData()
+    // LOAD CUSTOMER / VENDOR LIST
+    private async Task LoadCombo()
     {
-        PoPendingDetailsVMs =
-            await PoPendingServices.GetPoPendingDetails
-            (
-                SelectedType,
-                SelectedId,
+        if (SelectedType == Sales)
+        {
+            ComboList = await PoPendingServices.GetCustomerList(
+                0,
                 FromDate,
-                ToDate
+                ToDate,
+                SelectedSubType
             );
+        }
+        else
+        {
+            ComboList = await PoPendingServices.GetVendorList(
+                0,
+                FromDate,
+                ToDate,
+                SelectedSubType
+            );
+        }
 
         StateHasChanged();
     }
 
-    // LOAD DROPDOWN
-    private async Task LoadCombo()
+    // CUSTOMER / VENDOR CHANGE
+    private async Task OnCustomerChanged(ChangeEventArgs e)
     {
+        if (isProcessing)
+            return;
+
         try
         {
             isProcessing = true;
 
-            if (SelectedType == Sales)
-            {
-                ComboList =
-                    await PoPendingServices.GetCustomerList(0, FromDate, ToDate);
-            }
-            else
-            {
-                ComboList =
-                    await PoPendingServices.GetVendorList(0, FromDate, ToDate);
-            }
+            SelectedId = Convert.ToInt32(e.Value);
 
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            throw;
+            NoOfDays = 30;
+
+            await ReloadData();
         }
         finally
         {
@@ -686,43 +594,81 @@ else
         }
     }
 
-    private async Task OnCustomerChanged(ChangeEventArgs e)
+    // LOAD DETAILS
+    private async Task ReloadData()
     {
-        try
+        PoPendingDetailsVMs =
+            await PoPendingServices.GetPoPendingDetails(
+                SelectedType,
+                SelectedId,
+                FromDate,
+                ToDate,
+                SelectedSubType
+            );
+
+        StateHasChanged();
+    }
+
+    // SEARCH FILTER
+    private IEnumerable<PoPendingDetailsVM> FilteredPoPendingDetails
+    {
+        get
         {
-            SelectedId = Convert.ToInt32(e.Value);
+            if (string.IsNullOrWhiteSpace(searchText))
+                return PoPendingDetailsVMs;
 
-            // Auto display 7 days
-            NoOfDays = 30;
+            return PoPendingDetailsVMs.Where(x =>
+                (!string.IsNullOrEmpty(x.Name) &&
+                 x.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-            if (isProcessing)
-                return;
+                || (!string.IsNullOrEmpty(x.ItemCode) &&
+                    x.ItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-            try
-            {
-                isProcessing = true;
+                || (!string.IsNullOrEmpty(x.ItemName) &&
+                    x.ItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                SelectedId = Convert.ToInt32(e.Value);
+                || (!string.IsNullOrEmpty(x.PoNo) &&
+                    x.PoNo.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                await ReloadData();
-            }
-            finally
-            {
-                isProcessing = false;
-            }
-
-
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            throw;
+                || (!string.IsNullOrEmpty(x.Type) &&
+                    x.Type.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+            );
         }
     }
 
-    private double NoOfDays = 30;
+    // TYPE COLORS
+    private string GetTypeClass(string type)
+    {
+        if (type == "Export")
+            return "bg-info text-dark fw-bold";
 
-    // EXPORT
+        if (type == "MFG" || type == "Purchase")
+            return "bg-primary text-white fw-bold";
+
+        return "bg-success text-white fw-bold";
+    }
+
+    // DUE DATE COLORS
+    private string GetDueDateClass(DateTime dueDate)
+    {
+        var remainingDays = (dueDate.Date - DateTime.Today).Days;
+
+        return remainingDays switch
+        {
+            > 30 => "bg-success text-white fw-bold",
+            > 15 => "bg-warning text-dark fw-bold",
+            >= 0 => "bg-danger text-white fw-bold",
+            _ => "bg-dark text-white fw-bold"
+        };
+    }
+
+    // DUE DATE INSTRUCTIONS
+    private void ToggleDueDateInstructions()
+    {
+        ShowDueDateInstructions = !ShowDueDateInstructions;
+    }
+
+    // EXCEL EXPORT
     private async Task OnPrintPendingTrack()
     {
         try
@@ -737,71 +683,65 @@ else
 
             string[] headers =
             {
-                 "Sl No.",
-                 "Customer/Vendor",
-                 "PO No.",
-                 "PO Date",
-                 "LineNo",
-                 "Item Code",
-                 "Item Name",
-                 "Specification",
-                 "UOM",
-                 "HSN Code",
-                 "Qty",
-                 "Bal Qty",
-                 "Unit Price",
-                 "Stock Qty",
-                 "Due Date",
-                 "ROL",
-                 "MOL",
-                 "Type"
-             };
+                "Sl No.",
+                "Customer/Vendor",
+                "PO No.",
+                "PO Date",
+                "Item Code",
+                "Item Name",
+                "Specification",
+                "UOM",
+                "HSN Code",
+                "Qty",
+                "Bal Qty",
+                "Unit Price",
+                "Stock Qty",
+                "Due Date",
+                "ROL",
+                "MOL",
+                "Type"
+            };
 
             var exportData = FilteredPoPendingDetails
-            .Select((x, index) => new
-            {
-                SlNo = index + 1,
-                x.Name,
-                x.PoNo,
-                PODate = x.PoDate.ToString("dd-MM-yyyy"),
-                x.LineNo,
-                x.ItemCode,
-                x.ItemName,
-                x.Specification,
-                x.UOM,
-                x.HSNCode,
-                x.Qty,
-                x.BalQty,
-                x.UnitPrice,
-                x.StockQty,
-                DueDate = x.DueDate.ToString("dd-MM-yyyy"),
-                x.ROL,
-                x.MOL,
-                x.Type
-            }).ToList<object>();
+                .Select((x, index) => new
+                {
+                    SlNo = index + 1,
+                    x.Name,
+                    x.PoNo,
+                    PODate = x.PoDate.ToString("dd-MM-yyyy"),
+                    x.ItemCode,
+                    x.ItemName,
+                    x.Specification,
+                    x.UOM,
+                    x.HSNCode,
+                    x.Qty,
+                    x.BalQty,
+                    x.UnitPrice,
+                    x.StockQty,
+                    DueDate = x.DueDate.ToString("dd-MM-yyyy"),
+                    x.ROL,
+                    x.MOL,
+                    x.Type
+                })
+                .ToList<object>();
 
-            var fileBytes = await excelTemplateService.CreateTemplateAsync(sheetName: "PO Pending Track",headers: headers, sampleData: exportData);
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "PO Pending Track",
+                headers: headers,
+                sampleData: exportData
+            );
+
             var base64 = Convert.ToBase64String(fileBytes);
 
-            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "PoPendingTrack.xlsx");
+            await _JS.InvokeVoidAsync(
+                "downloadExcelFile",
+                base64,
+                "PoPendingTrack.xlsx"
+            );
         }
         finally
         {
             isProcessing = false;
         }
-    }
-
-
-    private string GetDueDateClass(DateTime dueDate)
-    {
-        var remainingDays = (dueDate.Date - DateTime.Today).Days;
-
-        return remainingDays switch
-        {
-            > 30 => "bg-success text-white fw-bold",
-            > 15 => "bg-warning text-dark fw-bold",
-            >= 0 => "bg-danger text-white fw-bold",
-            _ => "bg-dark text-white fw-bold"
-        };
     }
 }

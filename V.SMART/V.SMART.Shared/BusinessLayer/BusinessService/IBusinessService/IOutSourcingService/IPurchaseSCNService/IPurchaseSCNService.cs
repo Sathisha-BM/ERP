@@ -64,11 +64,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVM scnVM, int screenCode);
         Task<List<PurchaseSCNSubVM>> GetDistinctRefGRNBySCNIdAsync(int SCNId);
 
-        Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+     int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<(bool CanDelete, string Message)> NeedTocheckRejection(int refGRNSubId, decimal rejQty);
 
-        Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status);
+        Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status, DateTime fromDate, DateTime toDate);
         Task<bool> GetRejectionSelectionEnableAsync();
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
 

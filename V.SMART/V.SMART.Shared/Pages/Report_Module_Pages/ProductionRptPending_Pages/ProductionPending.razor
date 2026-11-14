@@ -620,15 +620,8 @@ else
                                             }
                                         }
 
-                                }
-
-                                    else if (
-
-                                            SelectedType == "Production Component" &&
-                                            (string.IsNullOrEmpty(SelectedComponentType)
-                                            || SelectedComponentType == "Production Component Issue")
-                                    )
-                                    {
+                                    }
+                                    else if ( SelectedType == "Production Component" &&  (string.IsNullOrEmpty(SelectedComponentType) || SelectedComponentType == "Production Component Issue") )                                 {
                                         @if (IsVisible("SlNo"))
                                         {
                                             <th>Sl No</th>
@@ -1864,7 +1857,8 @@ else
              s.AssyItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
              (!string.IsNullOrEmpty(s.AssyItemName) &&
-             s.AssyItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+             s.AssyItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+              (!string.IsNullOrEmpty(s.JobType) && s.JobType.Contains(searchText, StringComparison.OrdinalIgnoreCase))
         )
     )
     .Select((x, index) =>

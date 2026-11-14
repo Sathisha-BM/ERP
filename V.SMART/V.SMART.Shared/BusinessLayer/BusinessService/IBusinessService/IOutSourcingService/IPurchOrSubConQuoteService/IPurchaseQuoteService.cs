@@ -46,7 +46,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
 
         // 🔹 Quotation-specific logic
 
-        Task<(List<PurchaseQuoteVM> purchaseQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<(List<PurchaseQuoteVM> purchaseQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string,
+               object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task ValidateBeforeRevertAsync(int quoteSubId);
         Task UpsertPurchaseQuoteShortCloseAsync(PurchaseQuoteVM PurchQuoteVM);
         Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(PurchaseQuoteSubVM subItem);
@@ -73,8 +75,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<(bool CanDelete, string Message)> CanRemoveQuoteAsync(int QuoteId, int QuoteSubId);
         Task<decimal> GetEnquiryItemBalQtyFromVendorAssignId(int enqAssignId);
 
-
-        Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status);//Shankar
+        Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status, DateTime fromDate, DateTime toDate);
 
         Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate);
     }

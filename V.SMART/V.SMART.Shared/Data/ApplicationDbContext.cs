@@ -81,6 +81,7 @@ using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
 using V.SMART.Shared.Data.SalesAndLabour.Leads;
 using V.SMART.Shared.Data.SalesAndLabour.PerformaInvoice;
 using V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport;
+using V.SMART.Shared.Data.SalesAndLabour.Sales_Executor;
 using V.SMART.Shared.Data.SalesAndLabour.SalesDC;
 using V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using V.SMART.Shared.Data.SalesAndLabour.SalesInvoice;
@@ -132,6 +133,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PoTrackerViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PurchaseSalesTrackViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.VendorRatingVM;
 using static V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService.AssemblyDefService;
@@ -463,6 +465,8 @@ namespace V.SMART.Shared.Data
 
         public DbSet<RiskAnalysisReportSub> RiskAnalysisReportSub { get; set; }
         public DbSet<RiskAnalysisReport> RiskAnalysisReport { get; set; }
+        public DbSet<HeatTreatmentSubProcess> HeatTreatmentSubProcess { get; set; }
+        public DbSet<AssemblyCostingTrak> AssemblyCostingTrak { get; set; }
 
 
         #region Raj Fish Udupi
@@ -1225,6 +1229,11 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<AssemblyCostingTrackVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             builder.Entity<ProcessEmployeeAssign>()
                 .HasOne(x => x.Process)
                 .WithMany()
@@ -1399,6 +1408,12 @@ namespace V.SMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(x => x.SupplierId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<PotrackerVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
 
             // Avoid cascade
 

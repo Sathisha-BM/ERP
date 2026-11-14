@@ -433,12 +433,6 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
-                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5" @onclick="HandleExport">
-
-                                <i class="bi bi-download me-1"></i>
-                                Export GRN's
-
-                            </button>
 
                             <!-- From Date -->
                             <div class="d-flex align-items-center gap-1">
@@ -1055,7 +1049,13 @@ else
         isProcessing = true;
         try
         {
-            var result = await _grnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            var fromDate = LabPoFromDate;
+            var toDate = LabPoToDate;
+            var result = await _grnService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters,
+                fromDate, toDate);
             LabourGRNVMs = result.Grns;
             this.totalItems = result.TotalCount;
 
@@ -1080,6 +1080,7 @@ else
             isProcessing = false;
         }
     }
+    
 
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
@@ -1365,7 +1366,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await _grnService.GetLabourGRNStatusListAsync(selectedStatus);
+            var exportData = await _grnService.GetLabourGRNStatusListAsync(selectedStatus,LabPoFromDate,LabPoToDate);
             
             if (exportData == null || !exportData.Any())
                 return;

@@ -85,15 +85,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetmatReqItemBalQtyFromMreqSubId(int MatreqSubId);
         Task<List<Dictionary<string, object>>> GetMaterialReqsByVendorCode(int VendorCode);
         Task UpdateOldMaterialReqSubBalQtyByID(int matReqSubId, decimal qtyToAdd);
-        Task UpdateOldQuotationSubBalQtyByID(int Quotesubid, decimal qtyToAdd);
-       Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        //Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         #endregion
 
         Task<bool> IsItemROlDisplayEnabledAsync();
         Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds);
-
-        Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status);
+        Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status, DateTime fromDate, DateTime toDate);
         Task<List<ProcessFlowChartVM>> GetProcessByCompAsync(int itemId);
         Task<List<RouteCardVM>> GetRcdetailsByCompIdAsync(int itemId);
         Task<List<ProcessFlowChartVM>> GetProcessByRcIdAsync(int rcId);

@@ -10,6 +10,7 @@
 @inject IJSRuntime _js
 @inject IAssemblyDefLabourService _assyDefService
 @inject IExcelTemplateService excelTemplateService
+@inject ExcelExportService ExcelExportService
 @inject ICostingService _costingService  // Add this service injection
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
@@ -461,7 +462,15 @@ else
                                                             <i class="bi bi-printer-fill me-1"></i> Print
                                                         </button>
                                                     </div>
-                                                    
+
+
+                                                    <div class="col-6 col-md-3 mt-3">
+                                                        <button type="button"
+                                                                class="btn btn-outline-info w-100"
+                                                                @onclick="OnPrintBOMModifyTrack">
+                                                            <i class="bi bi-clock-history me-1"></i> Costing History
+                                                        </button>
+                                                    </div>
                                                   
                                                 }
 
@@ -519,7 +528,7 @@ else
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
 
-
+    private List<AssemblyCostingTrackVM> AssemblyCostingTrackVMs = new();
     private List<AssemblyChargeVM> AssemblyChargeVMs = new();
 
     private List<PageHeader.BreadcrumbItem> bomBreadcrumbs = new()
@@ -2286,5 +2295,85 @@ private void RemoveCharge(AssemblyChargeVM charge)
             IsLabour = false,
             CalculatedAmount = 0
         });
+    }
+
+
+    private async Task OnPrintBOMModifyTrack()
+    {
+        try
+        {
+            int assemblyId = assemblyDef.AssmblyID ?? 0;
+            // Validate Assembly ID
+            if (assemblyDef?.AssmblyID == null || assemblyDef.AssmblyID <= 0)
+            {
+                await _js.ToastrError("Please select a valid Assembly.");
+                return;
+            }
+
+            // Get Assembly Costing History
+            AssemblyCostingTrackVMs =
+                await _costingService.GetAssemblyCostingHistoryByAssyId(
+                   assemblyId);
+
+            if (AssemblyCostingTrackVMs == null || !AssemblyCostingTrackVMs.Any())
+            {
+                await _js.ToastrWarning("No Assembly Costing History found.");
+                return;
+            }
+
+            // Convert data into Dictionary
+            var exportData = GetExportData(
+                AssemblyCostingTrackVMs.ToList());
+
+            if (exportData == null || !exportData.Any())
+            {
+                await _js.ToastrWarning("No data available to export.");
+                return;
+            }
+
+            // Export to Excel
+            var bytes = await ExcelExportService.ExportPendingListToExcel(
+                exportData,
+                "Assembly Costing History",
+                "Assembly_Costing_History");
+
+
+
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(
+                base64,
+                "Assembly_Costing_History.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex, "Error in OnPrintBOMModifyTrack");
+
+            await _js.ToastrError(
+                "Failed to export Assembly Costing History. Please try again.");
+        }
+    }
+
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        if (data == null || !data.Any())
+            return new List<Dictionary<string, object>>();
+
+        var properties = typeof(T).GetProperties();
+
+        return data.Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+            foreach (var prop in properties)
+            {
+                dict[prop.Name] = prop.GetValue(row) ?? "";
+            }
+
+            return dict;
+
+        }).ToList();
     }
 }

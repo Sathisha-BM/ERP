@@ -10,20 +10,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 {
     public interface IPoPendingServices
     {
-        // 🔹 Customer Dropdown
-        //Task<List<ComboModelVM>> GetCustomerList(int? custId);
 
-        //// 🔹 Vendor Dropdown
-        //Task<List<ComboModelVM>> GetVendorList(int? vendorId);
+        Task<List<ComboModelVM>> GetCustomerList(int? custId, DateTime? fromDate, DateTime? toDate, string subType);
 
-        //// 🔥 PO Pending Details
-        //Task<List<PoPendingDetailsVM>> GetPoPendingDetails(string type, int id);
+        Task<List<ComboModelVM>> GetVendorList(int? vendorId, DateTime? fromDate, DateTime? toDate, string subType);
 
-        Task<List<ComboModelVM>> GetCustomerList(int? custId, DateTime? fromDate, DateTime? toDate);
-
-        Task<List<ComboModelVM>> GetVendorList(int? vendorId, DateTime? fromDate, DateTime? toDate);
-
-        Task<List<PoPendingDetailsVM>> GetPoPendingDetails(string type, int id, DateTime? fromDate, DateTime? toDate);
+        Task<List<PoPendingDetailsVM>> GetPoPendingDetails(string type, int id, DateTime? fromDate, DateTime? toDate, string subType);
 
     }
 }

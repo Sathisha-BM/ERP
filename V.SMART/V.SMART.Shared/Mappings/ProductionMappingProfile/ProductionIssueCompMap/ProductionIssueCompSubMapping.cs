@@ -48,7 +48,7 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueCompMa
                             ? src.MfgPoSub.MfgPo.PODate
                             : (DateTime?)null))
 
-                
+                .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty))
 
                 .ForMember(dest => dest.MachineName, opt => opt.MapFrom(src => src.Machine != null ? src.Machine.MachineName : string.Empty))
 

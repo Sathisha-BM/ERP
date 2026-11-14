@@ -535,7 +535,7 @@ else
                                 <!-- From Date -->
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="SCNFromDate"
+                                    <input type="date" @bind="GRNFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -544,7 +544,7 @@ else
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">To:</label>
 
-                                    <input type="date" @bind="SCNToDate"
+                                    <input type="date" @bind="GRNToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -632,11 +632,11 @@ else
     private Dictionary<int, bool> UploadStatus = new();
 
     //------12082026----
-    private DateTime SCNFromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime GRNFromDate { get; set; } = DateTime.Today.Month >= 4
     ? new DateTime(DateTime.Today.Year, 4, 1)
     : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime SCNToDate { get; set; } =
+    private DateTime GRNToDate { get; set; } =
         DateTime.Today;
     private bool IsPurchGRNModalVisible = false;
     private List<Dictionary<string, object>>? PurchGRNData;
@@ -713,10 +713,13 @@ else
     {
         try
         {
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
             var result = await purchaseScnService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters,
+                fromDate, toDate
             );
 
             PurchaseSCNVMs = result.scnVMs;
@@ -1194,7 +1197,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await purchaseScnService.GetPurchaseSCNsStatusListAsync(selectedStatus);
+            var exportData = await purchaseScnService.GetPurchaseSCNsStatusListAsync(selectedStatus, GRNFromDate, GRNToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PurchaseSCN", "Purchase SCN's Pending List");
@@ -1219,7 +1222,7 @@ else
     {
         try
         {
-            if (SCNFromDate > SCNToDate)
+            if (GRNFromDate > GRNToDate)
                 return;
 
             await LoadAllSCNs();
@@ -1259,8 +1262,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = SCNFromDate;
-            var toDate = SCNToDate;
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
             // Get pending enquiry details
             await setStores();
             PurchGRNData = await purchaseScnService.GetPendingGRNDetailsAsync(fromDate, toDate, PurchaseSCNVM.StoreIssId.Value);

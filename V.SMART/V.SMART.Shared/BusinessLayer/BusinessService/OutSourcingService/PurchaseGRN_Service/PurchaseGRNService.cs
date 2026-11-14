@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System.Text;
@@ -8,6 +9,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventorySe
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
 using V.SMART.Shared.Data.Master.Inventory;
@@ -31,8 +33,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly IMapper _mapper;
         private readonly IMessengerService _messegeService;
         private readonly IStockManagerService _stockManagerService;
-
-        IPurchaseSCNService _scnService;
+        private readonly IReportExecutor _report;
+        private readonly IPurchaseSCNService _scnService;
 
         public PurchaseGRNService(
             IUnitOfWork unitOfWork,
@@ -40,7 +42,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IPurchaseSCNService scnService, IMessengerService messegeService)
+            IMapper mapper, IPurchaseSCNService scnService, IMessengerService messegeService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -50,6 +52,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             _mapper = mapper;
             _scnService = scnService;
             _messegeService = messegeService;
+            _report = report;
         }
         //Companydetails
         public async Task<Companydetails> GetCompanyDetailsAsync()
@@ -1580,7 +1583,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
 
 
-        public async Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(
+    int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.PurchaseGRNs
                          .GetQueryable()
@@ -1590,7 +1594,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                              .ThenInclude(s => s.Item)
                          .Include(e => e.PurchaseGRNSubs)
                              .ThenInclude(s => s.CostCenter)
-                         .AsQueryable();
+                         .AsQueryable()
+                         .Where(x => (!fromDate.HasValue || x.GRNDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.GRNDate < toDate.Value.Date.AddDays(1)));
 
             string? status = null;
             // Apply Dynamic Filters
@@ -1615,7 +1621,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
             return (vmList, total);
         }
-
 
         public static class PurchaseGRNFilterBuilder
         {
@@ -1718,24 +1723,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status)
+        public async Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<PurchaseGRNStatusVM>("Sp_GetPurchaseGRNsPendingList", status);
+                var parameters = new[]
+               {
+                    new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+                    new SqlParameter("@FromDate",fromDate.Date),
+                    new SqlParameter("@ToDate",toDate.Date)
+                };
+                var result = await _report.ExecuteAsync<PurchaseGRNStatusVM>("Sp_GetPurchaseGRNsPendingList", parameters);
                 return result.ToList();
-
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw new InvalidOperationException(ex.Message);
             }
             catch (Exception ex)
             {
 
                 throw;
             }
-
         }
         public async Task<List<Dictionary<string, object>>> GetPendingPurchPoDetailsAsync(DateTime? fromDate, DateTime? toDate)
         {

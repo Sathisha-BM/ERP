@@ -42,7 +42,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public string? Category { get; set; }
         public int CategoryCode { get; set; }
 
-
+        public bool IsSelected { get; set; } = false;
         [Precision(18, 3)]
         [Range(0.001, double.MaxValue, ErrorMessage = "DC Qty must be greater than zero.")]
         public decimal? DCQty { get; set; }

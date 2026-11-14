@@ -738,6 +738,20 @@ else
                                         <!-- Right Controls -->
                                         <div class="d-flex flex-wrap align-items-center gap-2">
 
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="input-group w-100">
+                                                    <span class="input-group-text bg-white">
+                                                        <i class="bi bi-search text-muted"></i>
+                                                    </span>
+
+                                                    <input type="text"
+                                                           class="form-control"
+                                                           placeholder="Search here..."
+                                                           value="@searchText"
+                                                           @oninput="OnInputChanged" />
+                                                </div>
+                                            </div>
+
                                             <!-- Due Date + Update -->
                                             <div class="d-flex align-items-center gap-2">
                                                 <label class="mb-0 fw-semibold">Due Date:</label>
@@ -936,7 +950,7 @@ else
                                                     {
                                                         @if (ShowColumn(nameof(MfgPoSubVM.PriceCompare)))
                                                         {
-                                                            <th style="width:100px;">PriceCompare</th>
+                                                            <th style="width:120px;">PriceCompare</th>
                                                         }
                                                     }
                                                     @if (ShowColumn(nameof(MfgPoSubVM.ProjectNo)))
@@ -1019,7 +1033,7 @@ else
 
                                             <tbody class="custom-size">
 
-                                                @foreach (var subitem in MfgPoVMs.MfgPOSubVMs)
+                                                @foreach (var subitem in FilteredMfgPoRows)
                                                 {
                                                     <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
 
@@ -1404,7 +1418,46 @@ else
                                                         {
                                                             @if (ShowColumn(nameof(MfgPoSubVM.PriceCompare)))
                                                             {
-                                                                <td>@subitem.PriceCompare</td>
+                                                                 <td>
+                                                                    @*  @subitem.PriceCompare *@
+                                                                    @if (subitem.UnitPrice > subitem.LabourCost)
+                                                                    {
+         
+                                                                        <div style="background-color: #d4edda;
+                                                                            color: #155724;
+                                                                            padding: 6px 8px;
+                                                                            border-radius: 6px;
+                                                                            display: block;
+                                                                            line-height: 1.5;">
+                                                                            @subitem.PriceCompare
+                                                                        </div>
+                                                                    }
+                                                                    else if (subitem.UnitPrice < subitem.LabourCost)
+                                                                    {
+                                                                        <div style="background-color: #f8d7da;
+                                                                            color: #721c24;
+                                                                            padding: 6px 10px;
+                                                                            border-radius: 5px;
+                                                                            font-weight: 600;
+                                                                            display: inline-block;
+                                                                            line-height: 1.5;">
+                                                                            @subitem.PriceCompare
+                                                                        </div>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <div style="background-color: #fff3cd;
+                                                                            color: #856404;
+                                                                            padding: 6px 10px;
+                                                                            border-radius: 5px;
+                                                                            font-weight: 600;
+                                                                            display: inline-block;
+                                                                            line-height: 1.5;">
+                                                                            @subitem.PriceCompare
+                                                                        </div>
+                                                                    }
+     
+                                                                </td>
                                                             }
                                                         }
                                                         @if (ShowColumn(nameof(MfgPoSubVM.ProjectNo)))
@@ -2254,6 +2307,7 @@ else
     private List<Currency> Currencies = new();
     private List<PoType> poTypes = new();
 
+    private string searchText = string.Empty;
 
     private List<CostCenterVM> CostCenterVMs = new();
 
@@ -4908,5 +4962,34 @@ else
             SubVM.RateKg = 0;
         }
     }
+
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(searchText))
+            return;
+
+        if (MfgPoVMs is null)
+        {
+            await _js.ToastrWarning("No data available to search.");
+            return;
+        }
+
+    }
+
+
+    private IEnumerable<MfgPoSubVM> FilteredMfgPoRows =>
+    MfgPoVMs?.MfgPOSubVMs?
+        .Where(x =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            (x.ItemCode?.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false) ||
+            x.LineNo.ToString().Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase))
+    ?? Enumerable.Empty<MfgPoSubVM>();
+
 
 }

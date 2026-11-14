@@ -169,6 +169,8 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
         [Display(Name = "Process")]
         public int? ProcessId { get; set; }
 
+        public int? ProcessflowchartSubId { get; set; }
+
         public string? processName { get; set; }
 
         [Display(Name = "No Dimension Entry")]

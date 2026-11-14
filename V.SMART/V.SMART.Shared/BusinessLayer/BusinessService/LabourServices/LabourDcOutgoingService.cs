@@ -57,14 +57,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IMapper _mapper;
 
         private readonly IStockManagerService _stockManagerService;
-   
+        private readonly IReportExecutor _report;
         public LabourDcOutgoingService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -72,7 +72,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
-            
+            _report = report;   
+
         }
 
         //Screen
@@ -6107,16 +6108,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
         }
 
-        public async Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status)
+    
+
+        public async Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<LabourDcOutgoingStatusVM>("Sp_GetLabourDcOutgoingStatusList", status);
+                var parameters = new[]
+                {
+                    new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+                    new SqlParameter("@FromDate", fromDate.Date),
+                    new SqlParameter("@ToDate", toDate.Date)
+                };
+
+                var result = await _report.ExecuteAsync<LabourDcOutgoingStatusVM>(
+                    "Sp_GetLabourDcOutgoingStatusList",
+                    parameters
+                );
+
                 return result.ToList();
             }
-            catch (Exception ex)
+            catch
             {
-
                 throw;
             }
         }

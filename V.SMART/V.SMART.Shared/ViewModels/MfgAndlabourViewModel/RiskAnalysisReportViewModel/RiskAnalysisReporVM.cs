@@ -14,6 +14,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.RiskAnalysisReportView
         
         public int RiskId { get; set; }
 
+        public string? Prefix { get; set; }
+
 
         [Required(ErrorMessage = "Risk Analysis Report Number is required.")]
         [StringLength(100)]

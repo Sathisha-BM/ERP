@@ -38,7 +38,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IStockManagerService _stockManagerService;
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly IMessengerService _messegeService;
-
+        private readonly IReportExecutor _report;
 
         public LabourGRNService(
             IUnitOfWork unitOfWork,
@@ -48,7 +48,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             ILoggingService logs,
             IMapper mapper,
             IExcelTemplateService excelTemplateService,
-            IMessengerService messegeService)
+            IMessengerService messegeService,
+            IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -58,6 +59,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
             _messegeService = messegeService;
+            _report = report;   
+
         }
 
         //Screen
@@ -106,8 +109,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
         //--------------------------------GRN List operations--------------------------------
-        public async Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
-            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
+        public async Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
@@ -1897,11 +1900,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         }
 
 
-        public async Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status)
+        public async Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status, DateTime fromDate, DateTime toDate)
         {
             try
             {
-                var result = await _commonService.ExecuteStatusSPAsync<LabourGRNStatusListVM>("Sp_GetLabourGRNStatusList", status);
+                var parameters = new[]
+                {
+                    new SqlParameter("@Status",string.IsNullOrWhiteSpace(status) ? (object)DBNull.Value : status),
+                    new SqlParameter("@FromDate",fromDate.Date),
+                    new SqlParameter("@ToDate",toDate.Date)
+                };
+                var result = await _report.ExecuteAsync<LabourGRNStatusListVM>("Sp_GetLabourGRNStatusList", parameters);
                 return result.ToList();
             }
             catch (Exception ex)
@@ -1910,7 +1919,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 throw;
             }
         }
-
         public async Task<bool> BatchNoOption()
         {
             try

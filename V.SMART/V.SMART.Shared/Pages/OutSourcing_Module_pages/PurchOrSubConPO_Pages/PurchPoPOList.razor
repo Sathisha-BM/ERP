@@ -845,10 +845,13 @@ else
     {
         try
         {
+            var fromDate = QuoteFromDate;
+            var toDate = QuoteToDate;
+
             var result = await purchasePoService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters, fromDate, toDate
             );
 
             PurchPoVMs = result.purchPos;
@@ -1410,7 +1413,7 @@ else
             await _JS.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 
-            var exportData = await purchasePoService.GetPurchasePosPendingListAsync(selectedStatus);
+            var exportData = await purchasePoService.GetPurchasePosPendingListAsync(selectedStatus,QuoteFromDate,QuoteToDate);
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData,"PurchasePo","Purchase and SubContract Po's Pending List");
 

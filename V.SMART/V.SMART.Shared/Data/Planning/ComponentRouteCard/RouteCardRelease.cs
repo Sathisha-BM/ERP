@@ -19,6 +19,9 @@ namespace V.SMART.Shared.Data.Planning.ComponentRouteCard
         public bool IsCancel { get; set; } = false;
         public bool ShortClose { get; set; } = false;
 
+        [StringLength(12)]
+        public string? Prefix { get; set; }
+
         [Required]
         public string RcReleaseNo { get; set; }
 

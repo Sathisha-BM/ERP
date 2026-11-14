@@ -472,9 +472,10 @@ else
                                                 <small>Cancel Date</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <input type="date" class="form-control form-control-sm rounded-3 w-100"
-                                                            @bind="LabourGRNVMs.CancelDate"
-                                                            readonly></input>
+                                               <input type="date"
+                                                   class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind="LabourGRNVMs.CancelDate"
+                                                   readonly />
                                                 <ValidationMessage For="@(() => LabourGRNVMs.CancelDate)" />
                                             </div>
                                         </div>
@@ -497,6 +498,17 @@ else
                                         <span class="fw-bold fs-6">GRN Item Details</span>
 
                                         <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            @if(LabourGRNVMs.LabourGRNSubVMs.Any(x => x.IsSelected) && LabourGRNVMs.GRNId==0 && IsLabourCost)
+                                            {
+
+                                                <button type="button"
+                                                            class="btn btn-danger btn-sm"
+                                                            title="Delete Selected Rows"
+                                                            @onclick="RemoveSelectedRows">
+                                                        <i class="bi bi-trash"></i>
+                                                </button>
+                                            }
                                             <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
                                                 <i class="bi bi-plus-circle me-1"></i> Create New Item
                                             </button>
@@ -552,7 +564,22 @@ else
                                                     }
                                                     @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
                                                     {
-                                                        <th style="width:130px;" class="freeze-last-col text-end">Action</th>
+                                                        <th style="width:130px;" class="freeze-last-col text-center">
+                                                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                                                @if(LabourGRNVMs.GRNId==0 && IsLabourCost)
+                                                                {
+
+                                                                    <input type="checkbox"
+                                                                            class="form-check-input"
+                                                                            title="Select All"
+                                                                            @bind="SelectAllActionItems"
+                                                                            @bind:after="OnSelectAllActionItemsChanged" />
+                                                                }
+
+                                                                <span>Action</span>
+                                                            </div>
+                                                        </th>
+                                                       @*  <th style="width:130px;" class="freeze-last-col text-end">Action</th> *@
                                                     }
                                                  </tr>
                                              </thead>
@@ -850,55 +877,63 @@ else
                                                         @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
                                                         {
                                                             <td class="position-sticky end-0 bg-light text-end">
+                                                                 <div class="d-flex align-items-center justify-content-center gap-2">
 
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <button type="button"
-                                                                            class="btn btn-success btn-sm me-1"
-                                                                            title="Save"
-                                                                            @onclick="async () => await SaveRow(subitem)"
-                                                                            disabled="@subitem.ItemCancel">
-                                                                        <i class="bi bi-check-lg"></i>
-                                                                    </button>
+                                                                    @if(subitem.TransType=="In" && LabourGRNVMs.GRNId==0 && IsLabourCost)
+                                                                    {
+                                                                        <input type="checkbox"
+                                                                            class="form-check-input"
+                                                                            @bind="subitem.IsSelected"
+                                                                            @bind:after="UpdateSelectAllActionItems" />
+                                                                    }
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="btn btn-success btn-sm me-1"
+                                                                                title="Save"
+                                                                                @onclick="async () => await SaveRow(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-check-lg"></i>
+                                                                        </button>
 
-                                                                    <button type="button"
-                                                                            class="btn btn-secondary btn-sm"
-                                                                            title="Cancel"
-                                                                            @onclick="async () => await CancelEdit(subitem, LabourGRNVMs)"
-                                                                            disabled="@subitem.ItemCancel">
-                                                                        <i class="bi bi-x-lg"></i>
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <button type="button"
-                                                                            class="btn btn-primary btn-sm me-1"
-                                                                            title="Edit"
-                                                                            @onclick="async () => await EditRowAsync(subitem)"
-                                                                            disabled="@subitem.ItemCancel">
-                                                                        <i class="bi bi-pencil"></i>
-                                                                    </button>
+                                                                        <button type="button"
+                                                                                class="btn btn-secondary btn-sm"
+                                                                                title="Cancel"
+                                                                                @onclick="async () => await CancelEdit(subitem, LabourGRNVMs)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-x-lg"></i>
+                                                                        </button>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="btn btn-primary btn-sm me-1"
+                                                                                title="Edit"
+                                                                                @onclick="async () => await EditRowAsync(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-pencil"></i>
+                                                                        </button>
 
-                                                                    <button type="button"
-                                                                            class="btn btn-danger btn-sm"
-                                                                            title="Delete"
-                                                                            @onclick="async () => await RemoveRow(subitem)"
-                                                                            disabled="@subitem.ItemCancel">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
-                                                                }
+                                                                        <button type="button"
+                                                                                class="btn btn-danger btn-sm"
+                                                                                title="Delete"
+                                                                                @onclick="async () => await RemoveRow(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    }
 
-                                                                @if(subitem.TransType =="Out" )
-                                                                {
-                                                                    <button type="button"
-                                                                            class="btn btn-info btn-icon btn-sm"
-                                                                            title="Add to Group"
-                                                                            @onclick="async () => await AddToGroup(subitem)"
-                                                                            disabled="@subitem.ItemCancel">
-                                                                        <i class="bi bi-plus-lg"></i>
-                                                                    </button>
-                                                                }
-
+                                                                    @if(subitem.TransType =="Out" )
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="btn btn-info btn-icon btn-sm"
+                                                                                title="Add to Group"
+                                                                                @onclick="async () => await AddToGroup(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-plus-lg"></i>
+                                                                        </button>
+                                                                    }
+                                                                  </div>
                                                             </td>
                                                         }
 
@@ -1201,6 +1236,7 @@ else
 
     private bool IsBatchNoRequired { get; set; } = false;   
 
+     private bool SelectAllActionItems { get; set; } = false;
     // Visible Column Titles
     private List<string> PoColumns = new()
     {
@@ -1307,12 +1343,12 @@ else
             }
             var savedGRN = AppState.Get<LabourGRNVM>("LabourGRN");
 
-if (savedGRN != null)
-{
-    LabourGRNVMs = savedGRN;
+            if (savedGRN != null)
+            {
+                LabourGRNVMs = savedGRN;
 
-    AppState.Clear("LabourGRN");
-}
+                AppState.Clear("LabourGRN");
+            }
         }
         catch (Exception ex)
         {
@@ -2368,6 +2404,9 @@ if (savedGRN != null)
                 case "ShortClose":
                     await ShortCloseLabourGRN();
                     break;
+                 case "confirmSelectedDeleteRow_Click":
+                   await confirmSelectedDeleteRow_Click(true);
+                   break;
                 default:
                     await _JS.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -3427,5 +3466,146 @@ if (savedGRN != null)
             isProcessing = false;
         }
     }
+
+     private void UpdateSelectAllActionItems()
+     {
+         var visibleItems = LabourGRNVMs.LabourGRNSubVMs
+             .Where(item =>
+                 !(item.TransType == "Out"))
+             .ToList();
+
+         SelectAllActionItems =
+             visibleItems.Any() && visibleItems.All(x => x.IsSelected);
+
+     }
+
+     private async Task RemoveSelectedRows()
+     {
+         if (LabourGRNVMs?.LabourGRNSubVMs == null)
+             return;
+
+         var grnItems = LabourGRNVMs.LabourGRNSubVMs;
+
+         // Get selected rows
+         var selectedItems = grnItems
+             .Where(x => x.IsSelected)
+             .ToList();
+
+         if (!selectedItems.Any())
+             return;
+
+         // Calculate remaining rows
+  
+
+         int remainingInCount = grnItems.Count(x =>
+             x.TransType == "In" && !x.IsSelected);
+
+         int remainingOutCount = grnItems.Count(x =>
+             x.TransType == "Out" && !x.IsSelected);
+
+         // Check whether any selected row is an existing GRN row
+     
+
+         // Validate before deletion
+         if ( remainingInCount < 1 ||
+                 remainingOutCount < 1)
+         {
+             await _JS.ToastrWarning(
+                 "Cannot delete. At least one In and one Out item required.");
+             return;
+         }
+     
+
+         if (LabourGRNVMs.DcCancel)
+         {
+             await _JS.ToastrError("This Labour GRN is already cancelled. Row deletion is not allowed.");
+             return;
+         }
+
+         if (LabourGRNVMs.ShortClose)
+         {
+             await _JS.ToastrError("This Quotation is already short closed. Row deletion is not allowed.");
+             return;
+         }
+
+         if (IsSomeItemsTransMade)
+         {
+             await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+             return;
+         }
+
+         ModalTitle = "Are you sure you want to delete this row?";
+         btnColor = "btn-danger";
+         btnText = "Yes! Delete";
+         confirmation = "confirmSelectedDeleteRow_Click";
+         showCancelReasonBox = false;
+    
+         // Reset Select All checkbox
+         SelectAllActionItems = false;
+
+         await InvokeAsync(StateHasChanged);
+          await _JS.InvokeVoidAsync("ShowConfirmationModal");
+     }
+
+     private async Task confirmSelectedDeleteRow_Click(bool isConfirmed)
+     {
+         try
+         {
+             await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+         
+              var grnItems = LabourGRNVMs.LabourGRNSubVMs;
+              var selectedItems = grnItems
+             .Where(x => x.IsSelected)
+             .ToList();
+             if (!isConfirmed || !selectedItems.Any())
+             {
+                 await _JS.ToastrInfo("Action was not confirmed.");
+                 return;
+             }
+             if (LabourGRNVMs.GRNId > 0)
+             {
+                 await _JS.ToastrWarning("Existing GRN items cannot be removed.");
+                 return;
+             }
+
+
+             foreach (var item in selectedItems)
+             {
+                 if (item.ItemCancel)
+                 {
+                     await _JS.ToastrWarning(
+                         $"This '{item.ItemCode}' item has already been cancelled and cannot be removed.");
+
+                     return;
+
+                 }
+                   LabourGRNVMs.LabourGRNSubVMs.Remove(item);
+
+                   await ResetSlno();
+                     RecalculateGroupIds();
+             }
+         }
+         catch (Exception ex)
+         {
+             await _JS.ToastrError("An error occurred while deleting the row.");
+             Console.WriteLine(ex.Message);
+         }
+     }
+      private async Task OnSelectAllActionItemsChanged()
+ {
+
+     foreach (var item in LabourGRNVMs.LabourGRNSubVMs)
+     {
+         // Ignore rows hidden in the table
+         if (item.TransType == "Out")
+         {
+             continue;
+         }
+
+
+         item.IsSelected = SelectAllActionItems;
+     }
+ }
 
 }

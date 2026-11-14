@@ -473,7 +473,7 @@ else
                                 <!-- From Date -->
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="GrnFromDate"
+                                    <input type="date" @bind="PoFromDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -482,7 +482,7 @@ else
                                 <div class="d-flex align-items-center gap-1">
                                     <label class="fw-semibold mb-0">To:</label>
 
-                                    <input type="date" @bind="GrnToDate"
+                                    <input type="date" @bind="PoToDate"
                                            @bind:after="OnDateChanged"
                                            class="form-control form-control-sm" />
                                 </div>
@@ -565,11 +565,11 @@ else
         new PageHeader.BreadcrumbItem { Text = "Purchase",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "Goods Received Note-(GRN)", IsLast = true }
     };
-    private DateTime GrnFromDate { get; set; } = DateTime.Today.Month >= 4
+    private DateTime PoFromDate { get; set; } = DateTime.Today.Month >= 4
     ? new DateTime(DateTime.Today.Year, 4, 1)
     : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime GrnToDate { get; set; } =
+    private DateTime PoToDate { get; set; } =
         DateTime.Today;
     private bool IsPurchPoModalVisible = false;
     private List<Dictionary<string, object>>? PurchPoData;
@@ -652,10 +652,13 @@ else
     {
         try
         {
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
             var result = await purchaseGrnService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters,
+                fromDate, toDate
             );
 
             PurchaseGRNVMs = result.grnVMs;
@@ -1133,7 +1136,7 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await purchaseGrnService.GetPurchaseGRNsStatusListAsync(selectedStatus);
+            var exportData = await purchaseGrnService.GetPurchaseGRNsStatusListAsync(selectedStatus,PoFromDate,PoToDate);
 
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PurchaseGRN", "Purchase GRN's Pending List");
@@ -1158,8 +1161,8 @@ else
         try
         {
             isProcessing = true;
-            var fromDate = GrnFromDate;
-            var toDate = GrnToDate;
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
             // Get pending enquiry details
             PurchPoData = await purchaseGrnService.GetPendingPurchPoDetailsAsync(fromDate, toDate);
             IsPurchPoModalVisible = true;
@@ -1390,7 +1393,7 @@ else
     {
         try
         {
-            if (GrnFromDate > GrnToDate)
+            if (PoFromDate > PoToDate)
                 return;
 
             await LoadAllGRNs();

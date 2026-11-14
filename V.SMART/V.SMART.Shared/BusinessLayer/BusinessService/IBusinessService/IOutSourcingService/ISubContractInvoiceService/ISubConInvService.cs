@@ -102,13 +102,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> UpdateTDSAmountAsync(SubConInvVM purchgInvoiceVM);
         #endregion
 
-        Task<(List<SubConInvVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<SubConInvVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(
+         int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
 
         Task<bool> IsDocumentUploaded(int Dcid);
 
-        Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status);
+        Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status, DateTime fromDate, DateTime toDate);
         Task<List<Dictionary<string, object>>> GetSCNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null);
     }
 }

@@ -82,7 +82,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<bool> CheckreviseQuoteByQuoteIdAsyn(string quoteNo);
 
-        Task<DataTable> GetMfgLabQuotePendingList(string status);//Shankar
+        //Task<DataTable> GetMfgLabQuotePendingList(string status);//Shankar
+        Task<DataTable> GetMfgLabQuotePendingList(string status, DateTime fromDate, DateTime toDate);
 
         Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
