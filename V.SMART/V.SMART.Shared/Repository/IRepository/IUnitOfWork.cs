@@ -84,6 +84,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRe
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISharadaRouteCardRepository;
 using V.SMART.Shared.Repository.IRepository.ISettingsRepository;
 using V.SMART.Shared.Repository.IRepository.IUtilitiesRepository;
 
@@ -417,6 +418,10 @@ namespace V.SMART.Shared.Repository.IRepository
         IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; }
 
         IHeatTreatmentSubProcessRepository HeatTreatmentSubProcessRepositorys { get; }
+
+        ISharadaRoueCardRepository SharadaRoutecards { get; }
+
+        ISharadaRoueCardSubRepository SharadaRoutecardSubs { get; }
 
 
         #region Raj Fish Udupi

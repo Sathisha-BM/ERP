@@ -98,6 +98,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 
         public bool IsSelected { get; set; }
 
+        public bool? RouteCardTally { get; set; } = false;
+
         // ---------------- Calculated Totals ----------------
         public decimal TotalQty => LabourSCNSubVMs?.Sum(x => x.AcceptQty ?? 0m) ?? 0m;
 

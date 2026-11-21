@@ -1,0 +1,2245 @@
+﻿@page "/sharadaroutecard/create"
+@page "/sharadaroutecard/create/{CustId:int}"
+@page "/sharadaroutecard/update/{RCId:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
+@using V.SMART.Shared.Data.SalesAndLabour.Labour_SCN
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
+@using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
+@using MudBlazor
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SharadaRouteCardVM
+
+@inherits BaseUserRightsComponent
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IsharadaRoutecardService _routecardservice
+@inject IUserAuthorityRepository userAuthority
+@inject ReportService reportService
+@inject NavigationStateService AppState
+
+<BsModal OnModalConfirmation="@HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title=@ModalTitle
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+
+</BsModal>
+
+<DetailsModal Title="SCN Details"
+              Columns="@SCNColumns"
+              ColumnFields="@SCNFields"
+              HiddenColumns="@GRNHiddenColumns"
+              Data="@GRNData"
+              IsVisible="@IsGRNModalVisible"
+              IsVisibleChanged="@((val) => IsGRNModalVisible = val)"
+              OnSelectedItems="OnSCNSelectedAsync">
+</DetailsModal>
+
+<!-- Shared Modal -->
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    @if (ActiveModal == "Customer")
+    {
+        <CustomerUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Item")
+    {
+        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+
+</MasterModal>
+
+
+<style>
+    .freeze-last-col {
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
+
+</style>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <!-- Cancelled Watermark -->
+            @if (RouteCardVMs.RouteCardCancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (RouteCardVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
+            <PageHeader TitleText="@(RouteCardVMs.RcId > 0 ? "Update Route Card" : "Create Route Card ")"
+                        TitleIcon="bi bi-tag" Breadcrumbs="@LabourSCNBreadcrumbs" />
+
+            <div class="card-body bg-light">
+                <EditForm Model="RouteCardVMs" OnValidSubmit="UpsertSCN">
+                    <ObjectGraphDataAnnotationsValidator />
+                    <ValidationSummary />
+                    <div class="row g-3 mb-2 align-items-center">
+                        <!-- Correspondence Status -->
+                        @if (RouteCardVMs.RcId > 0 && !string.IsNullOrWhiteSpace(RouteCardVMs.RCNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                  ReferenceId="@RouteCardVMs.RcId"
+                                                  ReferenceTypeName="@RouteCardVMs.RCNo" />
+                        }
+                    </div>
+                    <div class="row g-3 mb-2">
+                         <!-- =================== Customer Information Card =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Customer Information</span>
+                                    <button type="button" class="btn btn-sm btn-success rounded-3"
+                                            @onclick='() => OpenModal("Customer")'>
+                                        <i class="bi bi-person-add me-1"></i> Add Customer
+                                    </button>
+                                </div>
+                                <div class="card-body">
+
+                                    <!-- Vendor/Supplier Autocomplete -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>M/S.*</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <MudAutocomplete T="CustomerVM"
+                                                             Value="SelectedCustomer"
+                                                             ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                             ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                             SearchFunc="SearchCustomers"
+                                                             Dense="true"
+                                                             Variant="Variant.Outlined"
+                                                             Placeholder="Search Customer"
+                                                             Title="Search atleast 3 letters in Customer"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             Required="true"
+                                                             AvoidSubmit="true"
+                                                             Disabled="@IsSomeItemsTransMade" />
+                                        </div>
+                                    </div>
+
+                                       <!-- Remarks -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Remarks</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="1"
+                                                      @bind="RouteCardVMs.MainRemarks"></textarea>
+                                            <ValidationMessage For="@(() => RouteCardVMs.MainRemarks)" />
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                         <!-- =================== SCN Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Route Card Details</span>
+                                    @if (RouteCardVMs.RcId > 0 && (CanCreate || CanEdit))
+                                    {
+                                   
+                                         <div class="d-flex gap-2">
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(RouteCardVMs.RouteCardCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="Cancel">
+
+                                                    @if (!RouteCardVMs.RouteCardCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                    }
+                                                </button>
+                                              <!-- Short Close / Re-Open -->
+                                                <button type="button"
+                                                    class="btn btn-sm rounded-3 @(RouteCardVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(RouteCardVMs)"
+                                                    disabled="@RouteCardVMs.RouteCardCancel">
+
+                                                    @if (!RouteCardVMs.ShortClose)
+                                                    {
+                                                        <i class="bi bi-box-seam me-1"></i>
+                                                        <span>Short Close</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Re-Open</span>
+                                                    }
+                                                </button>
+                                        </div>
+                                    
+                                    }
+                                </div>
+
+                                <div class="card-body">
+
+                                    <!-- SCN No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Planning No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Planning No."
+                                                       @bind="RouteCardVMs.RCNo" readonly/>
+
+                                                <span class="input-group-text rounded-end">@RouteCardVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => RouteCardVMs.RCNo)" />
+                                            <ValidationMessage For="@(() => RouteCardVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Route Card Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Planning Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@RouteCardVMs.RCDate" />
+                                            <ValidationMessage For="@(() => RouteCardVMs.RCDate)" />
+                                        </div>
+                                    </div>
+
+                                       <!-- SCN Details -->
+                                    @if (GRNPendingCount > 0 && RouteCardVMs.RcId == 0)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. SCN</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowGRNDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> SCN Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
+                                 
+                              
+                                     @if(RouteCardVMs.RouteCardCancel)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
+                                                <small>Cancel Reason</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                            rows="1"
+                                                            @bind="RouteCardVMs.CancelReason"
+                                                            readonly></textarea>
+                                                <ValidationMessage For="@(() => RouteCardVMs.CancelReason)" />
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
+                                                <small>Cancel Date</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="date" class="form-control form-control-sm rounded-3 w-100"
+                                                            @bind="RouteCardVMs.CancelDate"
+                                                            readonly>
+                                                <ValidationMessage For="@(() => RouteCardVMs.CancelDate)" />
+                                            </div>
+                                        </div>
+                                    }
+
+                                </div>
+                            </div>
+                        </div>
+
+                         <!--=====================Item Details=========================-->
+                        <div class="col-12">
+                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
+                                <div class="card-header bg-primary-subtle text-dark">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                                        <!-- Title -->
+                                        <span class="fw-bold fs-6">Route Card Item Details</span>
+
+                                        <!-- Right Controls -->
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            <!-- Add Item Button -->
+                                            <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
+                                                <i class="bi bi-plus-circle me-1"></i> Create New Item
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-2">
+                                    <div class="table-responsive" style="overflow-x:auto;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:300px;">Item Code</th>
+                                                    <th style="width:250px;">Item Name</th>
+                                                    <th style="width:300px;">Item Specification</th>
+                                                    <th style="width:60px;">UOM</th>
+                                                    <th style="width:70px;">HSN</th>
+                                                    <th style="width:120px;"> Qty</th>
+                                                    <th style="width:200px;">Remarks</th>
+                                                    <th style="width:120px;">Ref SCN No.</th>
+                                                    <th style="width:120px;">Ref GRN No.</th>
+                                                    <th style="width:120px;">Ref Dc No.</th>
+
+                                                    @if (!RouteCardVMs.RouteCardCancel && !RouteCardVMs.ShortClose)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
+
+                                                  @*<th style="width:90px;" class="freeze-last-col text-end">Action</th> *@
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @foreach (var subitem in RouteCardVMs.SharadaRouteCardSubs)
+                                                {
+                                                    <tr @key="subitem" >
+                                                        <td>@subitem.SlNo</td>
+
+                                                        <!-- Item Code + Attachments -->
+                                                        <td>
+                                                            <div class="row g-1 align-items-center">
+                                                                <div class="col-10">
+                                                                    @if (subitem.IsEditable && (subitem.RefLabScnSubid == 0 || subitem.RefLabScnSubid == null) && subitem.AcceptQty == subitem.BalQty)
+                                                                    {
+                                                                        <MudAutocomplete T="ItemVM"
+                                                                                         Value="subitem.SelectedItem"
+                                                                                         ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                         SearchFunc="SearchItems"
+                                                                                         Dense="true"
+                                                                                         Variant="Variant.Outlined"
+                                                                                         Placeholder="Search Item Code"
+                                                                                         Title="Search Atleast 3 Letters in Item-Code"
+                                                                                         Class="w-100 autocomplete-sm"
+                                                                                         MaxItems="50" />
+                                                                        <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.ItemCode
+                                                                    }
+                                                                </div>
+
+                                                                <div class="col-2 text-center">
+                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                    {
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                       Size="Size.Small"
+                                                                                       Color="Color.Primary"
+                                                                                       OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                       Edge="Edge.End"
+                                                                                       Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                    }
+                                                                </div>
+
+                                                            </div>
+                                                        </td>
+
+                                                        <td>@subitem.ItemName</td>
+                                                        <td>@subitem.Specification</td>
+                                                        
+                                                        <td>@subitem.MeasureUnit</td>
+                                                        <td>@subitem.HSNCode</td>
+                                                     
+                                                        
+                                                        <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="AcceptQty"
+                                                                       title="Enter AcceptQty"
+                                                                       step="any" @bind-value="subitem.AcceptQty" readonly/>
+                                                                <ValidationMessage For="@(() => subitem.AcceptQty)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.AcceptQty</span>
+                                                            }
+                                                        </td>
+
+                                            
+                                                           <!-- Remarks -->
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.Remark"
+                                                                                    class="form-control form-control-sm"
+                                                                                    placeholder="Enter Remarks" 
+                                                                                    rows ="1"/>
+                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.Remark
+                                                                }
+                                                            </td>
+
+                                                         <!-- Ref Lab SCN -->
+                                                        <td>@subitem.RefLabScnNo</td>
+                                                        <td>@subitem.RefGRNo</td>
+                                                        <td>@subitem.RefDcNo</td>
+
+                                                        <!-- Action Buttons -->
+                                                        @if (!RouteCardVMs.RouteCardCancel && !RouteCardVMs.ShortClose)
+                                                        {
+                                                            <td class="freeze-last-col text-end">
+
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                    @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
+                                                                        <i class="bi bi-check-lg"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                    @onclick="async () => await CancelEdit(subitem, RouteCardVMs)" disabled="@subitem.ItemCancel">
+                                                                        <i class="bi bi-x-lg"></i>
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                    @onclick="async () => await EditRowAsync(subitem)" disabled="@subitem.ItemCancel">
+                                                                        <i class="bi bi-pencil"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                    @onclick="async () => await RemoveRow(subitem)" disabled="@subitem.ItemCancel">
+                                                                        <i class="bi bi-trash"></i>
+                                                                    </button>
+                                                                }
+
+                                                            </td>
+                                                        }
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+
+                                        </table>
+                                    </div>
+                                </div>
+
+
+                                <!--------------Instraction---------->
+                                <button class="btn btn-sm btn-outline-secondary mb-2"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#docInstructionBox">
+                                    <i class="bi bi-info-circle"></i> Instructions
+                                </button>
+
+                                <div id="docInstructionBox" class="collapse">
+                                       <div class="alert alert-light mt-2 py-2 small">
+                                            <i class="bi bi-lightbulb me-1"></i>
+                                            <strong>Document Instructions:</strong>
+
+                                            <hr class="my-2" />
+                                          
+                                            <div class="card-body p-2">
+                                                <div class="table-responsive" style="overflow-x:auto;">
+                                                    <table class="table table-bordered table-sm align-middle text-center mb-0"
+                                                           style="table-layout:fixed; min-width:1250px;">
+
+                                                        <thead class="custom-blue">
+                                                            <tr>
+                                                                <th style="width:50px;">Sl.No</th>
+                                                                <th style="width:180px;">Item Code</th>
+                                                                <th style="width:180px;">Item Name</th>
+                                                                <th style="width:200px;">Specification</th>
+                                                                <th style="width:70px;">UOM</th>
+                                                                <th style="width:80px;">HSN</th>
+                                                                <th style="width:110px;">Accept Qty</th>
+
+                                                                @if (RouteCardVMs.RcId > 0)
+                                                                {
+                                                                    <th style="width:100px;">Bal Qty</th>
+                                                                }
+
+                                                                <th style="width:180px;">Remarks</th>
+                                                                <th style="width:130px;">Ref SCN No.</th>
+                                                                <th style="width:110px;">SCN Date</th>
+                                                                <th style="width:130px;">Ref GRN No.</th>
+                                                                <th style="width:130px;">Ref DC No.</th>
+                                                                <th style="width:120px;">Batch No.</th>
+
+                                                                @if (!RouteCardVMs.RouteCardCancel &&
+                                                                     (RCId.HasValue || RCId > 0))
+                                                                {
+                                                                    <th style="width:110px;">Item Cancel</th>
+                                                                    <th style="width:150px;">Cancel Reason</th>
+                                                                }
+
+                                                                @if (!RouteCardVMs.RouteCardCancel &&
+                                                                     !RouteCardVMs.ShortClose)
+                                                                {
+                                                                    <th style="width:100px;" class="freeze-last-col">
+                                                                        Action
+                                                                    </th>
+                                                                }
+                                                            </tr>
+                                                        </thead>
+
+                                                        <tbody class="custom-size">
+                                                            @foreach (var subitem in RouteCardVMs.SharadaRouteCardSubs)
+                                                            {
+                                                                <tr @key="subitem">
+                                                                    <td>@subitem.SlNo</td>
+
+                                                                    <td>
+                                                                        @if (subitem.IsEditable &&
+                                                                             (subitem.RefLabScnSubid == null ||
+                                                                              subitem.RefLabScnSubid == 0) &&
+                                                                             subitem.AcceptQty == subitem.BalQty)
+                                                                        {
+                                                                            <MudAutocomplete T="ItemVM"
+                                                                                             Value="subitem.SelectedItem"
+                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                             SearchFunc="SearchItems"
+                                                                                             Dense="true"
+                                                                                             Variant="Variant.Outlined"
+                                                                                             Placeholder="Search Item Code"
+                                                                                             Class="w-100 autocomplete-sm"
+                                                                                             MaxItems="50" />
+
+                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.ItemCode
+                                                                        }
+
+                                                                        @if (subitem.ItemId is not null &&
+                                                                             subitem.ItemId > 0 &&
+                                                                             attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) &&
+                                                                             count > 0)
+                                                                        {
+                                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                           Size="Size.Small"
+                                                                                           Color="Color.Primary"
+                                                                                           OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                           Title="View Item Attachments" />
+                                                                        }
+                                                                    </td>
+
+                                                                    <td>@subitem.ItemName</td>
+                                                                    <td>@subitem.Specification</td>
+                                                                    <td>@subitem.MeasureUnit</td>
+                                                                    <td>@subitem.HSNCode</td>
+
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <InputNumber @bind-Value="subitem.AcceptQty"
+                                                                                         class="form-control form-control-sm"
+                                                                                         min="0.001"
+                                                                                         step="0.001" />
+                                                                            <ValidationMessage For="@(() => subitem.AcceptQty)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.AcceptQty
+                                                                        }
+                                                                    </td>
+
+                                                                    
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <InputTextArea @bind-Value="subitem.Remark"
+                                                                                           class="form-control form-control-sm"
+                                                                                           placeholder="Remarks"
+                                                                                           rows="1" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.Remark
+                                                                        }
+                                                                    </td>
+
+                                                                    <td>@subitem.RefLabScnNo</td>
+                                                                    <td>@subitem.RefLabScnDate?.ToString("dd/MM/yyyy")</td>
+                                                                    <td>@subitem.RefGRNo</td>
+                                                                    <td>@subitem.RefDcNo</td>
+
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <InputText @bind-Value="subitem.BatchNo"
+                                                                                       class="form-control form-control-sm"
+                                                                                       placeholder="Batch No" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.BatchNo
+                                                                        }
+                                                                    </td>
+
+                                                                    @if (!RouteCardVMs.RouteCardCancel &&
+                                                                         (RCId.HasValue || RCId > 0))
+                                                                    {
+                                                                        <td>
+                                                                            @* Add your existing ItemCancel control here *@
+                                                                        </td>
+                                                                        <td>
+                                                                            @* Add your existing Cancel Reason control here *@
+                                                                        </td>
+                                                                    }
+
+                                                                    @if (!RouteCardVMs.RouteCardCancel &&
+                                                                         !RouteCardVMs.ShortClose)
+                                                                    {
+                                                                        <td class="freeze-last-col text-end">
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <button type="button"
+                                                                                        class="btn btn-success btn-icon btn-sm"
+                                                                                        title="Save"
+                                                                                        @onclick="async () => await SaveRow(subitem)"
+                                                                                        disabled="@subitem.ItemCancel">
+                                                                                    <i class="bi bi-check-lg"></i>
+                                                                                </button>
+
+                                                                                <button type="button"
+                                                                                        class="btn btn-secondary btn-icon btn-sm"
+                                                                                        title="Cancel"
+                                                                                        @onclick="async () => await CancelEdit(subitem, RouteCardVMs)"
+                                                                                        disabled="@subitem.ItemCancel">
+                                                                                    <i class="bi bi-x-lg"></i>
+                                                                                </button>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <button type="button"
+                                                                                        class="btn btn-primary btn-icon btn-sm"
+                                                                                        title="Edit"
+                                                                                        @onclick="async () => await EditRowAsync(subitem)"
+                                                                                        disabled="@subitem.ItemCancel">
+                                                                                    <i class="bi bi-pencil"></i>
+                                                                                </button>
+
+                                                                                <button type="button"
+                                                                                        class="btn btn-danger btn-icon btn-sm"
+                                                                                        title="Delete"
+                                                                                        @onclick="async () => await RemoveRow(subitem)"
+                                                                                        disabled="@subitem.ItemCancel">
+                                                                                    <i class="bi bi-trash"></i>
+                                                                                </button>
+                                                                            }
+                                                                        </td>
+                                                                    }
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+
+                                            <ul class="mb-0 mt-1">
+                                                <li>
+                                                    <b>Cancel:</b> Marks this SCN as cancelled and reverses the stock movement. 
+                                                    <span class="text-muted">
+                                                        (Stock will move back from <b>Main Store → Labour Store</b> • GRN balance restored)
+                                                    </span>
+                                                </li>
+
+                                                <li>
+                                                    <b>Revert:</b> Re-activates a cancelled SCN and applies the stock movement again. 
+                                                    <span class="text-muted">
+                                                        (Stock will move from <b>Labour Store → Main Store</b> • GRN balance reduced)
+                                                    </span>
+                                                </li>
+
+                                                <li>
+                                                    <b>Short Close:</b> Closes the document to prevent further processing. 
+                                                    <span class="text-muted">
+                                                        (Status only • No stock or balance change)
+                                                    </span>
+                                                </li>
+
+                                                <li>
+                                                    <b>Item-wise Cancel:</b> Cancels the selected item and reverses its stock movement. 
+                                                    <span class="text-muted">
+                                                        (Item stock moves back to <b>Labour Store</b> • Balance restored)
+                                                    </span>
+                                                </li>
+
+                                                <li>
+                                                    <b>Item-wise Revert:</b> Re-activates the cancelled item and applies stock movement again. 
+                                                    <span class="text-muted">
+                                                        (Item stock moves to <b>Main Store</b> • Balance reduced)
+                                                    </span>
+                                                </li>
+
+                                            </ul>
+                                        </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        @if (RouteCardVMs.RcId > 0)
+                        {
+                             <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="RouteCardVMs.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
+                                        <label for="CreatedBy">Created By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="CreatedDate" value="@RouteCardVMs.CreatedDate?.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
+                                        <label for="CreatedDate">Created Date</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="RouteCardVMs.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
+                                        <label for="ModifiedBy">Modified By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="ModifiedDate" value="@RouteCardVMs.ModifiedDate?.ToString("dd/MM/yyyy  hh:mm:ss")" disabled />
+                                        <label for="ModifiedDate">Modified Date</label>
+                                    </div>
+                                </div>
+                            </div>
+                             <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                        }
+
+                        <div class="row g-3">
+                            <!-- Action Buttons -->
+                            @if (CanCreate || CanEdit)
+                            {
+                                @if(!RouteCardVMs.RouteCardCancel)
+                                {
+                                    <div class="col-6 col-md-3 mt-3">
+                                        <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                            <i class="bi bi-floppy2-fill me-1"></i> @(RouteCardVMs.RcId > 0 ? "Update" : "Create")
+                                        </button>
+                                    </div>
+                                  
+                                }
+                            }
+
+                            <div class="col-6 col-md-3 mt-3">
+                                <SmartBackButton Url="@($"/sharadaroutecard?currentPage={currentPage}")" />
+                            </div>
+
+                            @if ((RCId > 0 && CanEdit && (!Autharization || RouteCardVMs.Authorized)))
+                            {
+                                <div class="col-12 col-md-3">
+                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                 </div>
+                            }
+                            else if (Autharization && !RouteCardVMs.Authorized)
+                            {
+
+                                <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                </button>
+
+                            }
+                        </div>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+}
+
+
+
+@code
+{
+    #region Parameters & Properties
+
+
+    protected override string ScreenName => "SharadaRouteCard";
+    [Parameter] public int? RCId { get; set; }
+    [Parameter] public int CustId { get; set; }
+    private bool isProcessing = false;
+    private int screenCode { get; set; }
+
+    private SharadaRouteCardVM RouteCardVMs { get; set; } = new();
+
+    private List<ContactPerson> contactPersons = new();
+    private List<CostCenterVM> CostCenterVMs = new();
+    private CustomerVM? SelectedCustomer;
+    private SharadaRouteCardSubVM? rowToDelete;
+    private SharadaRouteCardSubVM? rowToCancel;
+
+    private List<Store> AddStores = new();
+    private List<Store> IssStores = new();
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+    public bool Autharization = false;
+     string? pdfBase64;
+
+    private int GRNPendingCount = 0;
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+    private bool IsSomeItemsTransMade { get; set; } = false;
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private int DecimalPlaces { get; set; } = 2;
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    // 🔹 Visible Column Titles
+    private bool IsGRNModalVisible = false;
+    private List<Dictionary<string, object>>? GRNData;
+
+    private bool ParameterRequired{ get; set; } = false;
+
+    #endregion
+
+    private List<string> SCNColumns = new()
+    {
+        "SCNSubid","SCNId","SCN No.","SCN Date","Ref.GRN No.","Ref. Dc No.","Batch No.","ItemId",
+        "Item Code", "Item Name","Specification","UOM", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","CostId",
+        "Project No", "Remarks","Store Name","Customer"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> SCNFields = new()
+    {
+        "SCNSubid","SCNId","SCNNo", "SCNDate","RefGRNNo","RefDcNo","BatchNo","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","Stock Qty","RefDcNo","RefDcDate","CostId",
+        "ProjectNo", "MainRemarks","Store Name","Customer"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> GRNHiddenColumns = new()
+    {
+        "SCNSubid","ItemId", "CostId","SCNId"
+    };
+
+    private List<PageHeader.BreadcrumbItem> LabourSCNBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Labour",Url="sales-home" },
+        new PageHeader.BreadcrumbItem { Text = "Route Card", IsLast = true }
+    };
+
+    private bool IsRejectionSelection{ get; set; } = false;
+
+    private List<RejectionMasterVM> RejectionMasterVMs = new();
+
+    #region Initialization
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+        
+
+            if (RCId.HasValue)
+            {
+                await LoadExistingSCN(RCId.Value);
+            }
+            else if (CustId > 0)
+            {
+                await InitializeNewGRN(CustId);
+            }
+             // var savedGRN = AppState.Get<LabourSCNVM>("LabourGRN");
+
+             // if (savedGRN != null)
+             // {
+             //     RouteCardVMs = savedGRN;
+
+             //     AppState.Clear("LabourGRN");
+             // }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadExistingSCN(int scnId)
+    {
+        try
+        {
+            RouteCardVMs = await _routecardservice.GetRouteCardByIdAsync(scnId);
+            if (RouteCardVMs == null)
+            {
+                await _JS.ToastrWarning("SCN not found.");
+                return;
+            }
+
+            SelectedCustomer = await _routecardservice.GetCustomerByIdAsync(RouteCardVMs.CustId);
+            if (SelectedCustomer != null)
+            {
+                Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsLabourSCN == true);
+                await ApplyCustomerSelectionAsync(SelectedCustomer);
+            }
+
+            // foreach (var dcSub in RouteCardVMs.LabourSCNSubVMs.Where(q => q.ItemId > 0))
+            // {
+            //     attachmentCounts[dcSub.ItemId.Value] =
+            //         await _scnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+            // }
+
+            //Check Transaction Completed flag
+            IsSomeItemsTransMade = await CheckIsTransMade();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to load Existing LabourSCN.");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingDc failed in LabourSCN for RCId: {scnId}");
+        }
+    }
+
+    private async Task<bool> CheckIsTransMade()
+    {
+        try
+        {
+            if (!RCId.HasValue)
+                return false;
+
+           // return await _scnService.IsSCNTransactionsMatchedAsync(RCId.Value, RouteCardVMs);
+           return false; // Placeholder until the service method is implemented
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
+            return false;
+        }
+    }
+
+
+    private async Task InitializeNewGRN(int CustId)
+    {
+        try
+        {
+            var customer = await _routecardservice.GetCustomerByIdAsync(CustId);
+            if (customer != null)
+                
+            await ApplyCustomerSelectionAsync(customer);
+
+            RouteCardVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            RouteCardVMs.RCNo = await _routecardservice.GetLastSCNNumberAsync(RouteCardVMs.Suffix);
+
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to initialize new po.");
+            await LoggingService.LogDeveloperError(ex, $"InitializeNewPo failed for CustId: {CustId}");
+        }
+    }
+
+
+    #endregion
+
+
+
+    #region Customer data Handlers
+    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<CustomerVM>();
+
+        try
+        {
+            var results = await _routecardservice.SearchCustomersAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<CustomerVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In LabourSCNUpsert SearchCustomer failed for value: {value}");
+            await _JS.ToastrError("Failed to search Customer in LabourSCNUpsert. Please try again.");
+            return Enumerable.Empty<CustomerVM>();
+        }
+    }
+
+    private async Task OnCustomerChanged(CustomerVM? customer)
+    {
+        try
+        {
+            await ApplyCustomerSelectionAsync(customer);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error in OnCustomerChanged: {ex}");
+            await LoggingService.LogDeveloperError(ex, "Error in OnCustomerChanged");
+            await _JS.ToastrError("Error while selecting");
+
+        }
+    }
+
+    private async Task ApplyCustomerSelectionAsync(CustomerVM? customer)
+    {
+        try
+        {
+            SelectedCustomer = customer;
+            RouteCardVMs.CustId = customer?.CustId ?? 0;
+            RouteCardVMs.CustName = customer?.CustName;
+ 
+
+            if (customer == null)
+            {
+                AddStores.Clear();
+                IssStores.Clear();
+                return;
+            }
+          // contactPersons = await _scnService.GetContactPersonsCustomerAsync(customer.CustId);
+
+            //AddStores = (await _scnService.GetAllAddStoresAsync()).ToList();
+           // IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
+
+
+            RouteCardVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPersonName : string.Empty;
+
+            //Pending PoDetails
+            GRNPendingCount = await _routecardservice.GetPendingSCNCountAsync(customer.CustId);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyCustomerSelectionAsync failed for CustId: {customer?.CustId}");
+            await _JS.ToastrError("Failed to apply Customer selection. Please try again.");
+        }
+    }
+    #endregion
+
+    #region Item Handlers
+
+    private async Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<ItemVM>();
+
+        try
+        {
+            var results = await _routecardservice.SearchItemsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            // Typing too fast, search canceled - silently ignore
+            return Enumerable.Empty<ItemVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SearchItems failed for value: {value}");
+            await _JS.ToastrError("Failed to search items. Please try again.");
+            return Enumerable.Empty<ItemVM>();
+        }
+    }
+
+    private async Task OnItemChanged(SharadaRouteCardSubVM subitem, ItemVM? item)
+    {
+        try
+        {
+            if (item != null)
+            {
+                subitem.SelectedItem = item;
+                subitem.ItemId = item.ItemId;
+                subitem.ItemCode = item.ItemCode;
+                subitem.ItemName = item.ItemName;
+                subitem.HSNCode = item.HSNCode;
+                subitem.MeasureUnit = item.MeasureUnit;
+                subitem.Specification = item.Specification;
+              //  subitem.Category = item.CategoryName;
+
+                if (RouteCardVMs?.CustId != null && subitem.ItemId.HasValue)
+                {
+                   // var rates = await _scnService.GetBulkLastUnitPricesAsync(new List<int> { subitem.ItemId.Value }, RouteCardVMs.CustId);
+                    // if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
+                    // {
+                    //    // subitem.UnitPrice = rate;
+                    // }
+                }
+
+               
+            }
+            else
+            {
+                // Reset when deselected
+                subitem.SelectedItem = null;
+                subitem.ItemId = null;
+                subitem.ItemCode = null;
+                subitem.ItemName = null;
+                subitem.HSNCode = null;
+                subitem.MeasureUnit = null;
+                subitem.Specification = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In LabourSCNUpsert OnItemChanged failed for ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Failed to apply item selection  in LabourSCNUpsert. Please try again.");
+        }
+    }
+
+    private bool IsItemAlreadySelected(int itemId, int? currentItemId)
+    {
+        return RouteCardVMs.SharadaRouteCardSubs?.Any(q => q.ItemId == itemId && q.ItemId != currentItemId) == true;
+    }
+    #endregion
+
+    #region Quantity Handlers
+
+
+
+    private async Task AdjustQty( LabourSCNSubVM subVM,  string field, decimal max, decimal accp, decimal rej, decimal rew)
+    {
+        switch (field)
+        {
+            case "Accepted":
+                subVM.AcceptQty = max - (rej + rew);
+                break;
+
+            case "Rejected":
+                subVM.RejectQty = max - (accp + rew);
+
+                break;
+
+            case "Rework":
+                subVM.ReworkQty = max - (accp + rej);
+
+                break;
+        }
+
+    }
+
+
+
+    #endregion
+
+    #region Row Operations
+    private async Task<bool> ValidateRowAsync(LabourSCNSubVM row)
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (row.ItemId == null)
+                errors.Add("Please select an Item.");
+
+            if (row.AcceptQty <= 0)
+                errors.Add("Quantity must be greater than 0.");
+
+            if (row.UnitPrice <= 0)
+                errors.Add("Unit Price must be greater than 0.");
+
+            if (errors.Any())
+            {
+                var message = string.Join("<br>", errors);
+                await _JS.ToastrInfo(message);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidateLastRowAsync()
+    {
+        try
+        {
+            //var lastRow = RouteCardVMs.LabourSCNSubVMs.LastOrDefault();
+            // if (lastRow == null) return true;
+
+            // if (!await ValidateRowAsync(lastRow)) return false;
+
+            // lastRow.IsEditable = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating last row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateLastRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task AddRow()
+    {
+        try
+        {
+            if (!await ValidateLastRowAsync()) return;
+
+            // RouteCardVMs.LabourSCNSubVMs.Add(new LabourSCNSubVM
+            // {
+            //     RCId = RouteCardVMs.RCId,
+            //     IsEditable = true
+            // });
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error adding new row.");
+            await LoggingService.LogDeveloperError(ex, "AddRow failed.");
+        }
+    }
+
+    private async Task SaveRow(SharadaRouteCardSubVM item)
+    {
+        try
+        {
+            // if (!await ValidateRowAsync(item))
+            // {
+            //     item.IsEditable = true;
+            //     return;
+            // }
+
+            item.IsEditable = false;
+
+            if (!RouteCardVMs.SharadaRouteCardSubs.Any(x => x.IsEditable))
+            {
+                // LabourSCNVMs.LabourSCNSubVMs.Add(new LabourSCNSubVM
+                // {
+                //     RCId = LabourSCNVMs.RCId,
+                //     IsEditable = true
+                // });
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SaveRow failed for SCNSubId: {item?.RcSubId}");
+            await _JS.ToastrError("Failed to save the row. Please try again.");
+        }
+    }
+
+    private async Task EditRowAsync(SharadaRouteCardSubVM item)
+    {
+        try
+        {
+            item.IsEditable = true;
+
+            if (item.SelectedItem == null && item.ItemId > 0)
+            {
+                item.SelectedItem = await _routecardservice.GetItemByItemIdAsync(item.ItemId);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"EditRowAsync failed for SCNSubId: {item?.RcSubId}");
+            await _JS.ToastrError("Failed to edit the row. Please try again.");
+        }
+    }
+
+    private async Task CancelEdit(SharadaRouteCardSubVM? item, SharadaRouteCardVM? parentDc)
+    {
+        try
+        {
+            if (item == null || parentDc == null)
+                return;
+
+            bool isEmptyOrInvalid = (item.ItemId <= 0) || (item.AcceptQty <= 0);
+
+            if (isEmptyOrInvalid)
+            {
+                parentDc.SharadaRouteCardSubs.Remove(item);
+                await ResetSlno();
+            }
+            else
+            {
+                item.IsEditable = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CancelEdit failed for SCNSubId: {item?.RcSubId}");
+            await _JS.ToastrError("Failed to cancel edit. Please try again.");
+        }
+    }
+
+    private async Task RemoveRow(SharadaRouteCardSubVM item)
+    {
+        try
+        {
+            if (RouteCardVMs.SharadaRouteCardSubs.Count == 1 && item.RcSubId > 0)
+            {
+                await _JS.ToastrWarning("At least 1 row item is required.");
+                return;
+            }
+
+            if (RouteCardVMs.RouteCardCancel)
+            {
+                await _JS.ToastrError("This SCN is already cancelled. Row deletion is not allowed.");
+                return;
+            }
+
+            if (RouteCardVMs.ShortClose)
+            {
+                await _JS.ToastrError("This SCN is already short closed. Row deletion is not allowed.");
+                return;
+            }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrError("This item is already cancelled and cannot be deleted.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                return;
+            }
+
+            if (item.ItemId == 0)
+            {
+               // RouteCardVMs.RouteCardCancel.Remove(item);
+
+                await _JS.ToastrSuccess("New item row removed successfully.");
+
+
+                if (!RouteCardVMs.SharadaRouteCardSubs.Any())
+                    RouteCardVMs.SharadaRouteCardSubs = new List<SharadaRouteCardSubVM>();
+
+                await ResetSlno();
+                StateHasChanged();
+                return;
+            }
+
+            rowToDelete = item;
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteRow_Click";
+
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for SCNSubId: {item?.RcSubId}");
+            await _JS.ToastrError("Failed to remove the row. Please try again.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            // foreach (var sub in RouteCardVMs.LabourSCNSubVMs)
+            // {
+            //     sub.SlNo = counter++;
+            // }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    #endregion
+
+    #region Modal Handlers
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "Customer" => "Add New Customer",
+                "Item" => "Add New Item",
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type in LabourSCNUpsert: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal in LabourSCNUpsert. Please try again.");
+        }
+    }
+
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (!RCId.HasValue || RCId == 0)
+            {
+                await _JS.ToastrError("Labour SCN cancel is not allowed before saving the Labour SCN.");
+                return;
+            }
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Labour SCN");
+                return;
+            }
+
+            if (RouteCardVMs.ShortClose)
+            {
+                await _JS.ToastrError("Labour SCN  is already short closed. You can't cancel it.");
+                return;
+            }
+
+            // If ANY item is already cancelled → stop GRN cancel
+            // if (RouteCardVMs.LabourSCNSubVMs.Any(s => s.ItemCancel))
+            // {
+            //     await _JS.ToastrWarning("SCN cannot be cancelled — one or more items are already cancelled.");
+            //     return;
+            // }
+
+            if(RouteCardVMs.RouteCardCancel)
+            {
+              //  var subs = await _scnService.GetSCNSubDetailsByRCIdAsync(RouteCardVMs.RCId);
+
+                // if (subs == null || subs.Count == 0)
+                //     return;
+
+                // foreach (var sub in subs)
+                // {
+                //     await _scnService.ValidateGRNBalanceBeforeRevertAsync(sub);
+
+                // }
+            }
+
+            // if (!RouteCardVMs.SCNCancel)
+            // {
+            //     ModalTitle = "Are you sure you want to Cancel this SCN?";
+            //     btnColor = "btn-danger";
+            //     btnText = "Yes! Cancel";
+            //     confirmation = "Cancel";
+            //     showCancelReasonBox = true;
+            // }
+            // else
+            // {
+            //     ModalTitle = "Are you sure you want to Revert this SCN?";
+            //     btnColor = "btn-success";
+            //     btnText = "Yes! Revert";
+            //     confirmation = "Revert";
+            //     showCancelReasonBox = false;
+            // }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+           // RouteCardVMs = await _scnService.GetLabourSCNByIdAsync(RouteCardVMs.RCNo);
+            await _JS.ToastrError( "Cannot revert SCN. Issued quantity exceeds the available GRN balance Qty.");
+            await LoggingService.LogDeveloperError(ex, "Error in Labour SCN  Cancel() method");
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Labour SCN.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Labour SCN  Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+ 
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "confirmDeleteRow_Click":
+                    await confirmDeleteRow_Click(true);
+                    break;
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+                case "Cancel":
+                case "Revert":
+                    await CancelSCN();
+                    break;
+                case "ItemCancel":
+                    //await CancelItem(rowToCancel);
+                    break;
+                case "ShortClose":
+                    await ShortCloseLabourSCN();
+                    break;
+
+                default:
+                    await _JS.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in LabourSCNUpsert: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action in LabourSCNUpsert. Please try again.");
+        }
+
+
+    }
+    private async Task ShortCloseLabourSCN()
+    {
+        if (RouteCardVMs == null)
+        {
+            await _JS.ToastrError("No Labour SCN selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+
+            RouteCardVMs.ShortClose = !RouteCardVMs.ShortClose;
+            //await _scnService.UpsertlabourSCNShortCloseAsync(RouteCardVMs);
+
+            StateHasChanged();
+
+            string msg = RouteCardVMs.ShortClose
+                 ? "Labour SCN ShortClose Successfully!"
+                 : "Labour SCN ReOpen Successfully!";
+
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelItem(LabourSCNSubVM rowToCancel)
+    {
+        if (rowToCancel == null || isProcessing)
+            return;
+
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
+            {
+                await _JS.ToastrWarning("Cancel reason is required.");
+                return;
+            }
+
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.CancelItemReason = isCancelling ? cancelReason : string.Empty;
+
+           // await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, RouteCardVMs.SCNNo, RouteCardVMs.AddStoreId.Value, RouteCardVMs.SCNDate);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Labour SCN",
+                action: $"{actionText} SCN No: {RouteCardVMs.RCNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {(isCancelling ? cancelReason : "Reverted")}"
+            );
+
+           // RouteCardVMs = await _scnService.GetLabourSCNByIdAsync(RouteCardVMs.RcId);
+
+            await ResetSlno();
+
+            await _JS.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
+
+            cancelReason = string.Empty;
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+          //  RouteCardVMs = await _scnService.GetLabourSCNByIdAsync(RouteCardVMs.RcId);
+            await _JS.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for RCId: {RouteCardVMs.RcId}");
+        }
+        finally
+        {
+            rowToCancel = null;
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelSCN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            // if (!RouteCardVMs.SCNCancel)
+            // {
+            //     RouteCardVMs.SCNCancel = true;
+            //     RouteCardVMs.CancelReason = cancelReason;
+            //     RouteCardVMs.CanceledBy = username;
+            //     await _scnService.UpdatedCancelStatusAndAddOrRevertQty(RouteCardVMs, screenCode);
+
+            //     await LoggingService.LogUserAction(
+            //         UserName: username,
+            //         Machine: machine,
+            //         IP_Address: ip,
+            //         screen: "Labour SCN",
+            //         action: $"Cancelled Labour SCN No: {RouteCardVMs.SCNNo}",
+            //         additionalInfo: $"SCN Id: {RouteCardVMs.RCId}"
+            //     );
+
+            //     await _JS.ToastrSuccess("Labour SCN cancelled successfully.");
+            // }
+            // else
+            // {
+            //     RouteCardVMs.SCNCancel = false;
+            //     RouteCardVMs.CancelDate = null;
+            //     RouteCardVMs.CancelReason = string.Empty;
+            //     RouteCardVMs.CanceledBy = string.Empty;
+
+            //     await _scnService.UpdatedCancelStatusAndAddOrRevertQty(RouteCardVMs, screenCode);
+
+            //     await LoggingService.LogUserAction(
+            //         UserName: username,
+            //         Machine: machine,
+            //         IP_Address: ip,
+            //         screen: "Labour SCN",
+            //         action: $"Reverted Labour SCN No: {RouteCardVMs.SCNNo}",
+            //         additionalInfo: $"SCN Id: {RouteCardVMs.RCId}"
+            //     );
+
+            //     await _JS.ToastrSuccess("Labour SCN has been reverted successfully.");
+            // }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            if(RCId.HasValue && RCId>0)
+                await LoadExistingSCN(RCId.Value);
+
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelSCN failed for RCId: {RouteCardVMs.RcId}");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Labour SCN.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Labour SCN failed for RCId: {RouteCardVMs.RcId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task confirmDeleteRow_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || rowToDelete == null)
+            {
+                await _JS.ToastrInfo("Action was not confirmed.");
+                return;
+            }
+
+            var deletedItemCode = rowToDelete.ItemCode;
+
+            // if (rowToDelete.SCNSubId > 0)
+            // {
+            //     await _scnService.DeleteAndResequenceAsync(rowToDelete, RouteCardVMs, screenCode);
+
+            //     if(RCId.HasValue && RCId>0)
+            //         await LoadExistingSCN(RCId.Value);
+            // }
+            // else
+            // {
+            //     RouteCardVMs.LabourSCNSubVMs.Remove(rowToDelete);
+
+            //     if (!RouteCardVMs.LabourSCNSubVMs.Any())
+            //     {
+            //         RouteCardVMs.LabourSCNSubVMs.Add(new LabourSCNSubVM
+            //         {
+            //             RCId = RouteCardVMs.RCId,
+            //             IsEditable = true,
+            //             SlNo = 1
+            //         });
+            //     }
+            //     else
+            //     {
+            //         await ResetSlno();
+            //     }
+            // }
+
+            await _JS.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for RCId:{RouteCardVMs.RcId} ");
+            await _JS.ToastrError("An error occurred during deletion. Please try again.");
+        }
+        finally
+        {
+            rowToDelete = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+          //  AttachItemSelected = await _scnService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    #endregion
+
+    #region CostCenter And terms
+    private Task OnCostCenterChanged(ChangeEventArgs e, LabourSCNSubVM row)
+    {
+        if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))
+        {
+            row.CostId = selectedId;
+
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
+            row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
+        }
+        else
+        {
+            // No selection or invalid selection
+            row.CostId = null;
+            row.ProjectNo = null;
+        }
+        return Task.CompletedTask;
+
+    }
+    #endregion
+
+    #region Show GRNDetails
+
+    private async Task ShowGRNDetails()
+    {
+        if (RouteCardVMs?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                if (RouteCardVMs.CustId > 0)
+                {
+                    int Code = await _routecardservice.GetScreenCodeByScreenNameAsync("Labour GRN");
+                    GRNData = await _routecardservice.GetSCNDetailsByCustId(RouteCardVMs.CustId, Code);
+                }
+                else
+                {
+                    await _JS.ToastrWarning("Select a Customer First");
+                }
+                IsGRNModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _JS.ToastrError("Error fetching Show GRN details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+private async Task OnSCNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+{
+    if (RouteCardVMs.SharadaRouteCardSubs == null)
+        RouteCardVMs.SharadaRouteCardSubs = new List<SharadaRouteCardSubVM>();
+
+    try
+    {
+        foreach (var item in selectedItems)
+        {
+            int itemId = GetInt(item, "ItemId");
+
+            int? scnSubId = GetNullableInt(item, "SCNSubid");
+
+            if (!scnSubId.HasValue || scnSubId.Value <= 0)
+                continue;
+
+            // Avoid duplicate SCN selection
+            if (RouteCardVMs.SharadaRouteCardSubs.Any(x => x.RefLabScnSubid == scnSubId))
+            {
+                continue;
+            }
+
+            decimal qtyReceived = GetDecimal(item, "BalQty");
+
+            if (qtyReceived <= 0)
+                continue;
+
+            decimal unitConvert = Math.Max(GetDecimal(item, "UnitConvert"), 1);
+
+            decimal unitPrice = GetDecimal(item, "UnitPrice");
+            decimal altRate = GetDecimal(item, "AltRate");
+
+            if (altRate > 0)
+                unitPrice = altRate;
+
+            DateTime? scnDate = GetDate(item, "SCNDate");
+
+            var subVm = new SharadaRouteCardSubVM
+            {
+                RCId = RouteCardVMs.RcId,
+
+                SlNo = RouteCardVMs.SharadaRouteCardSubs.Count + 1,
+
+                // Item details
+                ItemId = itemId,
+                ItemCode = GetString(item, "ItemCode"),
+                ItemName = GetString(item, "ItemName"),
+                Specification = GetString(item, "Specification"),
+                MeasureUnit = GetString(item, "UOM"),
+                HSNCode = GetString(item, "HSNCode"),
+
+                // Quantity
+                UnitConvert = unitConvert,
+                AcceptQty = qtyReceived,
+                BalQty = qtyReceived,
+
+                // SCN reference
+                RefLabScnSubid = scnSubId,
+                RefLabScnNo = GetString(item, "SCNNo"),
+                RefLabScnDate = scnDate,
+
+                // GRN reference
+                RefGRNo = GetString(item, "RefGRNNo"),
+
+                RefDcNo = GetString(item, "RefDcNo"),
+
+                BatchNo = GetString(item, "BatchNo"),
+
+                ItemCancel = false,
+                IsEditable = true,
+
+                Remark = GetString(item, "Remarks")
+            };
+
+            RouteCardVMs.SharadaRouteCardSubs.Add(subVm);
+        }
+
+        await ResetSlno();
+
+        StateHasChanged();
+    }
+    catch (Exception ex)
+    {
+        await LoggingService.LogDeveloperError(ex, "OnSCNSelectedAsync failed.");
+
+        await _JS.ToastrError("Error processing selected SCN items.");
+    }
+}
+
+    private string GetString(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) ? val?.ToString() ?? "" : "";
+    }
+
+    private int GetInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private int? GetNullableInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result) && result != 0
+            ? result : (int?)null;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var result)
+            ? result : (DateTime?)null;
+    }
+
+
+    #endregion
+
+    #region Insert Operations
+
+    private async Task UpsertSCN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            RouteCardVMs.SharadaRouteCardSubs.RemoveAll(x =>!x.ItemId.HasValue && (x.AcceptQty == 0));
+
+            RouteCardVMs.NoOfItems= RouteCardVMs.SharadaRouteCardSubs.Count;
+
+            if (!RouteCardVMs.SharadaRouteCardSubs.Any())
+            {
+                await _JS.ToastrWarning("Cannot save a Labour SCN without valid items.");
+                return;
+            }
+
+           // Validate each line
+            foreach (var line in RouteCardVMs.SharadaRouteCardSubs)
+            {
+                bool isValid = await ValidateDcLineAsync(line);
+                if (!isValid) return;
+            }
+
+            // Save
+            var isNewDc = RouteCardVMs.RcId == 0;
+
+            try
+            {
+                await _routecardservice.UpsertRouteCardAsync(RouteCardVMs, screenCode);
+            }
+            catch (Exception ex)
+            {
+                await _JS.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewDc)
+                await _JS.ToastrSuccess("Labour SCN saved successfully.");
+            else
+                await _JS.ToastrSuccess("Labour SCN updated successfully.");
+                
+            // Discard popup Clear
+            await _JS.InvokeVoidAsync("NavigationGuard.clear");
+
+            _navigation.NavigateTo("/sharadaroutecard");
+        }
+
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "UpsertSCN failed.");
+            await _JS.ToastrError("Error saving labour SCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<bool> ValidateDcLineAsync(SharadaRouteCardSubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _JS.ToastrWarning("One or more items are missing Item selection.");
+                return false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ValidateDcLineAsync failed.");
+            await _JS.ToastrError("Error Validate Labour-SCN line.");
+            return false;
+        }
+    }
+    #endregion
+
+    #region Formatting
+    // Common decimal formatter
+    private string FormatDecimal(decimal? value)
+    {
+        return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
+    }
+    #endregion
+
+
+    private async Task AskToShortCloseAsync(SharadaRouteCardVM RoutecardVMs)
+    {
+        try
+        {
+            if (RoutecardVMs == null)
+            {
+                await _JS.ToastrError("Invalid Labour SCN selected.");
+                return;
+            }
+
+            if (!RCId.HasValue || RCId == 0)
+            {
+                await _JS.ToastrError("Labour SCN Short Close is not allowed before saving the Labour SCN.");
+                return;
+            }
+
+            // if (RoutecardVMs.SCNTally)
+            // {
+            //     await _JS.ToastrWarning("This Labour SCN is already completed. Short-close or reopen action is not allowed.");
+            //     return;
+            // }
+
+            // if (RoutecardVMs.SCNCancel)
+            // {
+            //     await _JS.ToastrWarning("This Labour SCN is already cancelled. Short-close or reopen action is not allowed.");
+            //     return;
+            // }
+
+            if (!RoutecardVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Labour SCN?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Labour SCN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Labour SCN.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void OnRejectionChanged(LabourSCNSubVM subitem)
+    {
+        var selected = RejectionMasterVMs
+            .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
+
+        if (selected != null)
+        {
+            subitem.Remark = selected.RejectionDescription;
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var refScnSubId = RouteCardVMs.SharadaRouteCardSubs?.FirstOrDefault()?.RefLabScnSubid;
+
+            var scnId = 0;
+
+            if (refScnSubId.HasValue)
+            {
+                scnId = await _unitOfWork.LabourSCNSubs
+                   .GetQueryable()
+                   .Where(x => x.SCNSubId == refScnSubId.Value)
+                   .Select(x => x.SCNId)
+                   .FirstOrDefaultAsync();
+            }
+
+            var pdfBytes = await reportService.Generate_Report(scnId, "LabGRNPrintingStickerLabel.frx", "GRNId", RouteCardVMs.RouteCardCancel, "Tags", "Sp_Print_GRNDetailsLabelPrint");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourSCN");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in LabourSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

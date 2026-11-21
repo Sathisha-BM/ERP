@@ -65,9 +65,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<bool> CheckItemExistsAsync(string itemCode);
         Task<ItemVM?> GetItemByItemIdAsync(int itemId);
         Task<(List<ItemVM> Items, int TotalCount)> SearchWithDynamicFilterAsync(
-            int pageNumber,
-            int pageSize,
-            Dictionary<string, object>? filters);
+        int pageNumber,
+        int pageSize,
+        Dictionary<string, object>? filters,
+        bool showHiddenItems = false);
 
 
         Task DeleteItemAsync(int itemId);
@@ -92,7 +93,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<int> GetIdAsync(int ProceFlowSubId, int ProceId, int machineId);
         Task<bool> IsProductionLogExistsAsync(int processId, int machineId, int itemIdIn);
         //---------------------------
-        Task<List<Item>> SearchItemsByCodeAsync(string searchText);
+        Task<List<Item>> SearchItemsByCodeAsync(string searchText, CancellationToken cancellationToken = default);
 
         Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync();
 

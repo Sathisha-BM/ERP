@@ -14,6 +14,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {
@@ -100,5 +101,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<DateTime?> GetInvNo(int grnId);
 
         Task<List<Dictionary<string, object>>> GetPoPendingDetailsAsync(DateTime? fromDate, DateTime? toDate);
+
+        Task<List<MfgPoVM>> GetPOListAsync(string searchText);
     }
 }

@@ -688,6 +688,8 @@ builder.Services.AddScoped<IRiskAnalysisReportService, RiskAnalysisReportService
 builder.Services.AddScoped<IPoTrackerReportService, PotrackerReportService>();
 builder.Services.AddScoped<ISalesExecutorService, SalesExecutorService>();
 
+builder.Services.AddScoped<IsharadaRoutecardService, SharadaRoutecardservice>();
+
 #region Raj Fish Udupi
 builder.Services.AddScoped<IVendorCategorySerivce, VendorCategoryService>();
 builder.Services.AddScoped<IUnitAndTankLinkService, UnitAndTankLinkService>();

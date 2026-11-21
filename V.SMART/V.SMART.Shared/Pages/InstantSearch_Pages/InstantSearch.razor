@@ -1,5 +1,7 @@
 ﻿@page "/instantSearch"
 
+@using Microsoft.Data.SqlClient
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
 @using V.SMART.Shared.Data.Master.MasterScreeenManagement
 @using System.Text.Json
 @using V.SMART.Shared.ViewModels.InstantSerchViewModel
@@ -10,6 +12,17 @@
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 @inject ICommonService commonService
+@inject IReportExecutor _report;
+@inject ExcelExportService ExcelExportService
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
 
 @if (isProcessing)
 {
@@ -33,38 +46,56 @@ else
                             Breadcrumbs="@instantSearchBreadcrumbs" />
             }
 
-            <div class="card-body p-3 p-md-4">
+            <div class="card-body p-2 p-md-3">
 
-                <!-- Screen Selection -->
-                <div class="row mb-3">
-                    <div class="col-12 col-md-6">
-                        <div class="p-3 border rounded-3 shadow-sm bg-white">
+                <!-- Screen Selection and Search Buttons -->
 
-                            <label class="form-label fw-bold text-secondary mb-2">
-                                <i class="bi bi-ui-checks-grid me-1"></i> Select Screen
-                            </label>
+                <div class="row g-2 align-items-end mb-3">
 
-                            <select class="form-select fw-semibold"
-                                    value="@selectedScreenId"
-                                    @onchange="OnScreenChanged">
-                                <option value="0" disabled>Select Screen</option>
-                                @foreach (var s in screens)
-                                {
-                                    <option value="@s.ScreenCode">@s.ScreenName</option>
-                                }
-                            </select>
+                    <!-- Select Screen -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold text-secondary mb-1">
+                            <i class="bi bi-ui-checks-grid me-1"></i> Select Screen
+                        </label>
 
-                        </div>
+                        <select class="form-select fw-semibold"
+                                value="@selectedScreenId"
+                                @onchange="OnScreenChanged">
+                            <option value="0" disabled>Select Screen</option>
+                            @foreach (var s in screens)
+                            {
+                                <option value="@s.ScreenCode">@s.ScreenName</option>
+                            }
+                        </select>
                     </div>
 
-                    <!-- Search Button -->
-                    
-                        <div class="col-12 col-md-4 mt-1">
-                            <button class="btn btn-primary w-100 shadow-sm" @onclick="Search">
-                                <i class="bi bi-search"></i> Search
-                            </button>
-                        </div>
-                    
+                    <!-- Search -->
+                    <div class="col-4 col-md-2">
+                        <button class="btn w-100 shadow-sm"
+                                style="background:#DCEBFA; color:#245B9E; border:1px solid #B8D2EF;"
+                                @onclick="Search">
+                            <i class="bi bi-search me-1"></i> Search
+                        </button>
+                    </div>
+
+                    <!-- Summary View -->
+                    <div class="col-4 col-md-3">
+                        <button class="btn w-100 shadow-sm"
+                                style="background:#E9E1F8; color:#6741A5; border:1px solid #D3C2EF;"
+                                @onclick="SearchSummary">
+                            <i class="bi bi-table me-1"></i> Summary View
+                        </button>
+                    </div>
+
+                    <!-- Export Excel -->
+                    <div class="col-4 col-md-3">
+                        <button class="btn w-100 shadow-sm"
+                                style="background:#DDF1E3; color:#267443; border:1px solid #B9DFC4;"
+                                title="Export filtered search results to Excel"
+                                @onclick="HandleExport">
+                            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+                        </button>
+                    </div>
 
                 </div>
 
@@ -72,21 +103,21 @@ else
                 @if (DynamicFields.Any())
                 {
                     <div>
-                        <h5 class="fw-bold mb-3 text-primary">
+
+                        <h5 class="fw-bold mb-2 text-primary">
                             <i class="bi bi-funnel"></i> Search Filters
                         </h5>
 
-                        <div class="row g-3">
+                        <div class="row g-2">
 
                             @foreach (var field in DynamicFields)
                             {
                                 var id = $"fld_{field.Label.Replace(" ", "")}";
 
-                                <div class="col-12 col-sm-6">
+                                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
 
                                     @if (field.Type == "bool")
                                     {
-                                        <!-- Checkbox -->
                                         <div class="form-check mt-4">
                                             <input type="checkbox"
                                                    class="form-check-input"
@@ -100,7 +131,6 @@ else
                                     }
                                     else
                                     {
-                                        <!-- Floating Label -->
                                         <div class="form-floating shadow-sm">
 
                                             @switch (field.Type)
@@ -144,26 +174,88 @@ else
                                             <label for="@id">@field.Label</label>
                                         </div>
                                     }
+
                                 </div>
                             }
 
                         </div>
 
+                        @if (HasSearched)
+                        {
+                            <div class="table-responsive mt-3"
+                                 style="max-height:450px; overflow:auto;">
 
-                       @*  <!-- Search Button -->
-                        <div class="row mt-4">
-                            <div class="col-12 col-md-4">
-                                <button class="btn btn-primary w-100 shadow-sm" @onclick="Search">
-                                    <i class="bi bi-search"></i> Search
-                                </button>
+                                @if (InstantSearchResults.Rows.Count > 0)
+                                {
+                                    <table class="table table-bordered table-hover table-sm">
+
+                                        <thead class="custom-blue">
+                                            <tr>
+                                                @foreach (DataColumn col in InstantSearchResults.Columns)
+                                                {
+                                                    if (!IsIdColumn(col.ColumnName))
+                                                    {
+                                                        <th>@col.ColumnName</th>
+                                                    }
+
+                                                }
+                                            </tr>
+                                        </thead>
+
+
+                                        <tbody>
+                                            @for (int i = 0; i < InstantSearchResults.Rows.Count; i++)
+                                            {
+                                                DataRow row = InstantSearchResults.Rows[i];
+
+                                                <tr>
+                                                    @foreach (DataColumn col in InstantSearchResults.Columns)
+                                                    {
+                                                        if (!IsIdColumn(col.ColumnName))
+                                                        {
+                                                            <td>
+                                                                @if (col.ColumnName.Equals("Sl No", StringComparison.OrdinalIgnoreCase)
+                                                                                                    || col.ColumnName.Equals("SlNo", StringComparison.OrdinalIgnoreCase))
+                                                                {
+                                                                    @(i + 1)
+                                                                }
+                                                                else if (IsDocumentColumn(col.ColumnName))
+                                                                {
+                                                                    <button type="button"
+                                                                            class="btn btn-link p-0 fw-semibold text-primary"
+                                                                            @onclick="() => OpenDocument(row, col.ColumnName)">
+                                                                        @(row[col] == DBNull.Value ? "" : row[col])
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @(row[col] == DBNull.Value ? "" : row[col])
+                                                                }
+                                                            </td>
+                                                        }
+
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+
+
+                                    </table>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-info">
+                                        No matching records found.
+                                    </div>
+                                }
                             </div>
-                        </div> *@
+                        }
 
                     </div>
                 }
 
-
             </div>
+
         </div>
     </div>
 }
@@ -182,8 +274,19 @@ else
 
     private bool isProcessing = true;
     private int selectedScreenId;
-   
 
+    //18/11/26
+    private DataTable InstantSearchResults = new DataTable();
+    private bool HasSearched = false;
+    private string selectedStatus = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+    //18/11/26
     private string? parentScreenName;
     private List<Screens> screens = new();
     private List<SearchFieldModel> DynamicFields = new();
@@ -263,909 +366,948 @@ else
         {
 
             string s when s.Equals("User", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("UserName", "User Name", "text"),
-                new("Email", "E-Mail", "text"),
-                new("Role", "Role", "dropdown", new() {"Administrator", "User"}),
-                new("Status", "Status", "dropdown", new() {"Active", "InActive","ReadOnly"}),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("UserName", "User Name", "text"),
+            new("Email", "E-Mail", "text"),
+            new("Role", "Role", "dropdown", new() {"Administrator", "User"}),
+            new("Status", "Status", "dropdown", new() {"Active", "InActive","ReadOnly"}),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("User Level Authorization", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("UserName", "User Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("UserName", "User Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Store", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("StoreName", "Store Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("StoreName", "Store Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("HSN Master", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("HSNcode", "HSN/SAC Code", "text"),
-                new("HSNCategory", "HSN/SAC Category", "text")
-            },
+        {
+            new("HSNcode", "HSN/SAC Code", "text"),
+            new("HSNCategory", "HSN/SAC Category", "text")
+        },
 
             string s when s.Equals("Raw Material", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("RmName", "Material Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("RmName", "Material Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("BOM", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("AssemblyItemCode", "Assembly Code", "text"),
-                new("SubAssemblyItemCode", "Sub-Assembly Code", "text"),
-                new("PartItemCode", "Item Code/Part No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("BOM Labour", StringComparison.OrdinalIgnoreCase) => new() 
-            {
-                new("AssemblyItemCode", "Assembly Code", "text"),
-                new("SubAssemblyItemCode", "Sub-Assembly Code", "text"),
-                new("PartItemCode", "Item Code/Part No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("AssemblyItemCode", "Assembly Code", "text"),
+            new("SubAssemblyItemCode", "Sub-Assembly Code", "text"),
+            new("PartItemCode", "Item Code/Part No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
+            string s when s.Equals("BOM Labour", StringComparison.OrdinalIgnoreCase) => new()
+        {
+            new("AssemblyItemCode", "Assembly Code", "text"),
+            new("SubAssemblyItemCode", "Sub-Assembly Code", "text"),
+            new("PartItemCode", "Item Code/Part No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Process", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ProcessName", "Process Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("ProcessName", "Process Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Factors", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("FactorName", "Factor Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("FactorName", "Factor Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Grouping", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("FRCNo", "FRC No.", "text"),
-                new("ProcessName", "Process Name", "text"),
-                new("FactorName", "Factor Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("FRCNo", "FRC No.", "text"),
+            new("ProcessName", "Process Name", "text"),
+            new("FactorName", "Factor Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Customer", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Customer", "Customer Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-                new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
-            },
+        {
+            new("Customer", "Customer Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+            new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
+        },
 
             string s when s.Equals("Vendor", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Vendor", "Vendor Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-                new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
-            },
+        {
+            new("Vendor", "Vendor Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+            new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
+        },
 
 
             string s when s.Equals("Machine", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Machine", "Machine Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("Machine", "Machine Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Terms and Conditions", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Title", "Title Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("Title", "Title Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Contract Review", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Description", "Title Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("Description", "Title Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Expense", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ExpenseName", "Expense Type", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("ExpenseName", "Expense Type", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Income", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("IncomeName", "Income Type", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("IncomeName", "Income Type", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Currency", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("CurrName", "Currency Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("CurrName", "Currency Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Cost-Center", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ProjNo", "Project Number", "text"),
-                new("CostCenterName", "Cost Center Name", "text"),
-                new("TypeOfProject", "Type of Project", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("ProjNo", "Project Number", "text"),
+            new("CostCenterName", "Cost Center Name", "text"),
+            new("TypeOfProject", "Type of Project", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             // Human Resource Service
             string s when s.Equals("LeaveType", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("LeaveName", "Leave Type Number", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("LeaveName", "Leave Type Number", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Employee Leave Balance", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Leave Year", "Leave Year", "text"),
-                new("LeaveType", "Leave Type Name", "text"),
-                new("EmployeeName", "Employee Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("Leave Year", "Leave Year", "text"),
+            new("LeaveType", "Leave Type Name", "text"),
+            new("EmployeeName", "Employee Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Shift Allocation", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ShiftCode", "Shift Code", "text"),
-                new("ShiftName", "Shift Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("ShiftCode", "Shift Code", "text"),
+            new("ShiftName", "Shift Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
 
             // Sales And labour
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("EnqNo", "Enq. No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("EnqNo", "Enq. No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("FesNo", "Fes. No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("EnqNo", "Enq No", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("FesNo", "Fes. No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("EnqNo", "Enq No", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("QuoteNo", "Quote. No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("EnqNo", "Enq No", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("QuoteNo", "Quote. No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("EnqNo", "Enq No", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Sales Order", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Po", "Sales Order No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("QuoteNo", "Quote. No", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("Po", "Sales Order No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("QuoteNo", "Quote. No", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Contract Review CheckList", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ContractNo", "Contract. No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("PoNo", "Po No", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("ContractNo", "Contract. No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("PoNo", "Po No", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Performa Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("InvNo", "Performa Inv No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("PoNo", "Sales Order No", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("InvNo", "Performa Inv No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("PoNo", "Sales Order No", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
 
             // Labour
 
             string s when s.Equals("Labour GRN", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("GRNNo", "GRN No", "text"),
-                new("RefDcNo", "DC No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("PoNo", "Sales Order No", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("GRNNo", "GRN No", "text"),
+            new("RefDcNo", "DC No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("PoNo", "Sales Order No", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
 
             string s when s.Equals("Labour SCN", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("SCNNo", "SCN No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("GRNNo", "Ref GRN No", "text"),
-                new("RefDCNo", "Ref DC No", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("SCNNo", "SCN No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("GRNNo", "Ref GRN No", "text"),
+            new("RefDCNo", "Ref DC No", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Labour Delivery Challan", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("DcNo", "DC No", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("PoNo", "PO No.", "text"),
-                new("DCNo", "Customer DC No.", "text"),
-                new("SCNNo", "SCN No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("DcNo", "DC No", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("PoNo", "PO No.", "text"),
+            new("DCNo", "Customer DC No.", "text"),
+            new("SCNNo", "SCN No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Labour Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("InvNo", "Invoice No", "text"),
-                new("DCNo", "DC No.", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("InvNo", "Invoice No", "text"),
+            new("DCNo", "DC No.", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Stock-Add", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("SCNNo", "SCN Gen No.", "text"),
-                new("AssemblyCode", "Assembly Code", "text"),
-                new("AssemblyName", "Assembly Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("SCNNo", "SCN Gen No.", "text"),
+            new("AssemblyCode", "Assembly Code", "text"),
+            new("AssemblyName", "Assembly Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Material Issue-Note", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("MINNo", "MIN No.", "text"),
-                new("AssemblyCode", "Assembly Code", "text"),
-                new("AssemblyName", "Assembly Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("MINNo", "MIN No.", "text"),
+            new("AssemblyCode", "Assembly Code", "text"),
+            new("AssemblyName", "Assembly Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
 
             string s when s.Equals("Category", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("CategoryName", "Category Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("CategoryName", "Category Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Job Order", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("JobNo", "Job No", "text"),
-                new("AssemblyName", "Assembly Name", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("MfgPo", "Mfg PO No.", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("JobNo", "Job No", "text"),
+            new("AssemblyName", "Assembly Name", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("MfgPo", "Mfg PO No.", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Production Issue WO Assembly", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("IssueNo", "Issue No", "text"),
-                new("JobNo", "Job No", "text"),
-                new("AssemblyName", "Assembly/Sub-Assembly", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("IssueNo", "Issue No", "text"),
+            new("JobNo", "Job No", "text"),
+            new("AssemblyName", "Assembly/Sub-Assembly", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Production Return GRN Assembly", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ReturnNo", "Return No", "text"),
-                new("JobNo", "Job No", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("ReturnNo", "Return No", "text"),
+            new("JobNo", "Job No", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Production SCN Assembly", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("SCNNo", "SCN No.", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("SCNNo", "SCN No.", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Route Card", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("RCNo", "RC No", "text"),
-                new("RcType", "Rc Type", "dropdown", new() { "Manual", "Auto" }),
-                new("RefPoNo", "Mfg PO No.", "text"),
-                new("CustName", "Customer Name", "text"),
-                new("AssyCode", "Assembly Name", "text"),
-                new("SubAssyCode", "Sub Assembly Name", "text"),
-                new("SubAssyCode2", "Sub Assembly 2", "text"),
-                new("SubAssyCode3", "Sub Assembly 3", "text"),
+        {
+            new("RCNo", "RC No", "text"),
+            new("RcType", "Rc Type", "dropdown", new() { "Manual", "Auto" }),
+            new("RefPoNo", "Mfg PO No.", "text"),
+            new("CustName", "Customer Name", "text"),
+            new("AssyCode", "Assembly Name", "text"),
+            new("SubAssyCode", "Sub Assembly Name", "text"),
+            new("SubAssyCode2", "Sub Assembly 2", "text"),
+            new("SubAssyCode3", "Sub Assembly 3", "text"),
 
-                new("CompItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
+            new("CompItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
 
-                new("RMCode", "RM Code", "text"),
-                new("RMName", "RM Name", "text"),
+            new("RMCode", "RM Code", "text"),
+            new("RMName", "RM Name", "text"),
 
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending","Work-In-Progress", "Cancelled" }),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending","Work-In-Progress", "Cancelled" }),
 
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
 
             string s when s.Equals("Item", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CategoryName", "Category Name", "text"),
-                new("ActiveStatus", "Active Status", "dropdown", new() { "Active", "InActive" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-                new("AssignedCustomer", "Assigned Customer", "text")
-            },
+        {
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CategoryName", "Category Name", "text"),
+            new("ActiveStatus", "Active Status", "dropdown", new() { "Active", "InActive" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+            new("AssignedCustomer", "Assigned Customer", "text")
+        },
 
             string s when s.Equals("Staff", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("EmployeeCode", "Employee Code", "text"),
-                new("EmployeeName", "Employee Name", "text"),
-                new("Department", "Department", "text"),
-                new("Designation", "Designation", "text"),
-                new("Active", "Employee Status", "dropdown", new() { "Active", "InActive" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("EmployeeCode", "Employee Code", "text"),
+            new("EmployeeName", "Employee Name", "text"),
+            new("Department", "Department", "text"),
+            new("Designation", "Designation", "text"),
+            new("Active", "Employee Status", "dropdown", new() { "Active", "InActive" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Item", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CategoryName", "Category Name", "text"),
-                new("ActiveStatus", "Active Status", "dropdown", new() { "Active", "InActive" }),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
-            },
+        {
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CategoryName", "Category Name", "text"),
+            new("ActiveStatus", "Active Status", "dropdown", new() { "Active", "InActive" }),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date"),
+        },
 
             string s when s.Equals("Production Log Setting", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("StopType", "Stop Type name", "text"),
-                new("IsActive", "Active Status", "dropdown", new() { "Active", "Inactive" })
-            },
+        {
+            new("StopType", "Stop Type name", "text"),
+            new("IsActive", "Active Status", "dropdown", new() { "Active", "Inactive" })
+        },
 
             string s when s.Equals("Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("InvoiceNo", "Invoice No", "text"),
-                new("Customer", "Customer", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("InvoiceNo", "Invoice No", "text"),
+            new("Customer", "Customer", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Material Requisition", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("MreqNo", "PR/MR Number", "text"),
-                 new("Customer", "Customer Name", "text"),
-                 new("SalesOrderNo", "Sales Order Number", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("VendorName", "Vendor Name", "text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("MreqNo", "PR/MR Number", "text"),
+             new("Customer", "Customer Name", "text"),
+             new("SalesOrderNo", "Sales Order Number", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Enquiry Purchase", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("EnquiryNo", "Enquiry Number", "text"),
-                 new("VendorName", "Vendor Name", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("MreqNo", "Indent Number", "text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("EnquiryNo", "Enquiry Number", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("MreqNo", "Indent Number", "text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("purchase-quotation", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("QuoteNo", "Quotation Number", "text"),
-                 new("VendorName", "Vendor Name", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("EnqNo", "Enquiry Number", "text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("CreatedBy", "Created By", "text"),
-                 new("ModifiedBy", "Modified By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+            string s when s.Equals("Purchase-Quotation", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("QuoteNo", "Quotation Number", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("EnqNo", "Enquiry Number", "text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("CreatedBy", "Created By", "text"),
+             new("ModifiedBy", "Modified By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("PONumber", "PO Number", "text"),
-                new("VendorName", "Vendor Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("QuoteNo", "Ref Quote No.", "text"),
-                new("IndentNo", "Ref Indent No.", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
-                new("CreatedBy", "Created By", "text"),
-                new("ModifiedBy", "Modified By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("PONumber", "PO Number", "text"),
+            new("VendorName", "Vendor Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("QuoteNo", "Ref Quote No.", "text"),
+            new("IndentNo", "Ref Indent No.", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
+            new("CreatedBy", "Created By", "text"),
+            new("ModifiedBy", "Modified By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("purchase grn", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("GRNNo", "GRN No", "text"),
-                 new("Vendor", "Vendor", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("PONo","Purchase Order No.","text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("CreatedBy", "Created By", "text"),
-                 new("ModifieBy", "Modified By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+            string s when s.Equals("Purchase GRN", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("GRNNo", "GRN No", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("PONo","Purchase Order No.","text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("CreatedBy", "Created By", "text"),
+             new("ModifieBy", "Modified By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("purchase scn", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("SCNNo", "SCN No", "text"),
-                 new("Vendor", "Vendor", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("GRNNo","GRN No.","text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("CreatedBy", "Created By", "text"),
-                 new("ModifieBy", "Modified By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+            string s when s.Equals("Purchase SCN", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("SCNNo", "SCN No", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("GRNNo","GRN No.","text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("CreatedBy", "Created By", "text"),
+             new("ModifieBy", "Modified By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("purchase invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("InvNo", "Invoice No", "text"),
-                 new("Vendor", "Vendor", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("SCNNo","SCN No.","text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                 new("CreatedBy", "Created By", "text"),
-                 new("ModifieBy", "Modified By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+            string s when s.Equals("Purchase Invoice", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("InvNo", "Invoice No", "text"),
+             new("VendorName", "Vendor Name", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("SCNNo","SCN No.","text"),
+             new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+             new("CreatedBy", "Created By", "text"),
+             new("ModifieBy", "Modified By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Manufacturing Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("InvNo", "Invoice No", "text"),
-                 new("Customer", "Customer", "text"),
-                 new("RefPoNo", "Ref Po No.", "text"),
-                 new("RefDcNo", "Ref Dc No.", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("InvNo", "Invoice No", "text"),
+             new("Customer", "Customer", "text"),
+             new("RefPoNo", "Ref Po No.", "text"),
+             new("RefDcNo", "Ref Dc No.", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Export Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("ExpInvNo", "Export Invoice No", "text"),
-                 new("Customer", "Customer", "text"),
-                 new("RefPoNo", "Ref Po No.", "text"),
-                 new("RefDcNo", "Ref Dc No.", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("ExpInvNo", "Export Invoice No", "text"),
+             new("Customer", "Customer", "text"),
+             new("RefPoNo", "Ref Po No.", "text"),
+             new("RefDcNo", "Ref Dc No.", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Manufacturing DC", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("DcNo", "Dc No", "text"),
-                 new("Customer", "Customer", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("PoNo", "Sales Order Number", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("DcNo", "Dc No", "text"),
+             new("Customer", "Customer", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("PoNo", "Sales Order Number", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Credit Note", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("InvNo", "Credit Note No.", "text"),
-                 new("Customer", "Customer", "text"),
-                 new("RefInvNo", "Ref Invoice No.", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        {
+             new("InvNo", "Credit Note No.", "text"),
+             new("Customer", "Customer", "text"),
+             new("RefInvNo", "Ref Invoice No.", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Sub-Contract DC-Out", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("DcNo", "DC No.", "text"),
-                new("Vendor", "Vendor/Supplier Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("PoNo", "PO No.", "text"),
-                new("RCNo", "RC No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("DcNo", "DC No.", "text"),
+            new("VendorName", "Vendor Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("PoNo", "PO No.", "text"),
+            new("RCNo", "RC No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Sub-Contract SCN", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("SCNNo", "SCN No.", "text"),
-                new("Vendor", "Vendor/Supplier Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("RefGRNNo", "Ref GRN No.", "text"),
-                new("RCNo", "RC No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("SCNNo", "SCN No.", "text"),
+            new("VendorName", "Vendor Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("RefGRNNo", "Ref GRN No.", "text"),
+            new("RCNo", "RC No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Sub-Contrect GRN", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("GRNNo", "GRN No.", "text"),
-                new("Vendor", "Vendor/Supplier Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("RefDcNo", "Ref Dc No.", "text"),
-                new("JobNo", "RC No.", "text"),
-                new("PartyDcNo", "Party DcNo", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("GRNNo", "GRN No.", "text"),
+            new("VendorName", "Vendor Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("RefDcNo", "Ref Dc No.", "text"),
+            new("JobNo", "RC No.", "text"),
+            new("PartyDcNo", "Party DcNo", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Sub-Contract Invoice", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("InvNo", "Invoice No.", "text"),
-                new("Vendor", "Vendor/Supplier Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("RefSCNNo", "Ref SCN No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("InvNo", "Invoice No", "text"),
+            new("VendorName", "Vendor Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("RefSCNNo", "Ref SCN No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Daily Production Log", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("LogNo", "Log No.", "text"),
-                new("Customer", "Customer Name", "text"),
-                new("ItemCodeIn", "Item Code In", "text"),
-                new("ItemNameIn", "Item Name In", "text"),
-                new("ItemCodeOut", "Item Code Out", "text"),
-                new("ItemNameOut", "Item Name Out", "text"),
-                new("RcNo", "Ref RC No.", "text"),
-                new("Process", "Process", "text"),
-                new("Machine", "Machine", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("LogNo", "Log No.", "text"),
+            new("Customer", "Customer Name", "text"),
+            new("ItemCodeIn", "Item Code In", "text"),
+            new("ItemNameIn", "Item Name In", "text"),
+            new("ItemCodeOut", "Item Code Out", "text"),
+            new("ItemNameOut", "Item Name Out", "text"),
+            new("RcNo", "Ref RC No.", "text"),
+            new("Process", "Process", "text"),
+            new("Machine", "Machine", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Tool-Crib Return", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ReturnNo", "Return No.", "text"),
-                new("FromWhom", "From Whom", "text"),
-                new("StoreName", "Store Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("ReturnNo", "Return No.", "text"),
+            new("FromWhom", "From Whom", "text"),
+            new("StoreName", "Store Name", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
             string s when s.Equals("Tool-Crib Issue", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("IssueNo", "Issue No.", "text"),
-                new("IssueWhom", "Issue To Whom", "text"),
-                new("StoreName", "Store Name", "text"),
-                new("Category", "Category", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("IssueNo", "Issue No.", "text"),
+            new("IssueWhom", "Issue To Whom", "text"),
+            new("StoreName", "Store Name", "text"),
+            new("Category", "Category", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
             string s when s.Equals("Estimation", StringComparison.OrdinalIgnoreCase) => new()//Estimate
-            {
-                new("EstiamateNo", "EstiamateNo", "text"),
-                new("Customer", "Customer", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+        {
+            new("EstiamateNo", "EstiamateNo", "text"),
+            new("Customer", "Customer", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
             //Sathish
-            string s when s.Equals("Payments", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("PaymentNo", "Payment No.", "text"),
-                new("PayToName", "Pay To Name", "text"),
-                new("PaymentMode", "Payment Mode", "text"),
-                new("PaymentTypeName", "Payment TypeName", "text"),
-                new("Amount", "Amount", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
+         string s when s.Equals("Payments", StringComparison.OrdinalIgnoreCase) => new()
+        {
+            new("PaymentNo", "Payment No.", "text"),
+            new("PayToName", "Pay To Name", "text"),
+            new("PaymentMode", "Payment Mode", "text"),
+            new("PaymentTypeName", "Payment TypeName", "text"),
+            new("Amount", "Amount", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("Receipts", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ReceiptNo", "Receipt No.", "text"),
-                new("PayFromName", "Pay From Name", "text"),
-                new("PaymentMode", "Payment Mode", "text"),
-                new("PaymentTypeName", "Payment TypeName", "text"),
-                new("Amount", "Amount", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("RiskAnalysisReport", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("RiskNo", "Risk Report No", "text"),
-                new("CustName", "Customer", "text"),
-                new("PoNo", "PoNo", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("Service Bills", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("BillNo", "Bill No.", "text"),
-                new("CustName", "Customer Name", "text"),
-                new("VendorName", "Vendor Name", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("ServiceType", "Service Type", "dropdown", new() { "Incoming Service", "Outgoing Service"})
-            },
-            string s when s.Equals("BreakdownMaintenance", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("Machine", "Machine Name", "text"),
-                new("Description", "Breakdown Description", "text"),
-                new("Breakdown", "Breakdown Happened", "date"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("CalibrationHistoryAndMaintenance", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ReportNo", "Report No.", "text"),
-                new("Authorised", "Authorised By", "text"),
-                new("Instrument", "Instrument", "text"),
-                new("UniqueID", "Unique No.", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("FinalInspection", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ScreenType", "Screen Type", "text"),
-                new("DcType", "Dc Type", "text"),
-                new("InspectNo", "Inspect No.", "text"),
-                new("Customer", "Customer", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("DCNo", "DCNo", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("IncomingInspection", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("ScreenType", "Screen Type", "text"),
-                new("DcType", "Dc Type", "text"),
-                new("InspectNo", "Inspect No.", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("DCNo", "DCNo", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("MasterInspection", StringComparison.OrdinalIgnoreCase) => new()
-            {
-               
-                new("InspectNo", "Inspect No.", "text"),
-                new("ItemCode", "Item Code", "text"),
-                new("ItemName", "Item Name", "text"),
-                new("CreatedBy", "Created By", "text"),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
-            },
-            string s when s.Equals("Attendance", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("MonthName", "Month Name", "text"),
-                 new("Status", "Status", "dropdown", new() { "On Role", "Trainee", "OutSourced"}),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        string s when s.Equals("Receipts", StringComparison.OrdinalIgnoreCase) => new()
+        {
+            new("ReceiptNo", "Receipt No.", "text"),
+            new("PayFromName", "Pay From Name", "text"),
+            new("PaymentMode", "Payment Mode", "text"),
+            new("PaymentTypeName", "Payment TypeName", "text"),
+            new("Amount", "Amount", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
-            string s when s.Equals("Salary", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("MonthName", "Month Name", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+        string s when s.Equals("Inter Store Transfer", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("ISTNo", "IST No", "text"),
+             // new("Customer", "Customer", "text"),
+             new("ItemCode", "Item Code", "text"),
+             new("ItemName", "Item Name", "text"),
+             new("StoreIssueName", "Store IssueName", "text"),
+             new("StoreAddName", "Store AddName", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
-             //Abhishek
-             string s when s.Equals("Production Issue WO Component", StringComparison.OrdinalIgnoreCase) => new()
-             {
-                 new("IssueNo", "Issue No", "text"),
-                 new("IssueToWhom", "Issue To Whom", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("Status", "Status", "text"),
-                 new("RCNo", "RC No", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-             },
+        string s when s.Equals("Attendance", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("MonthName", "Month Name", "text"),
+             new("Status", "Status", "dropdown", new() { "On Role", "Trainee", "OutSourced"}),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
 
-             //Abhishek
-             string s when s.Equals("Production Return Component", StringComparison.OrdinalIgnoreCase) => new()
-             {
-                 new("ReturnNo", "Return No", "text"),
-                 new("JobNo", "Job No", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("Status", "Status", "text"),
-                 new("CreatedBy", "CreatedBy", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-             },
+        string s when s.Equals("Salary", StringComparison.OrdinalIgnoreCase) => new()
+        {
+             new("MonthName", "Month Name", "text"),
+             new("CreatedBy", "Created By", "text"),
+             new("FromDate", "From Date", "date"),
+             new("ToDate", "To Date", "date")
+        },
+
+        string s when s.Equals("SharadaRouteCard", StringComparison.OrdinalIgnoreCase) => new()
+        {
+            new("RcNo", "Inspection No.", "text"),
+            new("ItemCode", "Item Code", "text"),
+            new("ItemName", "Item Name", "text"),
+            new("RefLabScnNo", "Ref Lab SCN No.", "text"),
+            new("RefGRNo", "Ref GR No.  ", "text"),
+            new("RefDcNo", "Ref DC No.", "text"),
+            new("CreatedBy", "Created By", "text"),
+            new("FromDate", "From Date", "date"),
+            new("ToDate", "To Date", "date")
+        },
 
 
-             string s when s.Equals("Production SCN Component", StringComparison.OrdinalIgnoreCase) => new()
-             {
-                 new("SCNNo", "SCN No", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("CreatedBy", "CreatedBy", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-             },
 
-            string s when s.Equals("Inter Store Transfer", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                 new("ISTNo", "IST No", "text"),
-                 // new("Customer", "Customer", "text"),
-                 new("ItemCode", "Item Code", "text"),
-                 new("ItemName", "Item Name", "text"),
-                 new("StoreIssueName", "Store IssueName", "text"),
-                 new("StoreAddName", "Store AddName", "text"),
-                 new("CreatedBy", "Created By", "text"),
-                 new("FromDate", "From Date", "date"),
-                 new("ToDate", "To Date", "date")
-            },
+            _ => new()
+        };
+    }
 
+    //18/11/26
+    private bool IsIdColumn(string columnName)
+    {
+        string[] idColumns =
+        {
+            "QuoteId",
+            "PoId",
+            "DcId",
+            "InvId",
+            "LabInvId",
+            "GRNId",
+            "SCNId",
+            "ExpInvId"
+        };
 
-                    _ => new()
-                };
-            }
+        return idColumns.Contains(
+            columnName.Trim(),
+            StringComparer.OrdinalIgnoreCase);
+    }
 
+    private bool IsDocumentColumn(string columnName)
+    {
+        string[] documentColumns =
+        {
+        "QuoteNo",
+        "DCNo",
+        "PONo",
+        "InvoiceNo",
+        "GRNNo",
+        "SCNNo",
+        "DcNo",
+        "InvNo"
+    };
+
+        return documentColumns.Contains(
+            columnName,
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void OpenDocument(DataRow row, string columnName)
+    {
+        string column = columnName.Trim().ToUpperInvariant();
+        string screen = Screen.Trim().ToUpperInvariant();
+
+        string? idColumn = (screen, column) switch
+        {
+            ("MANUFACTURING QUOTATION", "QUOTENO") => "QuoteId",
+            ("SALES ORDER", "PONO") => "PoId",
+            ("MANUFACTURING DC", "DCNO") => "DcId",
+            ("MANUFACTURING INVOICE", "INVOICENO") => "InvId",
+            ("LABOUR INVOICE", "INVOICENO") => "LabInvId",
+            ("LABOUR GRN", "GRNNO") => "GRNId",
+            ("LABOUR SCN", "SCNNO") => "SCNId",
+            ("LABOUR DELIVERY CHALLAN", "DCNO") => "DcId",
+            ("PURCHASE-QUOTATION", "QUOTENO") => "QuoteId",
+            ("PURCHASE ORDER", "PONO") => "PoId",
+            ("PURCHASE GRN", "GRNNO") => "GRNId",
+            ("PURCHASE SCN", "SCNNO") => "SCNId",
+            ("PURCHASE INVOICE", "INVOICENO") => "InvId",
+            ("SUB-CONTRACT DC-OUT", "DCNO") => "DcId",
+            ("SUB-CONTRECT GRN", "GRNNO") => "GRNId",
+            ("SUB-CONTRACT SCN", "SCNNO") => "SCNId",
+            ("SUB-CONTRACT INVOICE", "INVNO") => "InvId",
+
+            _ => null
+        };
+
+        if (string.IsNullOrEmpty(idColumn) ||
+            !InstantSearchResults.Columns.Contains(idColumn) ||
+            row[idColumn] == DBNull.Value)
+            return;
+
+        int id = Convert.ToInt32(row[idColumn]);
+
+        string? url = (screen, column) switch
+        {
+            ("MANUFACTURING QUOTATION", "QUOTENO")
+                => $"/MfgQuote/update/{id}?fromReport=true",
+
+            ("SALES ORDER", "PONO")
+                => $"/MfgPO/update/{id}?fromReport=true",
+
+            ("MANUFACTURING DC", "DCNO")
+                => $"/MfgDc/update/{id}?fromReport=true",
+
+            ("MANUFACTURING INVOICE", "INVOICENO")
+                => $"/mfgInv/update/{id}?fromReport=true",
+
+            ("LABOUR GRN", "GRNNO")
+                => $"/labourGRN/update/{id}?fromReport=true",
+
+            ("LABOUR SCN", "SCNNO")
+                => $"/labourSCN/update/{id}?fromReport=true",
+
+            ("LABOUR DELIVERY CHALLAN", "DCNO")
+                => $"/labourDcOutgoing/update/{id}?fromReport=true",
+
+            ("LABOUR INVOICE", "INVOICENO")
+                => $"/LabourInvoice/update/{id}?fromReport=true",
+
+            ("PURCHASE-QUOTATION", "QUOTENO")
+            => $"/PurchaseQuote/update/{id}?fromReport=true",
+
+            ("PURCHASE ORDER", "PONO")
+                => $"/PurchPO/update/{id}?fromReport=true",
+
+            ("PURCHASE GRN", "GRNNO")
+                => $"/purchaseGRN/update/{id}?fromReport=true",
+
+            ("PURCHASE SCN", "SCNNO")
+                => $"/purchaseSCN/update/{id}?fromReport=true",
+
+            ("PURCHASE INVOICE", "INVOICENO")
+                => $"/purchaseInvoice/update/{id}?fromReport=true",
+
+            ("SUB-CONTRACT DC-OUT", "DCNO")
+                => $"/DcSubConOutgoing/update/{id}?fromReport=true",
+
+            ("SUB-CONTRECT GRN", "GRNNO")
+                => $"/DcSubConIncoming/update/{id}?fromReport=true",
+
+            ("SUB-CONTRACT SCN", "SCNNO")
+                => $"/DcSubConSCN/update/{id}?fromReport=true",
+
+            ("SUB-CONTRACT INVOICE", "INVNO")
+                => $"/DcSubConIncomingInvoice/update/{id}?fromReport=true",
+            _ => null
+        };
+
+        if (!string.IsNullOrEmpty(url))
+        {
+            _navigation.NavigateTo(url);
+        }
+    }
+    //18/11/26
 
     private async Task Search()
     {
@@ -1183,7 +1325,7 @@ else
                     filterDict[f.Key] = val;
 
                 }
-                
+
             }
 
             var selected = screens.FirstOrDefault(x => x.ScreenCode == selectedScreenId);
@@ -1202,7 +1344,7 @@ else
                 var s when s.Contains("Store", StringComparison.OrdinalIgnoreCase) => "stores",
                 var s when s.Contains("HSN Master", StringComparison.OrdinalIgnoreCase) => "hsnMaster",
                 var s when s.Contains("BOM", StringComparison.OrdinalIgnoreCase) => "bomList",
-                var s when s.Contains("BOM Labour", StringComparison.OrdinalIgnoreCase) => "bomLabourList", 
+                var s when s.Contains("BOM Labour", StringComparison.OrdinalIgnoreCase) => "bomLabourList",
                 var s when s.Contains("Process", StringComparison.OrdinalIgnoreCase) => "processList",
                 var s when s.Contains("Factors", StringComparison.OrdinalIgnoreCase) => "factorlist",
                 var s when s.Contains("Grouping", StringComparison.OrdinalIgnoreCase) => "groupingList",
@@ -1307,6 +1449,7 @@ else
                 var s when s.Contains("Production Return Component", StringComparison.OrdinalIgnoreCase) => "productionCompReturnList",
                 var s when s.Contains("Production SCN Component", StringComparison.OrdinalIgnoreCase) => "productionCompSCNList",
                 var s when s.Contains("Inter Store Transfer", StringComparison.OrdinalIgnoreCase) => "storeIntertransList",
+                var s when s.Contains("SharadaRouteCard", StringComparison.OrdinalIgnoreCase) => "sharadaroutecard",
 
 
                 _ => selected.ScreenName
@@ -1345,4 +1488,639 @@ else
             await _js.ToastrError("Search failed.");
         }
     }
-}
+
+        //18/11/26
+    private DataTable ApplyDynamicFilters(DataTable dt, string screenName)
+    {
+        if (dt == null || dt.Rows.Count == 0)
+            return dt?.Clone() ?? new DataTable();
+
+        // Map search field keys to actual DataTable column names
+        var columnMappings = new Dictionary<string, string>(
+            StringComparer.OrdinalIgnoreCase);
+
+        // Date column for the selected screen
+        string dateColumn = "";
+
+        switch (screenName)
+        {
+            case "Enquiry Sales":
+                dateColumn = "EnquiryDate";
+
+                columnMappings["EnqNo"] = "EnquiryNo";
+                columnMappings["Status"] = "EnquiryStatus";
+                break;
+
+            // Add other screen mappings here as required
+            case "Manufacturing Quotation":
+                dateColumn = "QuoteDate";
+
+                columnMappings["QuoteNo"] = "QuoteNo";
+                columnMappings["Status"] = "QuotationStatus";
+                break;
+            case "Sales Order":
+                dateColumn = "PoDate";
+
+                columnMappings["PoNo"] = "PoNo";
+                columnMappings["Status"] = "PoStatus";
+                break;
+
+            case "Manufacturing DC":
+                dateColumn = "DcDate";
+
+                columnMappings["DcNo"] = "DcNo";
+                columnMappings["Status"] = "SalesDcStatus";
+                break;
+
+            case "Manufacturing Invoice":
+                dateColumn = "InvDate";
+
+                columnMappings["InvNo"] = "InvoiceNo";
+                columnMappings["Status"] = "SalesInvStatus";
+                break;
+
+            case "Export Invoice":
+                dateColumn = "ExpInvDate";
+
+                columnMappings["ExpInvNo"] = "ExpInvoiceNo";
+                columnMappings["Status"] = "ExportInvStatus";
+                break;
+
+            case "Labour GRN":
+                dateColumn = "GRNDate";
+
+                columnMappings["GRNNo"] = "GRNNo";
+                columnMappings["Status"] = "GRNStatus";
+                break;
+
+            case "Labour SCN":
+                dateColumn = "SCNDate";
+
+                columnMappings["SCNNo"] = "SCNNo";
+                columnMappings["Status"] = "SCNStatus";
+                break;
+
+            case "Labour Delivery Challan":
+                dateColumn = "DcDate";
+
+                columnMappings["DcNo"] = "DcNo";
+                columnMappings["Status"] = "LabDCStatus";
+                break;
+
+            case "Labour Invoice":
+                dateColumn = "LabInvDate";
+
+                columnMappings["InvNo"] = "LabInvNo";
+                columnMappings["Status"] = "LabInvStatus";
+                break;
+
+            case "Purchase-Quotation":
+                dateColumn = "QuoteDate";
+
+                columnMappings["QuoteNo"] = "QuoteNo";
+                columnMappings["Status"] = "PurchQuoteStatus";
+                break;
+
+            case "Purchase Order":
+                dateColumn = "PoDate";
+
+                columnMappings["PONumber"] = "PoNo";
+                columnMappings["Status"] = "PurchPoStatus";
+                break;
+
+            case "Purchase GRN":
+                dateColumn = "GRNDate";
+
+                columnMappings["GRNNo"] = "PurchGRNNo";
+                columnMappings["Status"] = "PurchGRNStatus";
+                break;
+
+            case "Purchase SCN":
+                dateColumn = "SCNDate";
+
+                columnMappings["SCNNo"] = "PurchSCNNo";
+                columnMappings["Status"] = "PurchSCNStatus";
+                break;
+
+            case "Purchase Invoice":
+                dateColumn = "InvDate";
+
+                columnMappings["InvNo"] = "PurchInvNo";
+                columnMappings["Status"] = "PurchInvStatus";
+                break;
+
+            case "Sub-Contract DC-Out":
+                dateColumn = "QuoteDate";
+
+                columnMappings["QuoteNo"] = "QuoteNo";
+                columnMappings["Status"] = "SubConQuoteStatus";
+                break;
+
+            case "Sub-Contrect GRN":
+                dateColumn = "GRNDate";
+
+                columnMappings["GRNNo"] = "SubConGRNNo";
+                columnMappings["Status"] = "SubConGRNStatus";
+                break;
+
+            case "Sub-Contract SCN":
+                dateColumn = "SCNDate";
+
+                columnMappings["SCNNo"] = "SCNNo";
+                columnMappings["Status"] = "SubConSCNStatus";
+                break;
+
+            case "Sub-Contract Invoice":
+                dateColumn = "InvDate";
+
+                columnMappings["InvNo"] = "InvNo";
+                columnMappings["Status"] = "SubConInvStatus";
+                break;
+
+        }
+
+        // Get only fields where the user entered a value
+        var filters = DynamicFields
+            .Where(x => x.Key != "FromDate" && x.Key != "ToDate")
+            .Select(x => new
+            {
+                Field = x,
+                Value = x.GetValueAsString(),
+                Column = columnMappings.TryGetValue(x.Key, out var mappedColumn)
+                    ? mappedColumn
+                    : x.Key
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToList();
+
+        // Validate the columns before filtering
+        foreach (var filter in filters)
+        {
+            if (!dt.Columns.Contains(filter.Column))
+            {
+                throw new Exception($"Search column '{filter.Column}' not found for {screenName}.");
+            }
+        }
+
+        DateTime? fromDate = DynamicFields.FirstOrDefault(x => x.Key == "FromDate")?.DateValue;
+
+        DateTime? toDate = DynamicFields.FirstOrDefault(x => x.Key == "ToDate")?.DateValue;
+
+        if ((fromDate.HasValue || toDate.HasValue) && (string.IsNullOrWhiteSpace(dateColumn) || !dt.Columns.Contains(dateColumn)))
+        {
+            throw new Exception($"Date column is not configured correctly for {screenName}.");
+        }
+
+        var filteredRows = dt.AsEnumerable()
+            .Where(row =>
+            {
+                // Apply text and dropdown filters
+                foreach (var filter in filters)
+                {
+                    string actualValue = row[filter.Column] == DBNull.Value
+                        ? ""
+                        : row[filter.Column].ToString() ?? "";
+
+                    bool isDropdown = string.Equals(filter.Field.Type, "dropdown", StringComparison.OrdinalIgnoreCase);
+
+                    bool matches = isDropdown
+                        ? actualValue.Equals(
+                            filter.Value,
+                            StringComparison.OrdinalIgnoreCase)
+                        : actualValue.Contains(
+                            filter.Value!,
+                            StringComparison.OrdinalIgnoreCase);
+
+                    if (!matches)
+                        return false;
+                }
+
+                // Apply date filters
+                if (fromDate.HasValue || toDate.HasValue)
+                {
+                    if (row[dateColumn] == DBNull.Value)
+                        return false;
+
+                    DateTime actualDate =
+                        Convert.ToDateTime(row[dateColumn]).Date;
+
+                    if (fromDate.HasValue &&
+                        actualDate < fromDate.Value.Date)
+                        return false;
+
+                    if (toDate.HasValue &&
+                        actualDate > toDate.Value.Date)
+                        return false;
+                }
+
+                return true;
+            })
+            .ToList();
+
+        // return filteredRows.Count > 0
+        //     ? filteredRows.CopyToDataTable()
+        //     : dt.Clone();
+
+        DataTable result = filteredRows.Count > 0
+    ? filteredRows.CopyToDataTable()
+    : dt.Clone();
+
+        return result;
+    }
+
+    private async Task<DataTable> GetScreenDataAsync(string screenName)
+    {
+        switch (screenName.ToLowerInvariant())
+        {
+            case "Enquiry Sales":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSalesandlabourPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Manufacturing Quotation":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSalesandLabQuotePendingList", parameters) ?? new DataTable();
+                }
+
+            case "Sales Order":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetMfgPosPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Manufacturing DC":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetMfgDcPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Manufacturing Invoice":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetManufacturingInvoiceStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Export Invoice":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetExportInvoiceStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Labour GRN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetLabourGRNStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Labour SCN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetLabourSCNStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Labour Delivery Challan":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetLabourDcOutgoingStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Labour Invoice":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetLabourInvStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Purchase-Quotation":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetPurchandSubQuotePendingList", parameters) ?? new DataTable();
+                }
+
+            case "Purchase Order":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetPurchasePosPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Purchase GRN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetPurchaseGRNsPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Purchase SCN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetPurchaseSCNsPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Purchase Invoice":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetPurchaseInvoiceStatusList", parameters) ?? new DataTable();
+                }
+
+            case "Sub-Contract DC-Out":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSubContractDcoutPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Sub-Contract SCN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSubContractScnPendingListt", parameters) ?? new DataTable();
+                }
+
+            case "Sub-Contrect GRN":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSubContractDcGRNPendingList", parameters) ?? new DataTable();
+                }
+
+            case "Sub-Contract Invoice":
+                {
+                    var parameters = new[] { new SqlParameter("@Status", DBNull.Value) };
+                    return await _report.ExecuteDataTableAsync("Sp_GetSubContractInvoicePendingList", parameters) ?? new DataTable();
+                }
+
+            // Add the existing stored procedure for each screen here.
+
+            default:
+                return new DataTable();
+        }
+    }
+
+    private async Task SearchSummary()
+    {
+        try
+        {
+            isProcessing = true;
+
+            DataTable dt = await GetSearchDataByScreenAsync(Screen);
+
+            InstantSearchResults = ApplyDynamicFilters(dt, Screen);
+
+            HasSearched = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Instant Search");
+            await _js.ToastrError("Error while searching!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<DataTable> GetSearchDataByScreenAsync(string screenName)
+    {
+        string procedureName = "";
+        SqlParameter[] parameters = Array.Empty<SqlParameter>();
+
+        switch (screenName)
+        {
+            case "Enquiry Sales":
+                procedureName = "Sp_GetSalesandlabourPendingList";
+
+                parameters = new[]
+                {
+                new SqlParameter("@Status", DBNull.Value)
+                };
+                break;
+
+            case "Manufacturing Quotation":
+                procedureName = "Sp_GetSalesandLabQuotePendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Sales Order":
+                procedureName = "Sp_GetMfgPosPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Manufacturing DC":
+                procedureName = "Sp_GetMfgDcPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Manufacturing Invoice":
+                procedureName = "Sp_GetManufacturingInvoiceStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Export Invoice":
+                procedureName = "Sp_GetExportInvoiceStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Labour GRN":
+                procedureName = "Sp_GetLabourGRNStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Labour SCN":
+                procedureName = "Sp_GetLabourSCNStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Labour Delivery Challan":
+                procedureName = "Sp_GetLabourDcOutgoingStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Labour Invoice":
+                procedureName = "Sp_GetLabourInvStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Purchase-Quotation":
+                procedureName = "Sp_GetPurchandSubQuotePendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Purchase Order":
+                procedureName = "Sp_GetPurchasePosPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Purchase GRN":
+                procedureName = "Sp_GetPurchaseGRNsPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Purchase SCN":
+                procedureName = "Sp_GetPurchaseSCNsPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Purchase Invoice":
+                procedureName = "Sp_GetPurchaseInvoiceStatusList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Sub-Contract DC-Out":
+                procedureName = "Sp_GetSubContractDcoutPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Sub-Contrect GRN":
+                procedureName = "Sp_GetSubContractDcGRNPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Sub-Contract SCN":
+                procedureName = "Sp_GetSubContractScnPendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+
+            case "Sub-Contract Invoice":
+                procedureName = "Sp_GetSubContractInvoicePendingList";
+                parameters = new[]
+                { new SqlParameter("@Status", DBNull.Value) };
+                break;
+                // Add other screens here
+        }
+
+        if (string.IsNullOrWhiteSpace(procedureName))
+            return new DataTable();
+
+        return await _report.ExecuteDataTableAsync(
+            procedureName,
+            parameters) ?? new DataTable();
+    }
+
+    private async Task HandleExport()
+    {
+        if (InstantSearchResults == null ||
+            InstantSearchResults.Rows.Count == 0)
+        {
+            await _js.ToastrError("No search results available to export!");
+            return;
+        }
+
+        ModalTitle = "Are you sure you want to export filtered data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirm)
+                return;
+
+            isProcessing = true;
+
+            // Get filtered search results
+            DataTable dt = InstantSearchResults;
+
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                await _js.ToastrError("No records available to export!");
+                return;
+            }
+
+            // Convert DataTable into Excel export format
+            var exportData = dt.AsEnumerable()
+                .Select(row => dt.Columns.Cast<DataColumn>()
+                    .ToDictionary(
+                        col => col.ColumnName,
+                        col => row[col] == DBNull.Value ? "" : row[col]
+                    ))
+                .ToList();
+
+            string sheetName = "InstantSearchResults";
+            string reportTitle = $"{Screen} Search Results";
+
+            // Generate Excel file
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, sheetName, reportTitle);
+
+            // Validate generated Excel file
+            if (bytes == null || bytes.Length == 0)
+            {
+                await _js.ToastrError(
+                    "Excel file generation failed. No file data returned!");
+
+                return;
+            }
+
+            string fileName =
+                $"{Screen.Replace(" ", "_")}_SearchResults.xlsx";
+
+            string base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(base64, fileName);
+
+            await _js.ToastrSuccess("Excel exported successfully!");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error in Instant Search Excel Export");
+
+            await _js.ToastrError(
+                "Error while exporting search results!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
+
+            else
+                await _js.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+    //18/11/26
+    }
+ }
+
+

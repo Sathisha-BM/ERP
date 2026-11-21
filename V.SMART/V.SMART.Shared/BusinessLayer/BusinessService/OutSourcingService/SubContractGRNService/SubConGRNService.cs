@@ -468,7 +468,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         p.DcNo,
                         p.Suffix,
                         p.DcDate,
-
+                       
                         ps.ItemId,
                         i.ItemCode,
                         i.ItemName,
@@ -518,6 +518,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
 
                     ["Remark"] = r.MainRemarks ?? string.Empty
+                    
                 }).ToList();
 
                 return result;
@@ -2166,7 +2167,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 var lastProdIssue = await _unitOfWork.SubConGRNs
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.GRNNo)
+                    .OrderByDescending(q => Convert.ToInt32(q.GRNNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

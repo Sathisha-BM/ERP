@@ -24,7 +24,7 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         [ForeignKey(nameof(ItemId))]
         public Item? PartItem { get; set; }
 
-        [Precision(18, 3)]
+        [Precision(18, 4)]
         public decimal UtilQty { get; set; }
 
         [Required]
@@ -34,7 +34,7 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
 
-        [Precision(18, 3)]
+        [Precision(18, 4)]
         public decimal BalQty { get; set; }
 
         public bool Cancel { get; set; }

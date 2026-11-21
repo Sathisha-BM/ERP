@@ -479,8 +479,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                                 x.CustomerId == item.CustomerId &&
                                 x.POId == item.POId &&
                                 x.MaterialGrade == item.MaterialGrade &&
-                                x.WONO == item.WONO &&
-                                x.Condition == item.Condition);
+                                x.WONO == item.WONO); 
                     }
 
                     if (entity != null)
@@ -501,6 +500,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                         entity.ChemicalTest = item.ChemicalTest;
                         entity.MechanicalTest = item.MechanicalTest;
                         entity.UtTest = item.UtTest;
+                        entity.StabdardRef = item.StabdardRef;
 
                         entities.Add(entity);
                     }
@@ -523,7 +523,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                             specialRequirment = item.specialRequirment,
                             ChemicalTest = item.ChemicalTest,
                             MechanicalTest = item.MechanicalTest,
-                            UtTest = item.UtTest
+                            UtTest = item.UtTest,
+                            StabdardRef = item.StabdardRef
                         };
 
                         await _unitOfWork.HeatTreatmentSubProcessRepositorys
@@ -568,7 +569,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                 throw;
             }
         }
-        public async Task<List<HeatTreatmentSubProcessVM>> GetHeatTreatmentSubProcessAsync(int customerId, int poId, string selectedRemark)//Shankar
+        public async Task<List<HeatTreatmentSubProcessVM>> GetHeatTreatmentSubProcessAsync(int customerId, int poId, string selectedRemark)
         {
             try
             {

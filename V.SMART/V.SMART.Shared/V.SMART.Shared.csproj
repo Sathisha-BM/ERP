@@ -151,7 +151,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AutoMapper" Version="16.1.1" />
+		<PackageReference Include="AutoMapper" Version="16.3.0" />
 		<PackageReference Include="Blazor-ApexCharts" Version="6.1.0" />
 		<PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
 		<PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />

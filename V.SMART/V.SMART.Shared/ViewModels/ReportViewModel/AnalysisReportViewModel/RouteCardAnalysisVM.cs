@@ -12,37 +12,37 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel
     {
         public int SlNo { get; set; }
         public int RCId { get; set; }
+
         public int? CustId { get; set; }
+
         public string? PONo { get; set; }
-
         public string? PODate { get; set; }
-        public string RCNo { get; set; }
 
-        public string Suffix { get; set; }
-        public string RCDate { get; set; }
+        public string RCNo { get; set; } = string.Empty;
+        public string Suffix { get; set; } = string.Empty;
+        public string RCDate { get; set; } = string.Empty;
 
-        public decimal RCQty{get; set; }
+        public decimal RCQty { get; set; }
 
         public string? Customer { get; set; }
 
         public string? Assembly { get; set; }
-        public string Component { get; set; }
-        public string RM { get; set; }
+        public string Component { get; set; } = string.Empty;
+        public string RM { get; set; } = string.Empty;
+
         public decimal RMQty { get; set; }
+
         public bool IsManual { get; set; }
-        public string? MfgOrLab{ get; set; }
+
+        public string? MfgOrLab { get; set; }
 
         public int? RCStatus { get; set; }
 
         public string? DCNo { get; set; }
-
-        public string? DCDate  { get; set; }
+        public string? DCDate { get; set; }
 
         public string? InvNo { get; set; }
-
         public string? InvDate { get; set; }
-
-       
     }
 
     public class RouteCardAnalysisDetailsVM

@@ -536,6 +536,13 @@ else
                                                             <div class="col-md-6">
 
                                                                 <div class="mb-2">
+                                                                    <label class="form-label">Standard Ref</label>
+                                                                    <input class="form-control form-control-sm"
+                                                                           @bind="Items[0].StabdardRef" />
+                                                                </div>
+
+
+                                                                <div class="mb-2">
                                                                     <label class="form-label">Chemical Test</label>
                                                                     <input class="form-control form-control-sm"
                                                                            @bind="Items[0].ChemicalTest" />
@@ -740,35 +747,44 @@ else
 
             int customerId = selectedCustId ?? 0;
 
-            var result = await _salesExecutorService.GetHeatTreatmentSubProcessAsync(customerId, poId, selectedRemark);
+            var result = await _salesExecutorService.GetHeatTreatmentSubProcessAsync(customerId, poId, selectedMaterialCode);
 
-            // Display all default conditions
-            Items = GetDefaultConditions()
-                .Select(condition =>
+            if (result != null && result.Any())
+            {
+                var sortedResult = result?
+                    .OrderBy(x => x.Id)
+                    .ToList() ?? new List<HeatTreatmentSubProcessVM>();
+
+                Items = sortedResult
+                    .Select(item => item)
+                    .ToList();
+
+                // Add missing default conditions
+                foreach (var condition in GetDefaultConditions())
                 {
-                    // Check whether this condition already exists
-                    var existingItem = result?
-                        .FirstOrDefault(x => x.Condition == condition);
-
-                    if (existingItem != null)
+                    if (!Items.Any(x => x.Condition == condition))
                     {
-                        // Existing data
-                        return existingItem;
+                        Items.Add(new HeatTreatmentSubProcessVM
+                        {
+                            Id = 0,
+                            Condition = condition,
+                            Temperature = string.Empty,
+                            SoakTime = string.Empty,
+                            CoolingMedium = string.Empty,
+                            RequiredHardness = string.Empty,
+                            specialRequirment = string.Empty,
+                            StabdardRef = string.Empty,
+                            ChemicalTest = string.Empty,
+                            MechanicalTest = string.Empty,
+                            UtTest = string.Empty
+                        });
                     }
+                }
+                ShowItemPanel = true;
+            }
+           
 
-                    // New empty row
-                    return new HeatTreatmentSubProcessVM
-                    {
-                        Condition = condition,
-                        Temperature = string.Empty,
-                        SoakTime = string.Empty,
-                        CoolingMedium = string.Empty,
-                        RequiredHardness = string.Empty
-                    };
-                })
-                .ToList();
-
-            ShowItemPanel = true;
+            
         }
         catch (Exception ex)
         {
@@ -1049,6 +1065,27 @@ else
                                                  
             int.TryParse(selectedPONo, out int poId);
 
+            var first = Items.FirstOrDefault();
+
+            if (first == null)
+                return;
+
+            string? specialRequirement = first.specialRequirment;
+            string? standardRef = first.StabdardRef;
+
+            string? chemicalTest = first.ChemicalTest;
+            string? mechanicalTest = first.MechanicalTest;
+            string? utTest = first.UtTest;
+
+            // Check whether common fields contain values
+            bool hasCommonValues =
+                !string.IsNullOrWhiteSpace(specialRequirement) ||
+                !string.IsNullOrWhiteSpace(standardRef) ||
+                !string.IsNullOrWhiteSpace(chemicalTest) ||
+                !string.IsNullOrWhiteSpace(mechanicalTest) ||
+                !string.IsNullOrWhiteSpace(utTest);
+
+
 
             var vm = Items
                     .Where(item =>
@@ -1064,7 +1101,7 @@ else
                 {
                     CustomerId = customerId,
                     POId = poId,
-                    MaterialGrade = selectedRemark,
+                    MaterialGrade = selectedMaterialCode,
                     WONO = MfgPoSubVM.WoNO,
 
                     Condition = item.Condition,
@@ -1072,10 +1109,13 @@ else
                     SoakTime = item.SoakTime,
                     CoolingMedium = item.CoolingMedium,
                     RequiredHardness = item.RequiredHardness,
-                    specialRequirment = item.specialRequirment.ToString(),
-                    ChemicalTest = item.ChemicalTest.ToString(),
-                    MechanicalTest = item.MechanicalTest.ToString(),
-                    UtTest = item.UtTest.ToString(),
+                   
+                    specialRequirment = specialRequirement,
+                    StabdardRef = standardRef,
+
+                    ChemicalTest = chemicalTest,
+                    MechanicalTest = mechanicalTest,
+                    UtTest = utTest
 
 
                 }).ToList();

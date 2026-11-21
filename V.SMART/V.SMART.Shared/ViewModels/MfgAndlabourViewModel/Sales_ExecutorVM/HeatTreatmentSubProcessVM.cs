@@ -24,9 +24,11 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.Sales_ExecutorVM
 		public string RequiredHardness { get; set; } = "";
 		public string specialRequirment { get; set; } = "";
 
-		public string? ChemicalTest { get; set; } = "";
-		public string? MechanicalTest { get; set; } = "";
-		public string? UtTest { get; set; } = "";
+        public string? ChemicalTest { get; set; } = "ASTM E415/E1086";
+        public string? MechanicalTest { get; set; } = "ASTM A370";
+        public string? UtTest { get; set; } = "ASTM A388";
 
-	}
+        public string? StabdardRef { get; set; } = "";
+
+    }
 }

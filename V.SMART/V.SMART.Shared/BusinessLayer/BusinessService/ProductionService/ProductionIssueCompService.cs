@@ -714,12 +714,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (sub.TransType == "In")
                         {
-                            if (sub.RcSubId.GetValueOrDefault() > 0)
+                            if (sub.RcSubId.GetValueOrDefault() > 0 )
                             {
                                 await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty.GetValueOrDefault(), "Subcontract DC Creation");
                             }
 
-                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue)
+                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !sub.RefShardaRcSubId.HasValue)
                             {
                                 if (sub.RefPoSubId.GetValueOrDefault() > 0)
                                 {
@@ -751,7 +751,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (sub.RefGRNSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), 0, sub.Qty ?? 0, "Labour Dc Create");
+                            await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), 0, sub.Qty ?? 0, "Production Dc Create");
                         }
 
 
@@ -831,7 +831,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty ?? 0, 0, "Production Issue Component Delete");
                     }
 
-                    if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue)
+                    if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !sub.RefShardaRcSubId.HasValue)
                     {
                         if (sub.RefPoSubId.GetValueOrDefault() > 0)
                         {
@@ -848,6 +848,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (sub.RefGRNSubId.GetValueOrDefault() > 0)
                 {
                     await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Production Issue Delete");
+                }
+
+                if (sub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                {
+                    await AdjustRouteCardOutBalanceAsync(sub.RefShardaRcSubId, sub.Qty ?? 0, 0, "Production Issue Delete");
                 }
 
 
@@ -880,7 +885,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustRcBalanceAsync(newSub.RcSubId, 0, newSub.Qty.GetValueOrDefault(), "Subcontract DC Creation");
                         }
 
-                        if (!PoWiseDcOut && !newSub.RefGRNSubId.HasValue)
+                        if (!PoWiseDcOut && !newSub.RefGRNSubId.HasValue && !newSub.RefShardaRcSubId.HasValue)
                         {
                             if (newSub.RefPoSubId.GetValueOrDefault() > 0)
                             {
@@ -915,6 +920,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await AdjustGrnOutBalanceAsync(newSub.RefGRNSubId.GetValueOrDefault(), 0, newSub.Qty ?? 0, "Production Issue Delete");
                     }
 
+                    if (newSub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustRouteCardOutBalanceAsync(newSub.RefShardaRcSubId, 0, newSub.Qty ?? 0, "Production Issue Delete");
+                    }
+
                     changes.AppendLine($"Child Added - Item: {newSub.ItemId}");
                 }
 
@@ -936,7 +946,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustRcBalanceAsync(existingSub.RcSubId, existingSub.Qty??0, subVM.Qty.GetValueOrDefault(), "Subcontract DC Update");
                         }
 
-                        if (!PoWiseDcOut && !subVM.RefGRNSubId.HasValue)
+                        if (!PoWiseDcOut && !subVM.RefGRNSubId.HasValue && !subVM.RefShardaRcSubId.HasValue)
                         {
                             if (existingSub.RefPoSubId.GetValueOrDefault() > 0)
                             {
@@ -961,6 +971,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (existingSub.RefGRNSubId.GetValueOrDefault() > 0)
                     {
                         await AdjustGrnOutBalanceAsync(existingSub.RefGRNSubId.GetValueOrDefault(), existingSub.Qty ?? 0, subVM.Qty ?? 0, "Production Issue Update");
+                    }
+
+                    if (existingSub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                    {
+                        if (existingSub.TransType == "In")
+                        {
+                            await AdjustRouteCardOutBalanceAsync(existingSub.RefShardaRcSubId, existingSub.Qty ?? 0, subVM.Qty ?? 0, "Production Issue Delete");
+                        }
                     }
 
 
@@ -1360,7 +1378,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         bool PoWiseDcOut = await IsPOWiseProductionDcOutEnabledAsync();
 
-                        if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue)
+                        if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !sub.RefShardaRcSubId.HasValue)
                         {
                             if (sub.RefPoSubId.GetValueOrDefault() > 0)
                             {
@@ -1381,6 +1399,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Labour Dc Delete");
                     }
 
+
+                    if (sub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                    {
+                        if (sub.TransType == "In")
+                        {
+
+                            await AdjustRouteCardOutBalanceAsync(sub.RefShardaRcSubId, sub.Qty ?? 0, 0, "Production Issue Delete");
+                        }
+                    }
 
                 }
 
@@ -2144,7 +2171,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         if (sub.TransType == "In")
                         {
-                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !IslabGrnLinkEnabled)
+                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !IslabGrnLinkEnabled && !sub.RefShardaRcSubId.HasValue)
                             {
                                 if (sub.RefPoSubId.GetValueOrDefault() > 0 )
                                 {
@@ -2166,6 +2193,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Labour Dc Create");
                         }
+
+                        if (sub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRouteCardOutBalanceAsync(sub.RefShardaRcSubId, sub.Qty ?? 0, 0, "Production Issue Delete");
+                        }
                     }
                 }
 
@@ -2183,7 +2215,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         if (sub.TransType == "In")
                         {
-                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue)
+                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !sub.RefShardaRcSubId.HasValue)
                             {
                                 if (sub.RefPoSubId.GetValueOrDefault() > 0 )
                                 {
@@ -2204,12 +2236,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Labour Dc Create");
                         }
+
+                        if (sub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRouteCardOutBalanceAsync(sub.RefShardaRcSubId, sub.Qty ?? 0, 0, "Production Issue Delete");
+                        }
                     }
                     else
                     {
                         if (sub.TransType == "In")
                         {
-                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue)
+                            if (!PoWiseDcOut && !sub.RefGRNSubId.HasValue && !sub.RefShardaRcSubId.HasValue)
                             {
                                 if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.RefGRNSubId.HasValue )
                                 {
@@ -2238,6 +2275,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.RefGRNSubId.GetValueOrDefault() > 0)
                         {
                             await AdjustGrnOutBalanceAsync(sub.RefGRNSubId.GetValueOrDefault(), 0, sub.Qty ?? 0, "Labour Dc Create");
+                        }
+
+                        if (sub.RefShardaRcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRouteCardOutBalanceAsync(sub.RefShardaRcSubId, sub.Qty ?? 0, 0, "Production Issue Delete");
                         }
                     }
                 }
@@ -2679,11 +2721,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<CustomerVM> GetCustomersByBatchNo(string Batchno)
+        public async Task<CustomerVM> GetCustomersByBatchNo(string Rcno)
         {
-            var customer = await _unitOfWork.LabourGRNs
+            var customer = await _unitOfWork.SharadaRoutecards
                 .GetQueryable()
-                .Where(x => x.BatchNo == Batchno)
+                .Where(x => x.RCNo == Rcno)
                 .Select(x => x.Customer)
                 .FirstOrDefaultAsync();
             return _mapper.Map<CustomerVM>(customer);
@@ -2691,10 +2733,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<string> GetGRNNo(string batchNo)
         {
-            return await _unitOfWork.LabourGRNs
+            return await _unitOfWork.SharadaRoutecards
                 .GetQueryable()
-                .Where(x => x.BatchNo == batchNo)
-                .Select(x => x.GRNNo + x.Suffix)
+                .Where(x => x.RCNo == batchNo)
+                .Select(x => x.RCNo + x.Suffix)
                 .FirstOrDefaultAsync() ?? string.Empty;
         }
         public async Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId)
@@ -2730,6 +2772,217 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 return (null, null);
 
             return (previous.ProcessId, previous.ProcessName);
+        }
+
+
+
+        public async Task<List<Dictionary<string, object>>> GetRouteCardItemDetailsByCustId(int custId, int storeId)
+        {
+            try
+            {
+                var grnData = await _unitOfWork.SharadaRoutecardSubs
+                    .GetQueryable()
+                    .Where(x =>
+                        !x.SharadaRouteCard.RouteCardCancel &&
+                        !x.SharadaRouteCard.ShortClose &&
+                        x.BalQty > 0 &&
+                        x.SharadaRouteCard.CustId == custId &&
+                        _unitOfWork.SharadaRoutecardSubs
+                            .GetQueryable()
+                            .Any(i => i.RCId == x.RCId && i.BalQty > 0))
+                    .Select(x => new
+                    {
+                        x.RCId,
+                        x.RcSubId,
+
+                        RCNo = x.SharadaRouteCard.RCNo,
+                        RCSuffix = x.SharadaRouteCard.Suffix,
+                        RCDate = x.SharadaRouteCard.RCDate,
+
+                        x.RefLabScnSubid,
+
+                        SCNNo = x.LabourSCNSub != null
+                            ? x.LabourSCNSub.LabourSCN.SCNNo
+                            : null,
+
+                        SCNSuffix = x.LabourSCNSub != null
+                            ? x.LabourSCNSub.LabourSCN.Suffix
+                            : null,
+
+                        GRNNo = x.LabourSCNSub.LabourGRNSub.LabourGRN.GRNNo,
+                        GRNSuffix = x.LabourSCNSub.LabourGRNSub.LabourGRN.Suffix,
+                        GRNDate = x.LabourSCNSub.LabourGRNSub.LabourGRN.GRNDate,
+
+                        x.AcceptQty,
+                        x.BalQty,
+
+                        // PO DETAILS
+                        RefPoSubId = x.LabourSCNSub.LabourGRNSub.RefPoSubId,
+
+                        PONo = x.LabourSCNSub.LabourGRNSub.MfgPoSub != null
+                            ? x.LabourSCNSub.LabourGRNSub.MfgPoSub.MfgPo.PONo
+                            : null,
+
+                        POSuffix = x.LabourSCNSub.LabourGRNSub.MfgPoSub != null
+                            ? x.LabourSCNSub.LabourGRNSub.MfgPoSub.MfgPo.Suffix
+                            : null,
+
+                        PODate = x.LabourSCNSub.LabourGRNSub.MfgPoSub != null
+                            ? x.LabourSCNSub.LabourGRNSub.MfgPoSub.MfgPo.PODate
+                            : (DateTime?)null,
+
+                        // ITEM
+                        x.ItemId,
+                        ItemCode = x.Item.ItemCode,
+                        ItemName = x.Item.ItemName,
+                        Specification = x.Item.Specification,
+                        MeasureUnit = x.Item.MeasureUnit,
+                        HSNCode = x.Item.HSNCode,
+
+                        // DC
+                        RefDcNo = x.LabourSCNSub.LabourGRNSub.LabourGRN.RefDcNo,
+                        RefDcDate = x.LabourSCNSub.LabourGRNSub.LabourGRN.RefDcDate,
+                        BatchNo = x.BatchNo,
+                        x.Remark
+                    })
+                    .ToListAsync();
+
+                // STOCK
+                var itemIds = grnData
+                    .Where(x => x.ItemId != null)
+                    .Select(x => x.ItemId)
+                    .Distinct()
+                    .ToList();
+
+                var stockDict = await _stockManagerService
+                    .GetStockForItemsAsync(itemIds, storeId);
+
+                // FINAL RESULT
+                var result = grnData.Select(r =>
+                {
+                    decimal stockQty = 0;
+
+                    if (r.ItemId > 0)
+                        stockDict.TryGetValue(r.ItemId, out stockQty);
+
+                    return new Dictionary<string, object>
+                    {
+                        ["RcId"] = r.RCId,
+                        ["RcSubId"] = r.RcSubId,
+
+                        ["RCNo"] = $"{r.RCNo}{r.RCSuffix}",
+                        ["RCDate"] = r.RCDate.ToString("dd/MM/yyyy"),
+
+                        ["RefSCNNo"] = r.SCNNo != null
+                            ? $"{r.SCNNo}{r.SCNSuffix}"
+                            : "",
+
+                        ["RefGRNNo"] = $"{r.GRNNo}{r.GRNSuffix}",
+
+                        ["ItemId"] = r.ItemId > 0 ? r.ItemId : 0,
+                        ["ItemCode"] = r.ItemCode ?? "",
+                        ["ItemName"] = r.ItemName ?? "",
+                        ["ItemSpecification"] = r.Specification ?? "",
+                        ["MeasureUnit"] = r.MeasureUnit ?? "",
+                        ["HSNCode"] = r.HSNCode ?? "",
+
+                        ["Qty"] = r.AcceptQty,
+                        ["BalQty"] = r.BalQty,
+                        ["StockQty"] = stockQty,
+
+                        ["RefDcNo"] = r.RefDcNo ?? "",
+
+                        ["RefDcDate"] = r.RefDcDate?.ToString("dd/MM/yyyy") ?? "",
+
+                        ["RefPoSubId"] = r.RefPoSubId ?? 0,
+
+                        ["RefPoNo"] = r.PONo != null ? $"{r.PONo}{r.POSuffix}" : "",
+
+                        ["RefPoDate"] = r.PODate?.ToString("dd/MM/yyyy") ?? "",
+
+                        ["BatchNo"] = r.BatchNo ?? "",
+
+                        ["Remarks"] = r.Remark ?? "",
+
+                        ["Source"] = r.RefPoSubId != null ? "PO" : "GRN"
+                    };
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Route Card details for CustId: {custId}");
+
+                throw new InvalidOperationException("Failed to retrieve Route Card details. Please try again.", ex);
+            }
+        }
+
+        public async Task<bool> BatchNoOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Batch Number" && x.ScreenName == "Labour GRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+        }
+
+
+        private async Task AdjustRouteCardOutBalanceAsync(int? refRcSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refRcSubId.HasValue || refRcSubId.Value == 0)
+                    return;
+
+                var routeCardSub = await _unitOfWork.SharadaRoutecardSubs
+                    .GetAsync(refRcSubId.Value);
+
+                if (routeCardSub == null)
+                    throw new InvalidOperationException(
+                        $"{context}: Route Card sub-record not found.");
+
+                // RESTORE OLD QUANTITY
+                if (oldQty > 0)
+                    routeCardSub.BalQty += oldQty;
+
+                // VALIDATE AVAILABLE BALANCE
+                if (newQty < 0)
+                    throw new InvalidOperationException(
+                        $"{context}: Qty cannot be negative.");
+
+                if (newQty > routeCardSub.BalQty)
+                    throw new InvalidOperationException(
+                        $"{context}: Qty cannot exceed Route Card BalQty.");
+
+                // DEDUCT NEW QUANTITY
+                if (newQty > 0)
+                    routeCardSub.BalQty -= newQty;
+
+                await _unitOfWork.SharadaRoutecardSubs
+                    .UpdateAsync(routeCardSub);
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRouteCardBalance] Validation failed in {context}");
+
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRouteCardBalance] Unexpected error in {context}");
+
+                throw new InvalidOperationException("Failed to adjust Route Card balance. Please contact support.", ex);
+            }
         }
 
 

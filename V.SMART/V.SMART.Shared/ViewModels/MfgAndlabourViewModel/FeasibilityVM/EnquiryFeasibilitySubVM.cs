@@ -4,9 +4,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 {
+    [ScreenMapping("Enquiry Feasibility")]
     public class EnquiryFeasibilitySubVM
     {
         public int FesSubId { get; set; }

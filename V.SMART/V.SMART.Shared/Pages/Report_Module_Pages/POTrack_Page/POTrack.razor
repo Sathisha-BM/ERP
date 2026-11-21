@@ -1183,15 +1183,14 @@ else
                 if (CustomerViewFiltered != null
                     && CustomerViewFiltered.Any())
                 {
-                    exportData = GetExportData(
-                        CustomerViewFiltered.ToList());
+                    exportData = GetExportData(FilteredPoTrackCustomerData.ToList());
                 }
             }
             else if (Topic == "SubContract")
             {
                 if (VendorViewFiltered != null && VendorViewFiltered.Any())
                 {
-                    exportData = GetExportData(VendorViewFiltered.ToList());
+                    exportData = GetExportData(FilteredPoTrackVendorData.ToList());
                 }
             }
 

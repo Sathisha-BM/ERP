@@ -357,11 +357,20 @@ else
                                                     {
                                                         <th style="min-width:80px;">Sl No</th>
                                                     }
-
-                                                    @if (IsColumnVisible("Customer"))
+                                                    @if (SelectedReportType == "Sales")
                                                     {
-                                                        <th style="min-width:250px;">Customer</th>
+                                                        @if (IsColumnVisible("Customer"))
+                                                        {
+                                                            <th style="min-width:250px;">Customer</th>
+                                                        }
                                                     }
+                                                    else
+                                                    {
+                                                        
+                                                         <th style="min-width:250px;">Vendor</th>
+                                                        
+                                                    }
+
 
                                                     @if (IsColumnVisible("Type"))
                                                     {

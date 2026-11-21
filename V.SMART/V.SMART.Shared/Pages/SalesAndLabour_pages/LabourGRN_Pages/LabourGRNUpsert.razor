@@ -481,6 +481,40 @@ else
                                         </div>
                                     }
 
+                                    @if(IsBatchNoRequired && GRNId > 0)
+                                    {
+                                        <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
+                                            <small>PO No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9 position-relative">
+                                            <input type="text"
+                                                    class="form-control form-control-sm rounded-3 w-100"
+                                                    @bind="POSearchText"
+                                                    @bind:event="oninput"
+                                                    @bind:after="OnSearchChangedAsync" 
+                                                    placeholder="Search PO No..."
+                                                    autocomplete="off" />
+
+                                            @if (POList.Any())
+                                            {
+                                                <div class="list-group position-absolute w-100 shadow"
+                                                        style="z-index:1050; max-height:200px; overflow-y:auto;">
+
+                                                    @foreach (var po in POList)
+                                                    {
+                                                        <button type="button"
+                                                                class="list-group-item list-group-item-action py-1"
+                                                                @onclick="() => SelectPO(po)">
+                                                            @po.PONo
+                                                        </button>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                    }
+
                                 </div>
 
                             </div>
@@ -1259,6 +1293,11 @@ else
     {
         "PoSubId","PoId","ItemId", "CostCenterId","CategoryCode"
     };
+
+        //Sathish
+    private string POSearchText { get; set; } = string.Empty;
+
+    private List<MfgPoVM> POList { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> LabourGRNBreadcrumbs = new()
     {
@@ -3592,20 +3631,61 @@ else
              Console.WriteLine(ex.Message);
          }
      }
-      private async Task OnSelectAllActionItemsChanged()
- {
-
-     foreach (var item in LabourGRNVMs.LabourGRNSubVMs)
+     private async Task OnSelectAllActionItemsChanged()
      {
-         // Ignore rows hidden in the table
-         if (item.TransType == "Out")
+
+         foreach (var item in LabourGRNVMs.LabourGRNSubVMs)
          {
-             continue;
+             // Ignore rows hidden in the table
+             if (item.TransType == "Out")
+             {
+                 continue;
+             }
+
+
+             item.IsSelected = SelectAllActionItems;
+         }
+     }
+
+     private async Task OnSearchChangedAsync()
+     {
+     
+
+         await SearchPOAsync();
+     }
+
+     private async Task SearchPOAsync()
+     {
+   
+
+         if (POSearchText.Length < 2)
+         {
+             POList.Clear();
+             return;
          }
 
-
-         item.IsSelected = SelectAllActionItems;
+         POList = await _grnService.GetPOListAsync(POSearchText);
      }
- }
+
+     private void SelectPO(MfgPoVM po)
+     {
+         if (po == null || po.MfgPOSubVMs == null ||
+             LabourGRNVMs?.LabourGRNSubVMs == null)
+             return;
+
+         foreach (var grnSub in LabourGRNVMs.LabourGRNSubVMs)
+         {
+             var poSub = po.MfgPOSubVMs
+                 .FirstOrDefault(x => x.ItemId == grnSub.ItemId);
+
+             if (poSub != null)
+             {
+                 grnSub.RefPoSubId = poSub.PoSubId;
+             }
+         }
+
+         POSearchText = po.PONo;
+         POList.Clear();
+     }
 
 }

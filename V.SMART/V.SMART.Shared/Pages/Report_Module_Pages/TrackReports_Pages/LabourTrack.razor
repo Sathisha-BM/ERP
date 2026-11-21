@@ -29,7 +29,7 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Sales Quotation List"
+            <PageHeader TitleText="Labour Track Report List"
                         TitleIcon="bi bi-receipt-cutoff"
                         Breadcrumbs="@LabTrackBreadcrumbs" />
 
@@ -54,12 +54,18 @@ else
 
                             <div class="col-md-3">
                                 <label class="form-label">From Date</label>
-                                <input type="date" class="form-control" @bind="FromDate" />
+                                <input type="date"
+                                       class="form-control"
+                                       @bind="FromDate"
+                                       @bind:after="OnDateChangedAsync" />
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label">To Date</label>
-                                <input type="date" class="form-control" @bind="ToDate" />
+                                <input type="date"
+                                       class="form-control"
+                                       @bind="ToDate"
+                                       @bind:after="OnDateChangedAsync" />
                             </div>
 
                         
@@ -69,7 +75,7 @@ else
                                         style="background-color: #4da3ff; color: white;"
                                         @onclick="ExportRCData">
                                     <i class="bi bi-download me-1"></i>
-                                    Load SalesTrack Data
+                                    Load LabourTrack Data
                                 </button>
                             </div>
 
@@ -1203,8 +1209,8 @@ else
 
 
 
-    private DateTime? FromDate;
-    private DateTime? ToDate;
+    private DateTime? FromDate = DateTime.Today.AddDays(-30);
+    private DateTime? ToDate = DateTime.Today;
 
     private string searchText;
 
@@ -1288,8 +1294,7 @@ else
 
             UserName = await CurrentUserService.GetUsernameAsync();
 
-            totalInvoiceValue = await labourTrackReportService
-            .GetTotalInvoiceValue(FromDate, ToDate,SelectedCustomerId);
+            totalInvoiceValue = await labourTrackReportService.GetTotalInvoiceValue(FromDate, ToDate,SelectedCustomerId);
             
             // Load filtered data from service
             var data = await labourTrackReportService.GetLabourTrackSummaryAsync(
@@ -1573,7 +1578,7 @@ else
     {
 
         await LoadAllData();
-        await OnPrintPendingTrack();
+       // await OnPrintPendingTrack();
         await _JS.ToastrSuccess("RC Data Loaded Successfully");
     }
 
@@ -1585,18 +1590,6 @@ else
         {
             isProcessing = true;
 
-            // Today's date
-            //  ToDate = DateTime.Today;
-
-            // One month back from today
-            // FromDate = DateTime.Today.AddMonths(-1);
-
-
-
-
-            // AllData = await PopendingService.ExportDataAsync();
-            // AllData = await PopendingService.ExportDataAsync((DateTime?)null, (DateTime?)null, (int?)null);
-            // Load filtered data from service
             var data = await labourTrackReportService.GetLabourTrackSummaryAsync(
                 SelectedCustomer?.CustId,
                 null,
@@ -1610,11 +1603,6 @@ else
             LabourTrackSummaryVMs = data.ToList();
             FilteredList = data.ToList();
 
-            // Set the grid mode to full (or Customer, depending on UI)
-            // CurrentMode = GridMode.Full;
-
-            // Optionally, if you want to export right after loading:
-            //await OnPrintPendingTrack();
         }
         catch (Exception ex)
         {
@@ -1676,107 +1664,7 @@ else
 
     #region === Customer Search ===
 
-    // private async Task<IEnumerable<LabourTrackSummaryVM>> SearchCustomers(string value, CancellationToken token)
-    // {
-    //     if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
-    //         return Enumerable.Empty<LabourTrackSummaryVM>();
-
-    //     try
-    //     {
-    //         var results = await labourTrackReportService.SearchCustomersAsync(value);
-
-    //              var list = results?
-    //              .Select(x => new LabourTrackSummaryVM
-    //              {
-    //                  CustId = x.CustId,
-    //                  CustName = x.CustName
-    //              })
-    //              .Take(50)
-    //              .ToList()
-    //              ?? new List<LabourTrackSummaryVM>();
-
-    //         // 🔥 Always insert "All" at top
-    //         list.Insert(0, AllCustomer);
-
-    //         return list;
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, $"Customer search failed: {value}");
-    //         await _JS.ToastrError("Customer search failed");
-    //         return Enumerable.Empty<LabourTrackSummaryVM>();
-    //     }
-    // }
-
-    // private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
-    // {
-    //     try
-    //     {
-    //         List<CustomerVM> list;
-
-    //         // Click without typing → show only customers having PO / DC / Invoice
-    //         if (string.IsNullOrWhiteSpace(value))
-    //         {
-    //             list = AllData?
-    //                 .Where(x =>
-    //                     x.CustId != null &&
-    //                     (
-    //                         x.PoId != null ||      // PO exists
-    //                         x.DCId != null ||      // DC exists
-    //                         x.GRNId != null ||
-    //                         x.SCNId != null ||
-    //                         x.InvId !=null// Invoice exists
-    //                     ))
-    //                 .GroupBy(x => x.CustId)
-    //                 .Select(g => new CustomerVM
-    //                 {
-    //                     CustId = g.First().CustId ?? 0,
-    //                     CustName = g.First().CustName
-    //                 })
-    //                 .Take(50)
-    //                 .ToList()
-    //                 ?? new List<CustomerVM>();
-    //         }
-    //         else
-    //         {
-    //             // Search while typing
-    //             var results = await labourTrackReportService.SearchCustomersAsync(value);
-
-    //             list = results?
-    //                 .Where(c => LabourTrackSummaryVMs.Any(x =>
-    //                 x.CustId == c.CustId &&
-    //                 (
-    //                         x.PoId != null ||      // PO exists
-    //                         x.DCId != null ||      // DC exists
-    //                         x.GRNId != null ||
-    //                         x.SCNId != null ||
-    //                         x.InvId != null
-    //                     )))
-    //                 .GroupBy(x => x.CustId)
-    //                 .Select(g => new CustomerVM
-    //                 {
-    //                     CustId = g.First().CustId,
-    //                     CustName = g.First().CustName
-    //                 })
-    //                 .Take(50)
-    //                 .ToList()
-    //                 ?? new List<CustomerVM>();
-
-    //         }
-
-    //         // Always insert "All" at top
-    //         list.Insert(0, AllCustomer);
-
-    //         return list;
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, $"Customer search failed: {value}");
-    //         await _JS.ToastrError("Customer search failed");
-
-    //         return Enumerable.Empty<CustomerVM>();
-    //     }
-    // }
+    
 
 
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
@@ -1869,61 +1757,7 @@ else
     }
 
 
-    // private async Task OnCustomerChanged(CustomerVM? customer)
-    // {
-    //     try
-    //     {
-    //         SelectedCustomer = customer;
-
-    //         DocumentNumbers.Clear();
-    //         SelectedDocNo = null;
-    //         SelectedItem = null;
-
-    //         // Reset if "All" or null
-    //         if (SelectedCustomer == null || SelectedCustomer.CustId == 0)
-    //         {
-    //             SelectedCustomer = null;
-
-    //             await LoadLabourTrackSummaryReport();
-
-    //             CurrentMode = GridMode.Customer;
-
-    //             AvailableDocTypes = labourTrackReportService
-    //                 .GetCustomerDocTypes(LabourTrackSummaryVMs);
-
-    //             return;
-    //         }
-
-    //         // Load filtered data from service
-    //         var data = await labourTrackReportService.GetLabourTrackSummaryAsync(
-    //             SelectedCustomer?.CustId,
-    //             null,
-    //             null,
-    //             SelectedItem?.ItemId,
-    //             FromDate, 
-    //             ToDate
-    //         );
-
-    //         LabourTrackSummaryVMs = data.ToList();
-
-    //         FilteredList = data.ToList();
-
-    //         CurrentMode = GridMode.Customer;
-
-    //         // Doc types based on filtered data
-    //         AvailableDocTypes = labourTrackReportService
-    //             .GetCustomerDocTypes(data,FromDate,ToDate);
-
-
-
-    //         StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "Error in OnCustomerChanged");
-    //         await _JS.ToastrError("Failed to load data for selected customer.");
-    //     }
-    // }
+   
     private async Task OnCustomerChanged(CustomerVM? customer)
     {
         try
@@ -2020,77 +1854,7 @@ else
 
   
     
-    
-    
-// private async Task OnDocTypeChanged(ChangeEventArgs e)
-//     {
-//         try
-//         {
-//             SelectedDocType = e.Value?.ToString();
-
-//             SelectedDocNo = null;
-//             SelectedItem = null;
-
-//             // 🔥 Source data should be current filtered list (customer-based)
-//             var source = FilteredList?.Any() == true
-//                 ? FilteredList
-//                 : TempLabourTrackSummaryVMs;
-
-//             // ✅ Reset if empty
-//             if (string.IsNullOrEmpty(SelectedDocType))
-//             {
-//                 LabourTrackSummaryVMs = source.ToList();
-//                 DocumentNumbers.Clear();
-//                 StateHasChanged();
-//                 return;
-//             }
-
-//             // ✅ Filter grid based on DocType
-//             // LabourTrackSummaryVMs = SelectedDocType switch
-//             // {
-//             //     "Labour DC" => source.Where(x => !string.IsNullOrEmpty(x.DCNo)).ToList(),
-//             //     "Labour GRN" => source.Where(x => !string.IsNullOrEmpty(x.GRNNo)).ToList(),
-//             //     "Labour SCN" => source.Where(x => !string.IsNullOrEmpty(x.SCNNo)).ToList(),
-//             //     "Labour PO" => source.Where(x => !string.IsNullOrEmpty(x.PONo)).ToList(),
-//             //     "Labour Invoice" => source.Where(x => !string.IsNullOrEmpty(x.InvNo)).ToList(),
-//             //     _ => source.ToList()
-//             // };
-
-           
-
-//             LabourTrackSummaryVMs = SelectedDocType switch
-//             {
-//                 "Labour DC" => source.Where(x => !string.IsNullOrEmpty(x.DCNo)).ToList(),
-
-//                 "Labour GRN" => source.Where(x => !string.IsNullOrEmpty(x.GRNNo)).ToList(),
-
-//                 "Labour SCN" => source.Where(x => !string.IsNullOrEmpty(x.SCNNo)).ToList(),
-
-//                 "Labour PO" => source.Where(x => !string.IsNullOrEmpty(x.PONo)).ToList(),
-
-//                 "Labour Invoice" => source.Where(x => !string.IsNullOrEmpty(x.InvNo)).ToList(),
-
-//                 _ => source.ToList()
-//             };
-
-//             // ✅ Get document numbers from filtered data
-//             DocumentNumbers = await labourTrackReportService
-//                .GetDocumentNumbersAsync(LabourTrackSummaryVMs, SelectedDocType, FromDate, ToDate);
-
-
-//             CurrentMode = GridMode.Customer;
-
-//             StateHasChanged();
-
-//             // CurrentMode = GridMode.Customer;
-//             // StateHasChanged();
-//         }
-//         catch (Exception ex)
-//         {
-//             await LoggingService.LogDeveloperError(ex, "Error in OnDocTypeChanged");
-//             await _JS.ToastrError("Failed to process document type.");
-//         }
-//     }
+ 
 
 
     private async Task OnDocTypeChanged(ChangeEventArgs e)
@@ -2212,9 +1976,7 @@ else
 
             else
             {
-                // SelectedItemCode = null;
-                // LabourTrackSummaryVMs = LabourTrackSummaryVMs?.ToList();
-                // StateHasChanged();
+               
                 SelectedPoId = null;
                 SelectedItemCode = null;
 
@@ -2246,39 +2008,7 @@ else
         }
     }
 
-// private async Task OnItemChanged(LabourTrackSummaryVM item)
-// {
-//     try
-//     {
-//         SelectedItem = item;
-//         SelectedItemCode = item?.ItemCode;
 
-//             var source = ItemList ?? new List<LabourTrackSummaryVM>();
-
-//         if (!string.IsNullOrEmpty(SelectedItemCode))
-//         {
-//             // CurrentMode = GridMode.Item;
-
-//             // LabourTrackSummaryVMs = source
-//             //     .Where(x => x.ItemCode == SelectedItemCode)
-//             //     .ToList();
-//                 CurrentMode = GridMode.Item;
-
-//                 LabourTrackSummaryVMs = ApplyFilters(source);
-//         }
-//         else
-//         {
-//                 LabourTrackSummaryVMs = LabourTrackSummaryVMs.ToList();
-//         }
-
-//         StateHasChanged(); // refresh UI
-//     }
-//     catch (Exception ex)
-//     {
-//         await LoggingService.LogDeveloperError(ex, "Error in OnItemChanged");
-//         await _JS.ToastrError("Failed to filter items.");
-//     }
-// }
 
     private async Task OnItemChanged(LabourTrackSummaryVM? item)
     {
@@ -2290,8 +2020,7 @@ else
             // Source comes from PO mode data
             var source = LabourTrackSummaryVMs ?? new List<LabourTrackSummaryVM>();
 
-            // First click on Item dropdown (without selecting item)
-            // → load only records having PO / DC / GRN / SCN / Invoice
+            
             if (item == null || string.IsNullOrWhiteSpace(SelectedItemCode))
             {
                 CurrentMode = GridMode.Item;
@@ -2310,8 +2039,7 @@ else
                 return;
             }
 
-            // After selecting specific item
-            // → filter by ItemCode + PO/DC/GRN/SCN/Invoice
+          
             CurrentMode = GridMode.Item;
 
             LabourTrackSummaryVMs = source
@@ -2374,32 +2102,6 @@ else
             _ => true
         };
     }
-
-    // private async Task<IEnumerable<LabourTrackSummaryVM>> SearchItems(string value, CancellationToken token)
-    //  {
-    //     if (string.IsNullOrWhiteSpace(value) || value.Length < 2)
-    //         return Enumerable.Empty<LabourTrackSummaryVM>();
-    //     CurrentMode = GridMode.Item;
-    //     try
-    //     {
-    //         var results = await labourTrackReportService.SearchItemsAsync(value);
-    //           return results?
-    //          .Select(x => new LabourTrackSummaryVM
-    //          {
-    //              ItemId = x.ItemId,
-    //              ItemCode = x.ItemCode
-    //          })
-    //          .Take(50)
-    //          ?? Enumerable.Empty<LabourTrackSummaryVM>();
-
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, $"Item search failed: {value}");
-    //         return Enumerable.Empty<LabourTrackSummaryVM>();
-    //     }
-    // }
-
 
     private async Task<IEnumerable<LabourTrackSummaryVM>> SearchItems(string value, CancellationToken token)
     {
@@ -2674,5 +2376,10 @@ else
         }
      }
 
+
+    private async Task OnDateChangedAsync()
+    {
+        await LoadAllData();
+    }
 
 }

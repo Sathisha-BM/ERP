@@ -86,6 +86,7 @@ using V.SMART.Shared.Data.SalesAndLabour.SalesDC;
 using V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using V.SMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
+using V.SMART.Shared.Data.SalesAndLabour.SharadaRouteCard;
 using V.SMART.Shared.Data.SalesAndLabour_Module;
 using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
@@ -215,6 +216,8 @@ namespace V.SMART.Shared.Data
         public DbSet<Banks> Bank { get; set; }
         public DbSet<ProjectTypeMaster> ProjectTypeMaster { get; set; }
         public DbSet<CostCenter> CostCenter { get; set; }
+
+        public DbSet<TallyPrint> TallyPrint { get; set; }
 
 
         //Human Resources
@@ -467,6 +470,11 @@ namespace V.SMART.Shared.Data
         public DbSet<RiskAnalysisReport> RiskAnalysisReport { get; set; }
         public DbSet<HeatTreatmentSubProcess> HeatTreatmentSubProcess { get; set; }
         public DbSet<AssemblyCostingTrak> AssemblyCostingTrak { get; set; }
+
+
+        public DbSet<SharadaRouteCard> SharadaRouteCard { get; set; }
+
+        public DbSet<SharadaRouteCardSub> SharadaRouteCardSub { get; set; }
 
 
         #region Raj Fish Udupi
@@ -1659,7 +1667,9 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 185, ScreenCode = 185, ScreenName = "FishMealOilFinalAnalysisReport", IsPrintRequired = false, Navigation = "FishMealOilFinalAnalysisReportList" },
                 new Screens { Id = 186, ScreenCode = 186, ScreenName = "ReBaggingMixingFishMeal", IsPrintRequired = false, Navigation = "ReBaggingMixingFishMealList" },
                 new Screens { Id = 187, ScreenCode = 187, ScreenName = "FishProduction", IsPrintRequired = false, Navigation = "fish-production" },
-                new Screens { Id = 188, ScreenCode = 188, ScreenName = "RawFishGRNAllocation", IsPrintRequired = false, Navigation = "RawFishGRNAllocationList" }
+                new Screens { Id = 188, ScreenCode = 188, ScreenName = "RawFishGRNAllocation", IsPrintRequired = false, Navigation = "RawFishGRNAllocationList" },
+                new Screens { Id = 189, ScreenCode = 189, ScreenName = "SharadaRouteCard", IsPrintRequired = false, Navigation = "sharadaroutecard" },
+                new Screens { Id = 190, ScreenCode = 190, ScreenName = "Tally Upload", IsPrintRequired = false, Navigation = "tallyupload" }
             );
 
 

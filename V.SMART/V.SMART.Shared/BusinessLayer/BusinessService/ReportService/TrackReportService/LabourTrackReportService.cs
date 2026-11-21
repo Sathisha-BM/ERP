@@ -103,11 +103,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             }
         }
 
-        public async Task<List<string>> GetDocumentNumbersAsync(
-        List<LabourTrackSummaryVM> data,
-        string docType,
-        DateTime? fromDate,
-        DateTime? toDate)
+        public async Task<List<string>> GetDocumentNumbersAsync(List<LabourTrackSummaryVM> data,string docType,DateTime? fromDate,DateTime? toDate)
         {
             try
             {
@@ -165,10 +161,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
 
 
 
-        public List<string> GetCustomerDocTypes(
-        List<LabourTrackSummaryVM> data,
-        DateTime? fromDate,
-        DateTime? toDate)
+        public List<string> GetCustomerDocTypes(List<LabourTrackSummaryVM> data, DateTime? fromDate,DateTime? toDate)
         {
             if (data == null || !data.Any())
                 return new List<string>();
@@ -229,34 +222,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
     
 
 
-        public async Task<List<LabourTrackSummaryVM>> GetLabourTrackSummaryAsync(
-         int? custId,
-         string? docType,
-         string? docNo,
-         int? itemId,
-         DateTime? fromDate,
-         DateTime? toDate)
+        public async Task<List<LabourTrackSummaryVM>> GetLabourTrackSummaryAsync(int? custId,string? docType,string? docNo,int? itemId, DateTime? fromDate,DateTime? toDate)
         {
             try
             {
 
-               
-
-
                 var parameters = new[]
                 {
-            new SqlParameter("@CustId", custId.HasValue ? custId.Value : DBNull.Value),
-            new SqlParameter("@DocType", string.IsNullOrWhiteSpace(docType) ? DBNull.Value : docType),
-            new SqlParameter("@DocNo", string.IsNullOrWhiteSpace(docNo) ? DBNull.Value : docNo),
-            new SqlParameter("@ItemId", itemId.HasValue ? itemId.Value : DBNull.Value),
-            new SqlParameter("@FromDate", fromDate ?? (object)DBNull.Value),
-            new SqlParameter("@ToDate", toDate ?? (object)DBNull.Value)
-        };
+                    new SqlParameter("@CustId", custId.HasValue ? custId.Value : DBNull.Value),
+                    new SqlParameter("@DocType", string.IsNullOrWhiteSpace(docType) ? DBNull.Value : docType),
+                    new SqlParameter("@DocNo", string.IsNullOrWhiteSpace(docNo) ? DBNull.Value : docNo),
+                    new SqlParameter("@ItemId", itemId.HasValue ? itemId.Value : DBNull.Value),
+                    new SqlParameter("@FromDate", fromDate ?? (object)DBNull.Value),
+                    new SqlParameter("@ToDate", toDate ?? (object)DBNull.Value)
+                };
 
-                var result = await _report.ExecuteAsync<LabourTrackSummaryVM>(
-                                         "Sp_Labour_Track",
-                                           parameters 
-                                     );
+                var result = await _report.ExecuteAsync<LabourTrackSummaryVM>("Sp_Labour_Track",parameters);
                 return result ?? new List<LabourTrackSummaryVM>();
             }
             catch (Exception ex)

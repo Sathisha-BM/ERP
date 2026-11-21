@@ -6,9 +6,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.PerformaInvoiceVM
 {
+    [ScreenMapping("Performa Invoice")]
     public class PerformaInvSubVM : ICalculationDocumentSubItem
     {
         public int InvSubId { get; set; }

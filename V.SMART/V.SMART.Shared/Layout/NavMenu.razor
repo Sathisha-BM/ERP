@@ -418,8 +418,15 @@
                                     <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
                                         <MudNavLink Href="approval">Authorisation</MudNavLink>
                                         <MudNavLink Href="jobOrderList">Job Card</MudNavLink>
-                                        <MudNavLink Href="rcReleaseList">Route Card Release</MudNavLink>
-                                        <MudNavLink Href="routeCardList">Route Card</MudNavLink>
+                                        @if (IsRequired)
+                                        {
+                                            <MudNavLink Href="sharadaroutecard">Route Card</MudNavLink>
+                                        }
+                                        else
+                                        {
+                                            <MudNavLink Href="rcReleaseList">Route Card Release</MudNavLink>
+                                            <MudNavLink Href="routeCardList">Route Card</MudNavLink>
+                                        }
                                         <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
                                         <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
                                         <MudNavLink Href="estimationList">Estimation</MudNavLink>

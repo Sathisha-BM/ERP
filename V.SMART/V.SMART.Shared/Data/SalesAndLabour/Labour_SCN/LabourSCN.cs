@@ -105,6 +105,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.Labour_SCN
 
         public DateTime? ModifiedDate { get; set; }
 
+        public bool? RouteCardTally { get; set; } = false;
+
         public ICollection<LabourSCNSub>? LabourSCNSubs { get; set; } = new List<LabourSCNSub>();
 
     }

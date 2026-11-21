@@ -695,7 +695,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Track Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "View DC In_Out Tally", IsLast = true },
-        
+
     };
     #endregion
 
@@ -1350,7 +1350,12 @@ else
 
             if (!exportData.Any())
                 return;
-
+            int i = 1;
+            foreach (var item in exportData)
+            {
+                item["Sl No."] = i++;
+                
+            }
             var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ViewDcTally_In_Out", "ViewDcTally_In_Out List");
 
             var base64 = Convert.ToBase64String(bytes);

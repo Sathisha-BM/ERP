@@ -60,6 +60,8 @@
 
 
 
+
+
     <HeaderContent>
 
 
@@ -90,6 +92,18 @@
         </div>
     </HeaderContent>
 </DetailsModal>
+
+<DetailsModal Title="@("Route Card Details")"
+              Columns="@( SharadaRouteCardColumns)"
+              ColumnFields="@(SharadaRcFields)"
+              HiddenColumns="@(SharadaRouteCardHiddenColumns)"
+              Data="@(SharadaRouteCardData)"
+              IsVisible="@IsRouteCardModalVisible"
+              IsVisibleChanged="@((val) => IsRouteCardModalVisible = val)"
+              OnSelectedItems="@(OnCutomerRouteCardSelectedAsync)">
+</DetailsModal>
+
+
 
 
 <!-- Shared Modal -->
@@ -233,9 +247,9 @@ else
                                                 </div>
                                             }
                                         </div>
-                                    
 
-                                    @if (!ProductionIssueCompVMs.IsManual && !IsLabourGRNLink)
+
+                                    @if (!ProductionIssueCompVMs.IsManual && !IsLabourGRNLink && !IsSharadaRouteCardVisible)
                                     {
                                         <!-- PO Details -->
                                         <div class="mb-2 row">
@@ -1131,6 +1145,35 @@ else
 
 
 
+    private bool IsSharadaRouteCardVisible = false;
+
+    private List<Dictionary<string, object>> SharadaRouteCardData = new();
+
+    private bool IsRouteCardModalVisible = false;
+
+    private List<string> SharadaRouteCardColumns = new()
+    {
+        "RcId","RcSubId","RC No.", "RC Date","Ref SCN No.","Ref GRN No.","ItemId",
+        "Item Code", "Item Name","Item Specification","MeasureUnit", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","BatchNo","RefPoSubId","Ref PO NO", "Ref PO Date","CostId",
+        "Project No", "Remarks","Source","LineNo","GroupId"
+    };
+
+        private List<string> SharadaRcFields = new()
+    {
+        "RcId","RcSubId", "RCNo", "RCDate","RefSCNNo","RefGRNNo","ItemId", "ItemCode",
+        "ItemName", "ItemSpecification", "MeasureUnit", "HSNCode","Qty","BalQty","UnitPrice","StockQty", "RefDcNo.",
+        "RefDcDate","BatchNo","RefPoSubId","RefPoNo","RefPoDate","CostId",
+        "ProjectNo", "Remarks","Source","LineNo","GroupId"
+    };
+
+        private List<string> SharadaRouteCardHiddenColumns = new()
+    {
+        "RcSubId","ItemId", "CostId","RcId","RefPoSubId","CategoryCode","GroupId"
+    };
+
+
+
     private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production",Url="production-home" },
@@ -1176,6 +1219,8 @@ else
             IsLabourGRNLink=await productionIssueCompService.GetIsLabourGrnLinkAsync();
 
             StaffList = await productionIssueCompService.GetAllStaffAsync();
+
+            IsSharadaRouteCardVisible = await productionIssueCompService.BatchNoOption();
 
             if (IssueId.HasValue)
             {
@@ -4027,6 +4072,7 @@ else
             QrLoginText = e.Value?.ToString() ?? "";
             var customerDetails = await productionIssueCompService.GetCustomersByBatchNo(QrLoginText);
             await ApplyCustomerSelectionAsync(customerDetails);
+
             var GRNNo = await productionIssueCompService.GetGRNNo(QrLoginText);
 
             // VALIDATION
@@ -4043,9 +4089,9 @@ else
             }
 
             // DATA LOAD
-            ModelData = await productionIssueCompService.GetPOGRNSCNItemDetailsByCustId(ProductionIssueCompVMs.CustId.Value, ProductionIssueCompVMs.StoreIssId.Value);
-            ModelData = ModelData.Where(x => x.TryGetValue("GRNNo", out var grnNo) && string.Equals(grnNo?.ToString()?.Trim(), GRNNo?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-            await OnCutomerGRNDCSelectedAsync(ModelData);
+            ModelData = await productionIssueCompService.GetRouteCardItemDetailsByCustId(ProductionIssueCompVMs.CustId.Value, ProductionIssueCompVMs.StoreIssId.Value);
+            ModelData = ModelData.Where(x => x.TryGetValue("RCNo", out var rcNo) && string.Equals(rcNo?.ToString()?.Trim(), GRNNo?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            await OnCutomerRouteCardSelectedAsync(ModelData);
         }
         catch (Exception ex)
         {
@@ -4103,6 +4149,203 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+
+    private async Task ShowCustomerRouteCardDetails()
+    {
+        try
+        {
+            isProcessing = true;
+
+            // VALIDATION
+            if (ProductionIssueCompVMs.CustId <= 0 || ProductionIssueCompVMs.CustId == null)
+            {
+                await _JS.ToastrWarning("Select Customer First.");
+                return;
+            }
+
+            if (!ProductionIssueCompVMs.StoreIssId.HasValue || ProductionIssueCompVMs.StoreIssId <= 0)
+            {
+                await _JS.ToastrWarning("Select Store First.");
+                return;
+            }
+
+            // DATA LOAD
+            SharadaRouteCardData = await productionIssueCompService.GetRouteCardItemDetailsByCustId(ProductionIssueCompVMs.CustId.Value, ProductionIssueCompVMs.StoreIssId.Value);
+
+            // OPEN MODAL ONLY IF DATA EXISTS
+            if (SharadaRouteCardData != null && SharadaRouteCardData.Any())
+            {
+                IsRouteCardModalVisible = true;
+            }
+            else
+            {
+                await _JS.ToastrWarning("No Route Card details found.");
+                IsRouteCardModalVisible = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowCustomerRouteCardDetails failed.");
+            await _JS.ToastrError("Error fetching Route Card details.");
+            IsRouteCardModalVisible = false;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
+    private async Task OnCutomerRouteCardSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        try
+        {
+            // INITIALIZATION
+            ProductionIssueCompVMs.ProductionIssueCompSubVMs ??= new List<ProductionIssueCompSubVM>();
+
+            LabourGRNVMs.LabourGRNSubVMs ??= new List<LabourGRNSubVM>();
+
+            if (!ProductionIssueCompVMs.StoreIssId.HasValue ||
+                ProductionIssueCompVMs.StoreIssId.Value <= 0)
+            {
+                await _JS.ToastrWarning("Please select Purchase Store");
+                return;
+            }
+
+            if (selectedItems == null || !selectedItems.Any())
+                return;
+
+            int storeId = ProductionIssueCompVMs.StoreIssId.Value;
+
+            // PROCESS SELECTED ROUTE CARD ITEMS
+            foreach (var item in selectedItems)
+            {
+                int itemId = GetInt(item, "ItemId");
+
+                int rcSubId = GetInt(item, "RcSubId");
+
+                int? poSubId = GetNullableInt(item, "RefPoSubId");
+
+                if (poSubId == 0 || poSubId <= 0)
+                {
+                    poSubId = null;
+                }
+
+                int? groupId = GetNullableInt(item, "GroupId");
+                int? grnSubId = GetNullableInt(item, "GRNSubId");
+                int? categoryCode = GetNullableInt(item, "CategoryCode");
+
+                decimal balQty = GetDecimal(item, "BalQty");
+                decimal price = GetDecimal(item, "UnitPrice");
+                decimal stockQty = GetDecimal(item, "StockQty");
+
+                // DUPLICATE CHECK FOR ROUTE CARD IN ITEM
+                if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                    .Any(x =>
+                        x.TransType == "In" &&
+                        x.RefShardaRcSubId == rcSubId))
+                {
+                    continue;
+                }
+
+                decimal possibleQty = balQty;
+
+                // FINAL QTY WITH STOCK VALIDATION
+                decimal finalQty = Math.Max(
+                    0,
+                    Math.Min(possibleQty, stockQty));
+
+                // CREATE ROUTE CARD IN ITEM
+                var vm = new ProductionIssueCompSubVM
+                {
+                    TransType = "In",
+
+                    ItemId = itemId,
+                    GroupId = groupId,
+
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    MeasureUnit = GetString(item, "MeasureUnit"),
+                    Category = GetString(item, "Category"),
+
+                    Qty = finalQty,
+                    BalQty = finalQty,
+
+                    UnitPrice = price,
+                    StockQty = stockQty,
+
+                    // ORIGINAL GRN REFERENCE
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "RefGRNNo"),
+                    RefGRNDate = GetDate(item, "RefGRNDate"),
+
+                    // PO REFERENCE
+                    RefPoSubId = poSubId,
+                    RefPoNo = GetString(item, "RefPoNo"),
+                    RefPoDate = GetDate(item, "RefPoDate"),
+
+                    BatchNo = GetString(item, "BatchNo"),
+
+                    // ROUTE CARD REFERENCE
+                    RefShardaRcSubId = rcSubId,
+
+                    IsEditable = false
+                };
+
+                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(vm);
+
+                var outvm = new ProductionIssueCompSubVM
+                {
+                    TransType = "Out",
+
+                    ItemId = itemId,
+                    GroupId = groupId,
+
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    MeasureUnit = GetString(item, "MeasureUnit"),
+                    Category = GetString(item, "Category"),
+
+                    Qty = finalQty,
+                    BalQty = finalQty,
+
+                    UnitPrice = price,
+                    StockQty = stockQty,
+
+                    // ORIGINAL GRN REFERENCE
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "RefGRNNo"),
+                    RefGRNDate = GetDate(item, "RefGRNDate"),
+
+                    // PO REFERENCE
+                    RefPoSubId = poSubId,
+                    RefPoNo = GetString(item, "RefPoNo"),
+                    RefPoDate = GetDate(item, "RefPoDate"),
+
+                    BatchNo = GetString(item, "BatchNo"),
+
+                    // ROUTE CARD REFERENCE
+                    RefShardaRcSubId = rcSubId,
+
+                    IsEditable = false
+                };
+
+                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(outvm);
+            }
+
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnCutomerRouteCardSelectedAsync failed.");
+
+            await _JS.ToastrError("Error processing selected Route Card items.");
         }
     }
 

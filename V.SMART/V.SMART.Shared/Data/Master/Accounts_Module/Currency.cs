@@ -16,7 +16,7 @@ namespace V.SMART.Shared.Data.Master.Accounts
         public string? CurrSub { get; set; }
 
         [Required(ErrorMessage = "Please Enter Symbol")]
-        [RegularExpression(@"[$€₹¥£₩₿₽]", ErrorMessage = "Only valid currency symbols are allowed (₹, $, €, £, ¥, ₩, ₿, ₽)")]
+        [RegularExpression(@"[$€₹¥£₩₿₽₣]", ErrorMessage = "Only valid currency symbols are allowed (₹, $, €, £, ¥, ₩, ₿, ₽,₣)")]
         public string? Symbol { get; set; }
 
         public bool IsSystemDefined { get; set; } = false;

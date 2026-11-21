@@ -127,30 +127,30 @@ else
 
                                     <div class="form-check form-switch">
                                         <input class="form-check-input"
-                                                type="checkbox"
-                                                id="ManufacturingSwitch"
-                                                checked="@MfgQuoteVM.MfgOrLab"
-                                                @onchange="OnManufacturingToggle"
-                                                disabled="@IsSomeItemsTransMade"
-                                                title="Select Manufacturing when the quotation involves manufacturing work." />
+                                               type="checkbox"
+                                               id="ManufacturingSwitch"
+                                               checked="@MfgQuoteVM.MfgOrLab"
+                                               @onchange="OnManufacturingToggle"
+                                               disabled="@IsSomeItemsTransMade"
+                                               title="Select Manufacturing when the quotation involves manufacturing work." />
 
                                         <label class="form-check-label fw-semibold @(MfgQuoteVM.MfgOrLab ? "text-success" : "")"
-                                                for="ManufacturingSwitch">
+                                               for="ManufacturingSwitch">
                                             <i class="bi bi-gear-fill me-1"></i> Manufacturing
                                         </label>
                                     </div>
 
                                     <div class="form-check form-switch">
                                         <input class="form-check-input"
-                                                type="checkbox"
-                                                id="LabourSwitch"
-                                                checked="@IsLabourSelected"
-                                                @onchange="OnLabourToggle"
-                                                disabled="@IsSomeItemsTransMade"
-                                                title="Select Labour when the quotation involves labour work." />
+                                               type="checkbox"
+                                               id="LabourSwitch"
+                                               checked="@IsLabourSelected"
+                                               @onchange="OnLabourToggle"
+                                               disabled="@IsSomeItemsTransMade"
+                                               title="Select Labour when the quotation involves labour work." />
 
                                         <label class="form-check-label fw-semibold @(IsLabourSelected ? "text-danger" : "")"
-                                                for="LabourSwitch">
+                                               for="LabourSwitch">
                                             <i class="bi bi-people-fill me-1"></i> Labour
                                         </label>
                                     </div>
@@ -377,8 +377,8 @@ else
                                                         @onclick="Cancel"
                                                         disabled="@MfgQuoteVM.ShortClose"
                                                         title="@(MfgQuoteVM.IsCancel
-                                                                                                                            ? "Revert the cancelled quotation and make it active again."
-                                                                                                                            : "Cancel this quotation.")">
+                                                                                                                ? "Revert the cancelled quotation and make it active again."
+                                                                                                                : "Cancel this quotation.")">
 
                                         @if (!MfgQuoteVM.IsCancel)
                                                     {
@@ -398,10 +398,10 @@ else
                                                     @onclick="() => AskToShortCloseAsync(MfgQuoteVM)"
                                                     disabled="@MfgQuoteVM.IsCancel"
                                                     title="@(MfgQuoteVM.ShortClose
-                                                                                                                    ? "Re-open this short closed quotation."
-                                                                                                                    : "Short close this quotation.")">
+                                                                                                        ? "Re-open this short closed quotation."
+                                                                                                        : "Short close this quotation.")">
 
-                                                @if (!MfgQuoteVM.ShortClose)
+                                        @if (!MfgQuoteVM.ShortClose)
                                                 {
                                                     <i class="bi bi-box-seam me-1"></i>
                                                     <span>Short Closed</span>
@@ -601,6 +601,41 @@ else
 
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Item Details</span>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    type="button"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false">
+                                                <i class="bi bi-layout-three-columns me-1"></i>
+                                                Columns
+                                            </button>
+
+                                            <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                 style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                {
+                                                    <div class="form-check mb-1" @key="col">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               id="column_@col.Title"
+                                                               checked="@col.IsVisible"
+                                                               @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                        <label class="form-check-label small"
+                                                               for="column_@col.Title">
+                                                            @col.Title
+                                                        </label>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+
+                                    </div>
+
                                     <div class="d-flex align-items-center gap-2">
                                         <!-- Discount Toggle -->
                                         <div class="d-flex align-items-center">
@@ -631,33 +666,74 @@ else
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
                                             <thead class="custom-blue">
                                                 <tr>
-                                                    <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:70px;">Ref. No</th>
-                                                    <th style="width:200px;">Item Code</th>
-                                                    <th style="width:170px;">Item Name</th>
-                                                    @if (isForging)
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.SlNo)))
+                                                    {
+                                                        <th style="width:50px;">Sl.No</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.RFQ)))
+                                                    {
+                                                        <th style="width:70px;">Ref. No</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCode)))
+                                                    {
+                                                        <th style="width:200px;">Item Code</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.ItemName)))
+                                                    {
+                                                        <th style="width:170px;">Item Name</th>
+                                                    }
+
+                                                    @if (isForging && ShowColumn(nameof(MfgQuoteSubVM.MATLSPCN)))
                                                     {
                                                         <th style="width:170px;">MATLSPCN</th>
                                                     }
 
-                                                    <th style="width:70px;">HSN</th>
-                                                    <th style="width:60px;">UOM</th>
-                                                    @if (IsLabourCost)
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.HsnCode)))
                                                     {
-                                                        <th style="width:100px;">Labour Cost</th>
-
+                                                        <th style="width:70px;">HSN</th>
                                                     }
 
-                                                    <th style="width:120px;">Qty</th>
-                                                    <th style="width:120px;">Price</th>
-                                                    <th style="width:130px;">Gross Amount</th>
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.UOM)))
+                                                    {
+                                                        <th style="width:60px;">UOM</th>
+                                                    }
+
+                                                    @if (IsLabourCost && ShowColumn(nameof(MfgQuoteSubVM.LabourCost)))
+                                                    {
+                                                        <th style="width:100px;">Labour Cost</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.Qty)))
+                                                    {
+                                                        <th style="width:120px;">Qty</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.UnitPrice)))
+                                                    {
+                                                        <th style="width:120px;">Unit Price</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.LineGross)))
+                                                    {
+                                                        <th style="width:130px;">Gross Amount</th>
+                                                    }
 
                                                     @if (!MfgQuoteVM.IsItemWiseDiscAmtOrPerReq)
                                                     {
-                                                        <th style="width:110px;">Disc %</th>
-                                                        <th style="width:110px;">Disc Amt</th>
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountPercent)))
+                                                        {
+                                                            <th style="width:110px;">Disc %</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
+                                                        {
+                                                            <th style="width:110px;">Disc Amt</th>
+                                                        }
                                                     }
-                                                    else
+                                                    else if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
                                                     {
                                                         <th style="width:110px;">Disc Amt</th>
                                                     }
@@ -666,28 +742,73 @@ else
                                                     {
                                                         @if (SelectedCustomer?.BusiType == "Local")
                                                         {
-                                                            <th style="width:110px;">CGST %</th>
-                                                            <th style="width:110px;">SGST %</th>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineCGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">CGST %</th>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineSGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">SGST %</th>
+                                                            }
                                                         }
                                                         else if (SelectedCustomer?.BusiType == "InterState")
                                                         {
-                                                            <th style="width:110px;">IGST %</th>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineIGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">IGST %</th>
+                                                            }
                                                         }
                                                     }
 
-                                                    <th style="width:130px;">Basic Amount</th>
-                                                    <th style="width:200px;">Remarks</th>
-                                                    <th style="width:110px;">Ref Enq No.</th>
-                                                    <th style="width:110px;">Ref Enq Date</th>
-                                                    <th style="width:110px;">Ref Estimate No.</th>
-                                                    <th style="width:110px;">Estimate Value</th>
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.LineBasicAmount)))
+                                                    {
+                                                        <th style="width:130px;">Basic Amount</th>
+                                                    }
 
-                                                    <th style="width:150px;">Cost-Center</th>
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.Remarks)))
+                                                    {
+                                                        <th style="width:200px;">Remarks</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqNo)))
+                                                    {
+                                                        <th style="width:110px;">Ref Enq No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqDate)))
+                                                    {
+                                                        <th style="width:110px;">Ref Enq Date</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.EstimateNo)))
+                                                    {
+                                                        <th style="width:110px;">Ref Estimate No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.EstimateValue)))
+                                                    {
+                                                        <th style="width:110px;">Estimate Value</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.CostId)))
+                                                    {
+                                                        <th style="width:150px;">Cost-Center</th>
+                                                    }
+
                                                     @if (!MfgQuoteVM.IsCancel && (QuoteId.HasValue || QuoteId > 0))
                                                     {
-                                                        <th style="width:130px;">Item Cancel</th>
-                                                        <th style="width:160px;">Cancel Reason</th>
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancel)))
+                                                        {
+                                                            <th style="width:130px;">Item Cancel</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancelReason)))
+                                                        {
+                                                            <th style="width:160px;">Cancel Reason</th>
+                                                        }
                                                     }
+
                                                     @if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose)
                                                     {
                                                         <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -702,164 +823,212 @@ else
                                                     @foreach (var subitem in MfgQuoteVM.MfgQuoteSubVM)
                                                     {
                                                         @* <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")"> *@
-                                                        <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold"
-                                                                                                                                                                                                                              : subitem.EstiamateId.HasValue
-                                                                                                                                                                                                                                  ? "table-success"
-                                                                                                                                                                                                                                  : "")">
-                                                <td>@subitem.SlNo</td>
+                                                        <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : subitem.EstiamateId.HasValue ? "table-success" : "")">
 
-                                                            <!-- Ref No -->
-                                                            <td>
-                                                    @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="RFQ" title="Enter RFQ" @bind="subitem.RFQ" />
-                                                                    <ValidationMessage For="@(() => subitem.RFQ)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.RFQ
-                                                                }
-                                                            </td>
-
-                                                            <!-- Item Code + Attachments -->
-                                                            <td>
-                                                                <div class="row g-1 align-items-center">
-                                                                    <div class="col-10">
-                                                                        @if (subitem.IsEditable && subitem.CanEditItem)
-                                                                        {
-                                                                            <MudAutocomplete T="ItemVM"
-                                                                                             Value="subitem.SelectedItem"
-                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                             SearchFunc="SearchItems"
-                                                                                             Dense="true"
-                                                                                             Variant="Variant.Outlined"
-                                                                                             Placeholder="Search Item Code"
-                                                                                             Title="Search Atleast 3 Letters in Item-Code"
-                                                                                             Class="w-100 autocomplete-sm"
-                                                                                             MaxItems="50" />
-                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @subitem.ItemCode
-                                                                        }
-                                                                    </div>
-                                                                    <div class="col-2 text-center">
-                                                                        @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                                                                                    && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                        {
-                                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                           Size="Size.Small"
-                                                                                           Color="Color.Primary"
-                                                                                           OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                           Edge="Edge.End"
-                                                                                           Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                        }
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-
-                                                            <td>@subitem.ItemName</td>
-                                                            @if (isForging)
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.SlNo)))
                                                             {
-
-                                                                <!-- Material -->
+                                                                <td>@subitem.SlNo</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.RFQ)))
+                                                            {
+                                                                <!-- Ref No -->
                                                                 <td>
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <InputText @bind-Value="subitem.MATLSPCN" class="form-control form-control-sm" placeholder="Enter Remarks" />
+                                                                        <input type="number" class="form-control form-control-sm" placeholder="RFQ" title="Enter RFQ" @bind="subitem.RFQ" />
+                                                                        <ValidationMessage For="@(() => subitem.RFQ)" />
                                                                     }
                                                                     else
                                                                     {
-                                                                        @subitem.MATLSPCN
+                                                                        @subitem.RFQ
                                                                     }
                                                                 </td>
                                                             }
 
-                                                            <td>@subitem.HsnCode</td>
-                                                            <td>@subitem.MeasureUnit</td>
-                                                            @if (IsLabourCost)
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCode)))
                                                             {
-                                                                <td>@subitem.LabourCost</td>
+                                                                <!-- Item Code + Attachments -->
+                                                                <td>
+                                                                    <div class="row g-1 align-items-center">
+                                                                        <div class="col-10">
+                                                                            @if (subitem.IsEditable && subitem.CanEditItem)
+                                                                            {
+                                                                                <MudAutocomplete T="ItemVM"
+                                                                                                 Value="subitem.SelectedItem"
+                                                                                                 ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                                 ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                 SearchFunc="SearchItems"
+                                                                                                 Dense="true"
+                                                                                                 Variant="Variant.Outlined"
+                                                                                                 Placeholder="Search Item Code"
+                                                                                                 Title="Search Atleast 3 Letters in Item-Code"
+                                                                                                 Class="w-100 autocomplete-sm"
+                                                                                                 MaxItems="50" />
+                                                                                <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @subitem.ItemCode
+                                                                            }
+                                                                        </div>
+                                                                        <div class="col-2 text-center">
+                                                                            @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                                                                                        && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                               Edge="Edge.End"
+                                                                                               Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                            }
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.ItemName)))
+                                                            {
+                                                                <td>@subitem.ItemName</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.MATLSPCN)))
+                                                            {
+                                                                @if (isForging)
+                                                                {
+
+                                                                    <!-- Material -->
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <InputText @bind-Value="subitem.MATLSPCN" class="form-control form-control-sm" placeholder="Enter Remarks" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.MATLSPCN
+                                                                        }
+                                                                    </td>
+                                                                }
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.HsnCode)))
+                                                            {
+                                                                <td>@subitem.HsnCode</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.MeasureUnit)))
+                                                            {
+                                                                <td>@subitem.MeasureUnit</td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LabourCost)))
+                                                            {
+                                                                @if (IsLabourCost)
+                                                                {
+                                                                    <td>@subitem.LabourCost</td>
+                                                                }
                                                             }
 
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.Qty)))
+                                                            {
+                                                                <!-- Qty -->
+                                                                <td>
 
-                                                            <!-- Qty -->
-                                                            <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <input type="number"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Qty"
+                                                                               step="any"
+                                                                               title="Enter Quantity"
+                                                                               @bind="subitem.Qty"
+                                                                               @bind:event="oninput"
+                                                                               @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                        <ValidationMessage For="@(() => subitem.Qty)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span>@subitem.Qty</span>
+                                                                    }
+                                                                </td>
+                                                            }
 
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Qty"
-                                                                           step="any"
-                                                                           title="Enter Quantity"
-                                                                           @bind="subitem.Qty"
-                                                                           @bind:event="oninput"
-                                                                           @onchange="@(e => OnQtyChange(e, subitem))" />
-                                                                    <ValidationMessage For="@(() => subitem.Qty)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    <span>@subitem.Qty</span>
-                                                                }
-                                                            </td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.UnitPrice)))
+                                                            {
+                                                                <!-- Unit Price -->
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                               step="any"
+                                                                               @bind="subitem.UnitPrice" @bind:event="oninput"
+                                                                               @bind:after='() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)' />
+                                                                        <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @FormatDecimal(subitem.UnitPrice)
+                                                                    }
+                                                                </td>
 
-                                                            <!-- Unit Price -->
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                           step="any"
-                                                                           @bind="subitem.UnitPrice" @bind:event="oninput"
-                                                                           @bind:after='() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)' />
-                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @FormatDecimal(subitem.UnitPrice)
-                                                                }
-                                                            </td>
+                                                            }
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineGross)))
+                                                            {
+                                                                <!-- Line Gross -->
+                                                                <td>@FormatDecimal(subitem.LineGross)</td>
+                                                            }
 
-                                                            <!-- Line Gross -->
-                                                            <td>@FormatDecimal(subitem.LineGross)</td>
 
                                                             <!-- Discount -->
                                                             @if (!MfgQuoteVM.IsItemWiseDiscAmtOrPerReq)
                                                             {
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
-                                                                               step="any"
-                                                                               @bind="subitem.LineDiscountPercent" @bind:event="oninput"
-                                                                               @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
-                                                                        <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @FormatDecimal(subitem.LineDiscountPercent)
-                                                                    }
-                                                                </td>
-                                                                <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountPercent)))
+                                                                {
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <input type="number"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Disc %"
+                                                                                   title="Enter Discount %"
+                                                                                   step="any"
+                                                                                   @bind="subitem.LineDiscountPercent"
+                                                                                   @bind:event="oninput"
+                                                                                   @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
+
+                                                                            <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @FormatDecimal(subitem.LineDiscountPercent)
+                                                                        }
+                                                                    </td>
+                                                                }
+
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
+                                                                {
+                                                                    <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                                }
                                                             }
                                                             else
                                                             {
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
-                                                                               step="any"
-                                                                               @bind="subitem.LineDiscountAmount" @bind:event="oninput"
-                                                                               @bind:after='() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)' />
-                                                                        <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @FormatDecimal(subitem.LineDiscountAmount)
-                                                                    }
-                                                                </td>
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
+                                                                {
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <input type="number"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Disc Amt"
+                                                                                   title="Enter Discount Amount"
+                                                                                   step="any"
+                                                                                   @bind="subitem.LineDiscountAmount"
+                                                                                   @bind:event="oninput"
+                                                                                   @bind:after='() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)' />
+
+                                                                            <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @FormatDecimal(subitem.LineDiscountAmount)
+                                                                        }
+                                                                    </td>
+                                                                }
                                                             }
 
                                                             <!-- Taxes -->
@@ -867,132 +1036,177 @@ else
                                                             {
                                                                 @if (SelectedCustomer?.BusiType == "Local")
                                                                 {
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-                                                                        {
-                                                                            <select class="form-select form-select-sm"
-                                                                                    value="@subitem.LineCGSTRate"
-                                                                                    @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                                <option value="">-- CGST % --</option>
+                                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.LineCGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        value="@subitem.LineCGSTRate"
+                                                                                        @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                    <option value="">-- CGST % --</option>
 
-                                                                                @foreach (var rate in CommonConstants.GSTRates)
-                                                                                {
-                                                                                    <option value="@rate">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineCGSTRate)
-                                                                        }
-                                                                    </td>
+                                                                                    @foreach (var rate in CommonConstants.GSTRates)
+                                                                                    {
+                                                                                        <option value="@rate">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineCGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
 
+                                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.LineSGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        value="@subitem.LineSGSTRate"
+                                                                                        @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                    <option value="">-- SGST % --</option>
 
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-
-                                                                        {
-                                                                            <select class="form-select form-select-sm"
-                                                                                    value="@subitem.LineSGSTRate"
-                                                                                    @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                                <option value="">-- SGST % --</option>
-
-                                                                                @foreach (var rate in CommonConstants.GSTRates)
-                                                                                {
-                                                                                    <option value="@rate">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineSGSTRate)
-                                                                        }
-                                                                    </td>
+                                                                                    @foreach (var rate in CommonConstants.GSTRates)
+                                                                                    {
+                                                                                        <option value="@rate">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineSGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
                                                                 }
                                                                 else if (SelectedCustomer?.BusiType == "InterState")
                                                                 {
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-                                                                        {
-                                                                            <select class="form-select form-select-sm"
-                                                                                    @bind="subitem.LineIGSTRate"
-                                                                                    @bind:after="() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)">
-                                                                                <option value="0">-- IGST % --</option>
-                                                                                @foreach (var rate in CommonConstants.IGSTRates)
-                                                                                {
-                                                                                    <option value="@((decimal)rate)">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineIGSTRate)
-                                                                        }
-                                                                    </td>
+                                                                    @if (ShowColumn(nameof(MfgQuoteSubVM.LineIGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        @bind="subitem.LineIGSTRate"
+                                                                                        @bind:after="() => _calculationService.UpdateTotalsAsync(MfgQuoteVM)">
+                                                                                    <option value="0">-- IGST % --</option>
+
+                                                                                    @foreach (var rate in CommonConstants.IGSTRates)
+                                                                                    {
+                                                                                        <option value="@((decimal)rate)">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineIGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
                                                                 }
                                                             }
 
                                                             <!-- Basic Amount -->
-                                                            <td>@FormatDecimal(subitem.LineBasicAmount)</td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineBasicAmount)))
+                                                            {
+                                                                <td>@FormatDecimal(subitem.LineBasicAmount)</td>
+                                                            }
 
                                                             <!-- Remarks -->
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <InputText @bind-Value="subitem.Remarks" class="form-control form-control-sm" placeholder="Enter Remarks" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.Remarks
-                                                                }
-                                                            </td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.Remarks)))
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <InputText @bind-Value="subitem.Remarks"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Enter Remarks" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.Remarks
+                                                                    }
+                                                                </td>
+                                                            }
 
                                                             <!-- Ref Enquiry -->
-                                                            <td>@subitem.RefEnqNo</td>
-                                                            <td>@subitem.RefEnqDate?.ToString("dd/MM/yyyy")</td>
-                                                            <td>@subitem.EstimateNo</td>
-                                                            <td>@subitem.EstimateValue</td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqNo)))
+                                                            {
+                                                                <td>@subitem.RefEnqNo</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqDate)))
+                                                            {
+                                                                <td>@subitem.RefEnqDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.EstimateNo)))
+                                                            {
+                                                                <td>@subitem.EstimateNo</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.EstimateValue)))
+                                                            {
+                                                                <td>@subitem.EstimateValue</td>
+                                                            }
 
                                                             <!-- Cost Center -->
-                                                            <td>
-                                                                @if (subitem.IsEditable && (subitem.RefEnqSubId == 0 || subitem.RefEnqSubId == null) && subitem.Qty == subitem.BalQty)
-                                                                {
-                                                                    <select class="form-select form-select-sm"
-                                                                            value="@subitem.CostId"
-                                                                            @onchange="(e => OnCostCenterChanged(e, subitem))">
-                                                                        <option value="">select CostCentre</option>
-                                                                        @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                                                                                !MfgQuoteVM.MfgQuoteSubVM.Any(r => r != subitem && r.CostId == c.Id)))
-                                                                        {
-                                                                            <option value="@cost.Id">@cost.ProjectNo</option>
-                                                                        }
-                                                                    </select>
-                                                                    <ValidationMessage For="@(() => subitem.CostId)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.ProjectNo
-                                                                }
-                                                            </td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.CostId)))
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable && (subitem.RefEnqSubId == 0 || subitem.RefEnqSubId == null) && subitem.Qty == subitem.BalQty)
+                                                                    {
+                                                                        <select class="form-select form-select-sm"
+                                                                                value="@subitem.CostId"
+                                                                                @onchange="e => OnCostCenterChanged(e, subitem)">
+                                                                            <option value="">select CostCentre</option>
+
+                                                                            @foreach (var cost in CostCenterVMs.Where(c => !MfgQuoteVM.MfgQuoteSubVM.Any(r => r != subitem && r.CostId == c.Id)))
+                                                                            {
+                                                                                <option value="@cost.Id">@cost.ProjectNo</option>
+                                                                            }
+                                                                        </select>
+
+                                                                        <ValidationMessage For="@(() => subitem.CostId)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.ProjectNo
+                                                                    }
+                                                                </td>
+                                                            }
 
                                                             @if (!MfgQuoteVM.IsCancel && (QuoteId.HasValue || QuoteId > 0))
                                                             {
-                                                                <td class="text-center align-middle">
-                                                                    <div class="form-check form-switch d-flex justify-content-center">
-                                                                        <InputCheckbox @bind-Value="subitem.ItemCancel"
-                                                                                       @bind-Value:event="onchange"
-                                                                                       ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                                       class="form-check-input border border-2 shadow-lg
-                                                                                                                            focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                    </div>
-                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)"
-                                                                                       class="text-danger fw-semibold small mt-2 d-block" />
-                                                                </td>
+                                                                <!-- Item Cancel -->
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancel)))
+                                                                {
+                                                                    <td class="text-center align-middle">
+                                                                        <div class="form-check form-switch d-flex justify-content-center">
+                                                                            <InputCheckbox @bind-Value="subitem.ItemCancel"
+                                                                                           @bind-Value:event="onchange"
+                                                                                           ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                                           class="form-check-input border border-2 shadow-lg
+                                                                                                               focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                        </div>
 
-                                                                <td>
-                                                                    @subitem.ItemCancelReason
-                                                                </td>
+                                                                        <ValidationMessage For="@(() => subitem.ItemCancel)"
+                                                                                           class="text-danger fw-semibold small mt-2 d-block" />
+                                                                    </td>
+                                                                }
+
+                                                                <!-- Cancel Reason -->
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancelReason)))
+                                                                {
+                                                                    <td>
+                                                                        @subitem.ItemCancelReason
+                                                                    </td>
+                                                                }
                                                             }
+
 
                                                             @if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose)
                                                             {
@@ -1054,36 +1268,74 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="6" class="text-end fw-bold">Totals:</td>
-                                                        <td>@MfgQuoteVM.TotalQty</td>
-                                                        <td>Avg: @FormatDecimal(MfgQuoteVM.AvgUnitPrice)</td>
-                                                        <td>@FormatDecimal(MfgQuoteVM.TotalLineGross)</td>
+                                                        <td colspan="@GetVisibleColumnsBeforeQty()" class="text-end fw-bold">
+                                                            Totals:
+                                                        </td>
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.Qty)))
+                                                        {
+                                                            <td>@MfgQuoteVM.TotalQty</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.UnitPrice)))
+                                                        {
+                                                            <td>Avg: @FormatDecimal(MfgQuoteVM.AvgUnitPrice)</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.LineGross)))
+                                                        {
+                                                            <td>@FormatDecimal(MfgQuoteVM.TotalLineGross)</td>
+                                                        }
 
                                                         @if (!MfgQuoteVM.IsItemWiseDiscAmtOrPerReq)
                                                         {
-                                                            <td></td>
-                                                            <td>@FormatDecimal(MfgQuoteVM.TotalLineDiscountAmount)</td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountPercent)))
+                                                            {
+                                                                <td></td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
+                                                            {
+                                                                <td>@FormatDecimal(MfgQuoteVM.TotalLineDiscountAmount)</td>
+                                                            }
                                                         }
                                                         else
                                                         {
-                                                            <td>@FormatDecimal(MfgQuoteVM.TotalLineDiscountAmount)</td>
+                                                            @if (ShowColumn(nameof(MfgQuoteSubVM.LineDiscountAmount)))
+                                                            {
+                                                                <td>@FormatDecimal(MfgQuoteVM.TotalLineDiscountAmount)</td>
+                                                            }
                                                         }
 
                                                         @if (SelectedCustomer?.TaxValidate == false)
                                                         {
                                                             @if (SelectedCustomer?.BusiType == "Local")
                                                             {
-                                                                <td></td>
-                                                                <td></td>
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineCGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
 
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineSGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
                                                             }
                                                             else if (SelectedCustomer?.BusiType == "InterState")
                                                             {
-                                                                <td></td>
+                                                                @if (ShowColumn(nameof(MfgQuoteSubVM.LineIGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
                                                             }
                                                         }
-                                                        <td>@FormatDecimal(MfgQuoteVM.TotalLineBasicAmount)</td>
-                                                        <td colspan="7"></td>
+
+                                                        @if (ShowColumn(nameof(MfgQuoteSubVM.LineBasicAmount)))
+                                                        {
+                                                            <td>@FormatDecimal(MfgQuoteVM.TotalLineBasicAmount)</td>
+                                                        }
+
+                                                        <td colspan="@GetRemainingFooterColumns()"></td>
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -1555,8 +1807,8 @@ else
                                 <div class="col-6 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing"
                                             title="@(MfgQuoteVM.QuoteId > 0
-                                                                                                            ? "Update the existing quotation with the latest changes."
-                                                                                                            : "Create a new quotation with the entered details.")">
+                                                                                                                                                        ? "Update the existing quotation with the latest changes."
+                                                                                                                                                        : "Create a new quotation with the entered details.")">
                             <i class="bi bi-floppy2-fill me-1"></i> @(MfgQuoteVM.QuoteId > 0 ? "Update" : "Create")
                         </button>
                     </div>
@@ -1650,9 +1902,11 @@ else
                         }
                         else if (Autharization && !MfgQuoteVM.IsAuthorized)
                         {
-                            <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
-                                <i class="bi bi-file-earmark-pdf"></i> Authorization Required
-                            </button>
+                            <div class="col-12 col-md-3">
+                                <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                </button>
+                            </div>
                         }
 
                     </div>
@@ -1770,6 +2024,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+            await LoadColumns();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -2946,7 +3201,7 @@ else
 
     #endregion
 
-   
+
 
 
     #region Discount, P&F, Insurance, TCS
@@ -3314,7 +3569,7 @@ else
                 {
                     RefEnqSubId = RefEnqSubId,
                     RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
-                    RefEnqDate = ParseAppDate(item.ContainsKey("EnquiryDate")? item["EnquiryDate"]: null),
+                    RefEnqDate = ParseAppDate(item.ContainsKey("EnquiryDate") ? item["EnquiryDate"] : null),
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -3645,7 +3900,7 @@ else
 
     #region Receive Items from Excel Upload
 
-    
+
 
     private async Task ReceiveItems(List<ExcelUploadVM> items)
     {
@@ -3697,7 +3952,7 @@ else
 
                 }).ToList();
             }
-            else if(isForging)
+            else if (isForging)
             {
                 // Existing MfgQuote Excel
                 // Map each ExcelUploadVM to MfgPoSubVM
@@ -3758,7 +4013,7 @@ else
                     LineSGSTRate = item.LineSGSTRate,
                     LineIGSTRate = item.LineIGSTRate
                 }).ToList();
-                
+
             }
 
             await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
@@ -3866,5 +4121,61 @@ else
         {
             isProcessing = false;
         }
+    }
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(MfgQuoteSubVM.SlNo))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.RFQ))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.ItemName))) count++;
+
+        if (isForging && ShowColumn(nameof(MfgQuoteSubVM.MATLSPCN)))
+            count++;
+
+        if (ShowColumn(nameof(MfgQuoteSubVM.HsnCode))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.MeasureUnit))) count++;
+
+        if (IsLabourCost && ShowColumn(nameof(MfgQuoteSubVM.LabourCost)))
+            count++;
+
+        return count;
+    }
+
+    private int GetRemainingFooterColumns()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(MfgQuoteSubVM.Remarks))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqNo))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.RefEnqDate))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.EstimateNo))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.EstimateValue))) count++;
+        if (ShowColumn(nameof(MfgQuoteSubVM.CostId))) count++;
+
+        if (!MfgQuoteVM.IsCancel && (QuoteId.HasValue || QuoteId > 0))
+        {
+            if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancel))) count++;
+            if (ShowColumn(nameof(MfgQuoteSubVM.ItemCancelReason))) count++;
+        }
+
+        if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose &&
+            ShowColumn("Action"))
+        {
+            count++;
+        }
+
+        return count;
     }
 }

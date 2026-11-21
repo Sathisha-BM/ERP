@@ -1,0 +1,787 @@
+﻿@page "/sharadaroutecard"
+
+@* Replace this namespace with the actual Route Card VM namespace *@
+
+@using V.SMART.Shared.Pages.InstantSearch_Pages
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SharadaRouteCardVM
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IsharadaRoutecardService _routeCardService
+
+<MasterModal IsVisible="isModalVisible"
+             Title="@MasterModalTitle"
+             MaxWidth="1200px"
+             OnClose="CloseModal">
+
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="ConfirmDelete_Click"
+         ButtonBootstrapStyle="btn-danger"
+         ButtonText="Delete"
+         Title="Are you sure you want to delete this Route Card?">
+</BsModal>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Route Card List"
+                        TitleIcon="bi bi-list-check"
+                        Breadcrumbs="@RouteCardBreadcrumbs" />
+
+            <div class="card-body p-4">
+
+                @* Toolbar *@
+                <div class="row g-2 g-md-3 mb-3">
+
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="SharadaRouteCardList"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged">
+                            <option value="">-- Select Status --</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Cancelled">Cancelled</option>
+                            <option value="Short Closed">Short Closed</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-12 col-lg-2 ms-md-auto text-end">
+                            <button type="button"
+                                    class="btn btn-success btn-sm shadow-sm w-100"
+                                    @onclick="AddNewRouteCard">
+                                <i class="bi bi-plus-square me-1"></i>
+                                Add New Route Card
+                            </button>
+                        </div>
+                    }
+
+                </div>
+
+                @* Route Card Grid *@
+                @if (RouteCardVMs.Any())
+                {
+                    <div class="table-responsive">
+
+                        <QuickGrid Items="RouteCardVMs.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
+
+                            @foreach (var col in Columns.Where(c => c.IsVisible))
+                            {
+                                @switch (col.Field)
+                                {
+                                    case "RcId":
+                                        <PropertyColumn Title="Route Card ID"
+                                                        Property="@(x => x.RcId)" />
+                                        break;
+
+                                    case "RCNo":
+                                        <PropertyColumn Title="Route Card No."
+                                                        Property="@(x => $"{x.RCNo}{x.Suffix}")"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "Suffix":
+                                        <PropertyColumn Title="Suffix"
+                                                        Property="@(x => x.Suffix)" />
+                                        break;
+
+                                    case "RCDate":
+                                        <PropertyColumn Title="Route Card Date"
+                                                        Property="@(x => x.RCDate)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "RCDateNow":
+                                        <PropertyColumn Title="System Date"
+                                                        Property="@(x => x.RCDateNow)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "CustId":
+                                        <PropertyColumn Title="Customer ID"
+                                                        Property="@(x => x.CustId)" />
+                                        break;
+
+                                    case "CustName":
+                                        <PropertyColumn Title="Customer Name"
+                                                        Property="@(x => x.CustName)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "NoOfItems":
+                                        <PropertyColumn Title="No. of Items"
+                                                        Property="@(x => x.NoOfItems)" />
+                                        break;
+
+                                    case "KindofAttention":
+                                        <PropertyColumn Title="Kind Attention"
+                                                        Property="@(x => x.KindofAttention)" />
+                                        break;
+
+                                    case "MainRemarks":
+                                        <PropertyColumn Title="Main Remarks"
+                                                        Property="@(x => x.MainRemarks)" />
+                                        break;
+
+                                    case "Status":
+                                        <TemplateColumn Title="Route Card Status">
+                                            @if (context.RouteCardCancel)
+                                            {
+                                                <span class="badge text-bg-danger">
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Cancelled
+                                                </span>
+                                            }
+                                            else if (context.ShortClose)
+                                            {
+                                                <span class="badge text-bg-secondary">
+                                                    <i class="bi bi-slash-circle me-1"></i>
+                                                    Short Closed
+                                                </span>
+                                            }
+                                            else if (context.RouteCardTally)
+                                            {
+                                                <span class="badge text-bg-success">
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    Completed
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge text-bg-warning">
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                    Pending
+                                                </span>
+                                            }
+                                        </TemplateColumn>
+                                        break;
+
+                                    case "RouteCardCancel":
+                                        <PropertyColumn Title="Cancelled"
+                                                        Property="@(x => x.RouteCardCancel)" />
+                                        break;
+
+                                    case "CancelDate":
+                                        <PropertyColumn Title="Cancel Date"
+                                                        Property="@(x => x.CancelDate)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "CanceledBy":
+                                        <PropertyColumn Title="Cancelled By"
+                                                        Property="@(x => x.CanceledBy)" />
+                                        break;
+
+                                    case "CancelReason":
+                                        <PropertyColumn Title="Cancel Reason"
+                                                        Property="@(x => x.CancelReason)" />
+                                        break;
+
+                                    case "ShortClose":
+                                        <PropertyColumn Title="Short Closed"
+                                                        Property="@(x => x.ShortClose)" />
+                                        break;
+
+                                    case "ApprovalStatus":
+                                        <TemplateColumn Title="Approval Status">
+                                            @if (context.Authorized)
+                                            {
+                                                <span class="badge text-bg-success">
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    Authorized
+                                                </span>
+                                            }
+                                            else if (context.IsRejected)
+                                            {
+                                                <span class="badge text-bg-danger">
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Rejected
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge text-bg-warning">
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                    Pending
+                                                </span>
+                                            }
+                                        </TemplateColumn>
+                                        break;
+
+                                    case "ApprovedBy":
+                                        <PropertyColumn Title="Approved By"
+                                                        Property="@(x => x.ApprovedBy)" />
+                                        break;
+
+                                    case "ApprovalDate":
+                                        <PropertyColumn Title="Approval Date"
+                                                        Property="@(x => x.ApprovalDate)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "RejectReason":
+                                        <PropertyColumn Title="Reject Reason"
+                                                        Property="@(x => x.RejectReason)" />
+                                        break;
+
+                                    case "LevelStatus":
+                                        <TemplateColumn Title="Level Status">
+                                            @{
+                                                string levelText = "-";
+
+                                                if (context.IsLevel4)
+                                                    levelText = "Level 4";
+                                                else if (context.IsLevel3)
+                                                    levelText = "Level 3";
+                                                else if (context.IsLevel2)
+                                                    levelText = "Level 2";
+                                                else if (context.IsLevel1)
+                                                    levelText = "Level 1";
+                                            }
+
+                                            <span class="badge bg-primary">
+                                                @levelText
+                                            </span>
+                                        </TemplateColumn>
+                                        break;
+
+                                    case "Level1Sign":
+                                        <PropertyColumn Title="Level 1 Approved By"
+                                                        Property="@(x => x.Level1Sign)" />
+                                        break;
+
+                                    case "Level2Sign":
+                                        <PropertyColumn Title="Level 2 Approved By"
+                                                        Property="@(x => x.Level2Sign)" />
+                                        break;
+
+                                    case "Level3Sign":
+                                        <PropertyColumn Title="Level 3 Approved By"
+                                                        Property="@(x => x.Level3Sign)" />
+                                        break;
+
+                                    case "Level4Sign":
+                                        <PropertyColumn Title="Level 4 Approved By"
+                                                        Property="@(x => x.Level4Sign)" />
+                                        break;
+
+                                    case "CreatedBy":
+                                        <PropertyColumn Title="Created By"
+                                                        Property="@(x => x.CreatedBy)" />
+                                        break;
+
+                                    case "CreatedDate":
+                                        <PropertyColumn Title="Created Date"
+                                                        Property="@(x => x.CreatedDate)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "ModifiedBy":
+                                        <PropertyColumn Title="Modified By"
+                                                        Property="@(x => x.ModifiedBy)" />
+                                        break;
+
+                                    case "ModifiedDate":
+                                        <PropertyColumn Title="Modified Date"
+                                                        Property="@(x => x.ModifiedDate)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+                                }
+                            }
+
+                            @* Actions *@
+                            <TemplateColumn Title="Actions">
+                                <div class="d-flex gap-2">
+
+                                    @if (CanEdit)
+                                    {
+                                        <a href="@($"sharadaRouteCard/update/{context.RcId}?currentPage={currentPage}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit Route Card">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+
+                                    @if (CanView)
+                                    {
+                                        <a href="@($"sharadaRouteCard/details/{context.RcId}?currentPage={currentPage}")"
+                                           class="btn btn-sm btn-outline-info"
+                                           title="View Route Card">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    }
+
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Delete Route Card"
+                                                @onclick="() => HandleDelete(context)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+
+                                </div>
+                            </TemplateColumn>
+
+                        </QuickGrid>
+                    </div>
+
+                    @* Pagination *@
+                    <div class="bg-white shadow-sm py-2 border-top mt-3">
+                        <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="fw-semibold small px-1">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-center text-muted">
+                        No Route Card records found.
+                    </p>
+                }
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override string ScreenName => "SharadaRouteCard";
+
+    private bool isProcessing = false;
+    private string? UserName;
+
+    private int DeleteRcId = 0;
+    private int screenCode;
+
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalItems;
+
+    private int totalPages => Math.Max(1, (int)Math.Ceiling((double)totalItems / pageSize));
+
+    private string selectedStatus = string.Empty;
+
+    private List<SharadaRouteCardVM> RouteCardVMs = new();
+
+    public List<GridColumn> Columns { get; set; } = new();
+
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private List<PageHeader.BreadcrumbItem> RouteCardBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Route Card",
+            IsLast = true
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            await InitializeColumns();
+
+            var saved = await PreferenceService.LoadPreferencesAsync(
+                "SharadaRouteCardList", UserName);
+
+            if (saved?.Any() == true)
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(
+                        s => s.Field == col.Field);
+
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+
+            screenCode =await _routeCardService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            await LoadAllRouteCardDetailsAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "RouteCardList OnInitializedAsync");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private Task InitializeColumns()
+    {
+        Columns = new List<GridColumn>
+        {
+            new() { Title = "Route Card ID", Field = "RcId", IsVisible = false },
+            new() { Title = "Route Card No.", Field = "RCNo", IsVisible = true },
+            new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
+            new() { Title = "Route Card Date", Field = "RCDate", IsVisible = true },
+            new() { Title = "System Date", Field = "RCDateNow", IsVisible = false },
+
+            new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
+            new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
+
+            new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
+            new() { Title = "Kind Attention", Field = "KindofAttention", IsVisible = false },
+            new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = false },
+
+            new() { Title = "Route Card Status", Field = "Status", IsVisible = true },
+            new() { Title = "Cancelled", Field = "RouteCardCancel", IsVisible = false },
+            new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+            new() { Title = "Cancelled By", Field = "CanceledBy", IsVisible = false },
+            new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+            new() { Title = "Short Closed", Field = "ShortClose", IsVisible = false },
+
+            new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = false },
+            new() { Title = "Approved By", Field = "ApprovedBy", IsVisible = false },
+            new() { Title = "Approval Date", Field = "ApprovalDate", IsVisible = false },
+            new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
+
+            new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
+            new() { Title = "Level 1 Approved By", Field = "Level1Sign", IsVisible = false },
+            new() { Title = "Level 2 Approved By", Field = "Level2Sign", IsVisible = false },
+            new() { Title = "Level 3 Approved By", Field = "Level3Sign", IsVisible = false },
+            new() { Title = "Level 4 Approved By", Field = "Level4Sign", IsVisible = false },
+
+            new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+            new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+            new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+            new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+        };
+
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadAllRouteCardDetailsAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var result = await _routeCardService.SearchRouteCardWithDynamicFilterAsync(pageNumber: currentPage,pageSize: pageSize,filters: SearchFilters);
+
+            RouteCardVMs = result.RouteCards ?? new List<SharadaRouteCardVM>();
+
+            totalItems = result.TotalCount;
+
+            if (currentPage > totalPages)
+                currentPage = totalPages;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadAllRouteCardDetailsAsync");
+            await _JS.ToastrError("Failed to load Route Card data.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        Columns = updated ?? new List<GridColumn>();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var size))
+        {
+            pageSize = size;
+            currentPage = 1;
+            await LoadAllRouteCardDetailsAsync();
+        }
+    }
+
+    private void AddNewRouteCard()
+    {
+        var returnUrl = Uri.EscapeDataString(
+            "sharadaRouteCard/create/{id}");
+
+        _navigation.NavigateTo(
+            $"/Customer/Select?ReturnUrl={returnUrl}");
+    }
+
+    private async Task HandleDelete(SharadaRouteCardVM routeCard)
+    {
+        try
+        {
+            if (routeCard.RouteCardTally)
+            {
+                await _JS.ToastrWarning(
+                    "You cannot delete a completed Route Card.");
+
+                return;
+            }
+
+            if (routeCard.RouteCardCancel)
+            {
+                await _JS.ToastrWarning(
+                    "This Route Card is already cancelled.");
+
+                return;
+            }
+
+            DeleteRcId = routeCard.RcId;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "HandleDelete Route Card");
+
+            await _JS.ToastrError("Failed to process delete request.");
+        }
+    }
+
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || DeleteRcId <= 0)
+                return;
+
+            isProcessing = true;
+
+            var success =
+                await _routeCardService.DeleteRouteCardByIdAsync(
+                    DeleteRcId, screenCode);
+
+            if (success)
+            {
+                await _JS.ToastrSuccess(
+                    "Route Card deleted successfully.");
+
+                DeleteRcId = 0;
+
+                await LoadAllRouteCardDetailsAsync();
+            }
+            else
+            {
+                await _JS.ToastrWarning(
+                    "Route Card deletion failed.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "ConfirmDelete Route Card");
+
+            await _JS.ToastrError("Failed to delete Route Card.");
+        }
+        finally
+        {
+            isProcessing = false;
+            DeleteRcId = 0;
+        }
+    }
+
+    private async Task FirstPage()
+    {
+        if (currentPage != 1)
+        {
+            currentPage = 1;
+            await LoadAllRouteCardDetailsAsync();
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadAllRouteCardDetailsAsync();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadAllRouteCardDetailsAsync();
+        }
+    }
+
+    private async Task LastPage()
+    {
+        if (currentPage != totalPages)
+        {
+            currentPage = totalPages;
+            await LoadAllRouteCardDetailsAsync();
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        SearchFilters = new Dictionary<string, object>();
+        selectedStatus = string.Empty;
+        currentPage = 1;
+
+        await LoadAllRouteCardDetailsAsync();
+    }
+
+    private async Task OpenModal(string type)
+    {
+        ActiveModal = type;
+
+        MasterModalTitle = type switch
+        {
+            "InstantSearch" => "Instant Search",
+            _ => "Modal"
+        };
+
+        isModalVisible = true;
+        await Task.CompletedTask;
+    }
+
+    private async Task CloseModal()
+    {
+        isModalVisible = false;
+        ActiveModal = "";
+        await Task.CompletedTask;
+    }
+
+    private async Task ApplySearchFilters(
+        Dictionary<string, object> filters)
+    {
+        SearchFilters = filters ?? new Dictionary<string, object>();
+
+        currentPage = 1;
+
+        await LoadAllRouteCardDetailsAsync();
+    }
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
+
+        SearchFilters ??= new Dictionary<string, object>();
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+        currentPage = 1;
+
+        await LoadAllRouteCardDetailsAsync();
+    }
+}

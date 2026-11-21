@@ -933,15 +933,15 @@ else
                 return;
             }
 
-            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "TDSSummary", "TDS Summary List");
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PR_PORatingList", "PR PO Rating List");
             var base64 = Convert.ToBase64String(bytes);
-            await _js.DownloadExcelAsync(base64, "TDSSummary.xlsx");
+            await _js.DownloadExcelAsync(base64, "PR_PORatingList.xlsx");
             await _js.ToastrSuccess("Excel exported successfully");
         }
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, "ExportTDSSummaryDataToExcel");
-            await _js.ToastrError("Error while exporting TDS Summary Report!");
+            await _js.ToastrError("Error while exporting PR PO Rating List!");
         }
         finally
         {

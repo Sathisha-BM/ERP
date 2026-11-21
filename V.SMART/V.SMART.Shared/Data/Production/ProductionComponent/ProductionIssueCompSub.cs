@@ -14,6 +14,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
+using V.SMART.Shared.Data.SalesAndLabour.SharadaRouteCard;
 
 namespace V.SMART.Shared.Data.Production.ProductionComponent
 {
@@ -91,6 +92,11 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public string? BatchNo { get; set; }
 
         public string? HeatNo { get; set; }
+
+
+        public int? RefShardaRcSubId { get; set; }
+        [ForeignKey(nameof(RefShardaRcSubId))]
+        public virtual SharadaRouteCardSub? ShardaRouteCardSub { get; set; }
 
 
     }

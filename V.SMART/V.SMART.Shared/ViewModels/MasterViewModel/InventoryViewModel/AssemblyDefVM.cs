@@ -44,11 +44,11 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
         public int SlNo { get; set; }
 
         [Required]
-        [Range(0.001, 999999999999.999)]
+        [Range(0.0001, 999999999999.999)]
         public decimal? UtilQty { get; set; }
 
         [Required]
-        [Range(0, 999999999999.999)]
+        [Range(0.0001, 999999999999.999)]
         public decimal? BalQty { get; set; }
 
         public decimal? ReqQty { get; set; }

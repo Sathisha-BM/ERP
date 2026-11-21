@@ -29,7 +29,9 @@ namespace V.SMART.Shared.Data.SalesAndLabour.Sales_Executor
         public string? MechanicalTest { get; set; } = "";
         public string? UtTest { get; set; } = "";
 
+        public string? StabdardRef { get; set; } = "";
 
+        public int HeatId { get; set; }
 
     }
 }

@@ -3629,19 +3629,18 @@ else
     // BREADCRUMB
     // =============================================================
 
-    private List<PageHeader.BreadcrumbItem>
-        PoBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem
         {
-            new()
-            {
-                Text = "Report"
-            },
-
-            new()
-            {
-                Text = "Production Report",
-                IsLast = true
-            }
-        };
+            Text = "Report",
+            Url = "reports-home"
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Production Report",
+            IsLast = true
+        }
+    };
 
 }

@@ -23,6 +23,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
@@ -2113,6 +2114,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 await _logs.LogDeveloperError(ex, $"Error fetching PO details.");
                 throw new InvalidOperationException("Failed to retrieve PO details. Please try again.");
             }
+        }
+
+        //Sathish
+        public async Task<List<MfgPoVM>> GetPOListAsync(string searchText)
+        {
+            var po = await _unitOfWork.MfgPos
+                .GetQueryable()
+                .Include(x => x.MfgPoSubs)
+
+                .Where(x => string.IsNullOrEmpty(searchText) || x.PONo.Contains(searchText))
+                .OrderByDescending(i => i.PoId)
+                .ToListAsync();
+
+            return _mapper.Map<List<MfgPoVM>>(po);
         }
 
     }

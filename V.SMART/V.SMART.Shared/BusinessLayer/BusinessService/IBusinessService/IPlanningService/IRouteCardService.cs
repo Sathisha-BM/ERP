@@ -101,6 +101,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<ItemVM>> GetRawMaterirasfromItem();
 
         Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid);
+
+
+        Task<bool> ForgingOption();
     }
 
 

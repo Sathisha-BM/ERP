@@ -5543,9 +5543,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var customer = await _unitOfWork.LabourGRNs
+                var customer = await _unitOfWork.ProductionIssueComps
                     .GetQueryable()
-                    .Where(x => x.BatchNo == Batchno)
+                    .Where(x => x.IssueNo == Batchno)
                     .Select(x => x.Customer)
                     .FirstOrDefaultAsync();
                 return _mapper.Map<CustomerVM>(customer);
@@ -5562,16 +5562,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var issueNo = await (from grn in _unitOfWork.LabourGRNs.GetQueryable()
-                                     join grnSub in _unitOfWork.LabourGRNSubs.GetQueryable()
-                                         on grn.GRNId equals grnSub.GRNId
-                                     join issueSub in _unitOfWork.ProductionIssueCompSubs.GetQueryable()
-                                         on grnSub.GRNSubId equals issueSub.RefGRNSubId
-                                     join issue in _unitOfWork.ProductionIssueComps.GetQueryable()
-                                         on issueSub.IssueId equals issue.IssueId
-                                     where grn.BatchNo == batchNo
-                                     select issue.IssueNo + issue.Suffix
-                          ).FirstOrDefaultAsync();
+                var issueNo = await _unitOfWork.ProductionIssueComps
+                            .GetQueryable()
+                            .Where(x => x.IssueNo == batchNo)
+                            .Select(x => x.IssueNo + x.Suffix).FirstOrDefaultAsync();
 
                 return issueNo ?? string.Empty;
             }
@@ -5583,6 +5577,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             }
         }
+
         public async Task<bool> IsCompTransactionsMatchedRowRemoveAsync(int? ReturnSubId, ProductionReturnCompVM ProductionReturnComp)
         {
             try

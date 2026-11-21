@@ -868,7 +868,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 rate = await (from qs in _unitOfWork.MfgPoSubs.GetQueryable()
                               join q in _unitOfWork.MfgPos.GetQueryable() on qs.PoId equals q.PoId
                               join ds in _unitOfWork.LabourDcOutgoingSubs.GetQueryable() on qs.PoSubId equals ds.RefPoSubId
-                              where qs.ItemId == itemId && q.CustId == custId
+                              where qs.ItemId == itemId && q.CustId == custId && ds.DcSubId == refdcsubid
                               orderby q.PoId descending
                               select qs.UnitPrice)
                               .FirstOrDefaultAsync();

@@ -704,6 +704,7 @@ namespace V.SMART
             builder.Services.AddScoped<ISuppilerDashBoardService, SuppilerDashBoardService>();
             builder.Services.AddScoped<IPoTrackerReportService, PotrackerReportService>();
             builder.Services.AddScoped<ISalesExecutorService, SalesExecutorService>();
+            builder.Services.AddScoped<IsharadaRoutecardService, SharadaRoutecardservice>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();

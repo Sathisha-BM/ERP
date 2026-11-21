@@ -202,8 +202,25 @@ else
                                     <td class="text-end">@FormatDecimal(item.LineBasicAmount)</td>
                                    
                                     <td>@item.Remarks</td>
-                                    <td>@item.RefInvNo</td>
-                                    <td>@item.RefInvDate?.ToString("dd/MM/yyyy")</td>
+                                    @if (!string.IsNullOrEmpty(item.RefInvNo))
+                                    {
+                                        
+                                            <td>@item.RefInvNo</td>
+                                            <td>@item.RefInvDate?.ToString("dd/MM/yyyy")</td>
+                                        
+                                    }
+                                    else if (!string.IsNullOrEmpty(item.RefLabInvNo))
+                                    {
+                                       
+                                            <td>@item.RefLabInvNo</td>
+                                            <td>@item.RefLabInvDate?.ToString("dd/MM/yyyy")</td>
+                                    }
+                                    else if (!string.IsNullOrEmpty(item.RefExpInvNo))
+                                    {
+                                        
+                                            <td>@item.RefExpInvNo</td>
+                                            <td>@item.RefExpInvDate?.ToString("dd/MM/yyyy")</td>
+                                    }
                                     
                                 </tr>
                             }

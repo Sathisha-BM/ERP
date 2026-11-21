@@ -7,9 +7,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.CreditNote_VM
 {
+    [ScreenMapping("Credit Note")]
     public class CreditNoteSubVM: ICalculationDocumentSubItem
     {
         public int CrSubId { get; set; }

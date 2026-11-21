@@ -73,5 +73,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public int? ProcessflowchartSubId { get; set; }
 
         public bool IsEditable { get; set; } = false;
+
+        public int? GroupId { get; set; }
     }
 }

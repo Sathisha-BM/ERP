@@ -15,6 +15,7 @@ using V.SMART.Shared.Data.Master.Inventory_module;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
@@ -31,11 +32,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly ICommonService _commonService;
         private readonly ForeignKeyUsageChecker _fkChecker;
         private readonly IFileUploadService _fileuploadservice;
+        private readonly IDbContextLock _dbContextLock;
 
         public ItemService(IUnitOfWork unitOfWork, IMapper mapper, ILoggingService loggingService,
                             CurrentUserService userService, ICommonService commonService,
                             ForeignKeyUsageChecker foreignKeyUsageChecker,
-                            IFileUploadService fileuploadservice)
+                            IFileUploadService fileuploadservice, IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
@@ -44,6 +46,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _commonService = commonService;
             _fkChecker = foreignKeyUsageChecker;
             _fileuploadservice = fileuploadservice;
+            _dbContextLock = dbContextLock;
         }
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
@@ -1258,37 +1261,49 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             );
         }
 
-        public async Task<(List<ItemVM> Items, int TotalCount)> SearchWithDynamicFilterAsync(
-            int pageNumber,
-            int pageSize,
-            Dictionary<string, object>? filters)
+        public async Task<(List<ItemVM> Items, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber,int pageSize, Dictionary<string, object>? filters, bool showHiddenItems = false)
         {
-            var query = _unitOfWork.ItemRepositories
-                .GetQueryable()
-                .AsNoTracking();
-
-            if (filters != null)
+            try
             {
-                foreach (var filter in filters)
+                var query = _unitOfWork.ItemRepositories
+               .GetQueryable()
+               .AsNoTracking();
+
+                // Apply dynamic filters
+                if (filters != null)
                 {
-                    query = DynamicWhereBuilder.ApplyFilter(
-                        query,
-                        filter.Key,
-                        filter.Value
-                    );
+                    foreach (var filter in filters)
+                    {
+                        query = DynamicWhereBuilder.ApplyFilter(
+                            query,
+                            filter.Key,
+                            filter.Value
+                        );
+                    }
                 }
+
+                // Active / Hidden filter
+                query = query.Where(x => x.Hide == showHiddenItems);
+
+                // Total count
+                var totalCount = await query.CountAsync();
+
+                // Pagination
+                var items = await query
+                    .OrderByDescending(x => x.ItemId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ProjectTo<ItemVM>(_mapper.ConfigurationProvider)
+                    .ToListAsync();
+
+                return (items, totalCount);
+
             }
+            catch (Exception ex)
+            {
 
-            var totalCount = await query.CountAsync();
-
-            var items = await query
-                .OrderByDescending(x => x.ItemId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ProjectTo<ItemVM>(_mapper.ConfigurationProvider)
-                .ToListAsync();
-
-            return (items, totalCount);
+                throw;
+            }
         }
 
         public static class DynamicWhereBuilder
@@ -1766,23 +1781,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         }
         //-----------------------------------------------
 
-        public async Task<List<Item>> SearchItemsByCodeAsync(string searchText)
+        public async Task<List<Item>> SearchItemsByCodeAsync(string searchText, CancellationToken cancellationToken=default)
         {
+            await _dbContextLock.WaitAsync();
             try
             {
                 return await _unitOfWork.ItemRepositories.GetQueryable()
                         .Where(x => x.ItemCode != null &&
                                     x.ItemCode.Contains(searchText))
                         .OrderBy(x => x.ItemCode)
-                        .Take(10)
-                        .ToListAsync();
+                        .Take(20)
+                        .ToListAsync(cancellationToken);
             }
             catch (Exception ex)
             {
 
                 throw;
             }
+            finally
+            {
+                _dbContextLock.Release();
+            }
         }
+
+       
+
 
         public async Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync()
         {

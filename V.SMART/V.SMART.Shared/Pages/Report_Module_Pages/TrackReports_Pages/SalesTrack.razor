@@ -51,12 +51,18 @@ else
 
                             <div class="col-md-3">
                                 <label class="form-label">From Date</label>
-                                <input type="date" class="form-control" @bind="FromDate" />
+                                <input type="date"
+                                       class="form-control"
+                                       @bind="FromDate"
+                                       @bind:after="OnDateChangedAsync" />
                             </div>
 
                             <div class="col-md-3">
                                 <label class="form-label">To Date</label>
-                                <input type="date" class="form-control" @bind="ToDate" />
+                                <input type="date"
+                                       class="form-control"
+                                       @bind="ToDate"
+                                       @bind:after="OnDateChangedAsync" />
                             </div>
 
                    
@@ -448,9 +454,9 @@ else
                                  {
                                             <PropertyColumn Title="Customer Name" Property="@(x => x.CustName)" />
                                  }
-                                 @if (Show("Itemcode"))
+                                @if (Show("ItemCode"))
                                  {
-                                            <PropertyColumn Title="Item Code" Property="@(x => x.Itemcode)" />
+                                            <PropertyColumn Title="Item Code/Part No." Property="@(x => x.Itemcode)" />
                                  }
                                  @if (Show("ItemName"))
                                  {
@@ -871,9 +877,9 @@ else
                                  {
                                             <PropertyColumn Title="Customer Name" Property="@(x => x.CustName)" />
                                  }
-                                 @if (Show("Itemcode"))
+                                @if (Show("ItemCode"))
                                  {
-                                            <PropertyColumn Title="Item Code" Property="@(x => x.Itemcode)" />
+                                            <PropertyColumn Title="Item Code/Part No." Property="@(x => x.Itemcode)" />
                                  }
                                  @if (Show("ItemName"))
                                  {
@@ -1293,9 +1299,9 @@ else
                                  {
                                             <PropertyColumn Title="Customer Name" Property="@(x => x.CustName)" />
                                  }
-                                 @if (Show("Itemcode"))
+                                @if (Show("ItemCode"))
                                  {
-                                            <PropertyColumn Title="Item Code" Property="@(x => x.Itemcode)" />
+                                            <PropertyColumn Title="Item Code/Part No." Property="@(x => x.Itemcode)" />
                                  }
                                  @if (Show("ItemName"))
                                  {
@@ -1734,8 +1740,11 @@ else
     private bool isProcessing = true;
     private string? UserName;
 
-    private DateTime? FromDate;
-    private DateTime? ToDate;
+
+    private DateTime? FromDate = DateTime.Today.AddDays(-30);
+    private DateTime? ToDate = DateTime.Today;
+
+    
 
     private string searchText;
 
@@ -1848,8 +1857,6 @@ else
             // Ensure SalesTrackVMs has data before filtering
             SalesTrackVMs = allDocs?.ToList() ?? new List<SalesTrackVM>();
 
-            // Load customer list only for customers having
-            // PO / DC / Invoice / Enquiry / Quotation / MaterialReq / RC / Job
             var allList = SalesTrackVMs
                 .Where(x =>
                     x.CustId != null &&
@@ -2435,59 +2442,12 @@ else
     }
 
 
-
-    // private async void OnDocNumberChanged(ChangeEventArgs e)
-    // {
-    //     if (int.TryParse(e.Value?.ToString(), out int poId))
-    //     {
-
-    //         // SelectedPo = PoList.FirstOrDefault(p => p.PoId == poId);
-
-    //         SelectedPoId = poId;
-
-
-
-
-    //         CurrentMode = GridMode.Po;
-
-
-    //         // Load items for selected PO
-    //         //  PoPendingVMs = await PopendingService.GetItemsByPoIdAsync(poId);
-    //         // PoPendingVMs = await PopendingService.GetItemsByPoIdAsync(SelectedDocType, poId);
-    //         // 2️⃣ Filter items by PO ID (in-memory, synchronous)
-    //         var PoPendingVMs = PopendingService.GetItemsByPoId(allDocs, "PO", poId);
-
-    //         CurrentMode = GridMode.Po;
-
-    //     }
-    //     else
-    //     {
-    //         SelectedPo = null;
-    //     }
-    // }
-
-
-
-
-
-
     private async Task LoadAllData()
     {
         try
         {
             isProcessing = true;
 
-            // Today's date
-         //   ToDate = DateTime.Today;
-
-            // One month back from today
-          //  FromDate = DateTime.Today.AddMonths(-1);
-
-
-
-
-            // AllData = await PopendingService.ExportDataAsync();
-           // AllData = await PopendingService.ExportDataAsync((DateTime?)null, (DateTime?)null, (int?)null);
             allDocs = await SalesTrackReportService.ExportDataAsync(FromDate, ToDate, SelectedCustomerId);
             SalesTrackVMs = allDocs.ToList();
             PendingList = allDocs.ToList();
@@ -2516,21 +2476,11 @@ else
     {
 
         await LoadAllData();
-        // Optionally, if you want to export right after loading:
-        await OnPrintPendingTrack();
+       
         await _JS.ToastrSuccess("RC Data Loaded Successfully");
     }
 
-    // private async Task View()
-    // {
-
-    //     await LoadAllData();
-    //     //await _JS.ToastrSuccess("Data Loaded Successfully");
-    // }
-
-
-  
-
+    
 
     public async Task InitializeColumns(bool Hidden)
     {
@@ -2539,6 +2489,7 @@ else
             Columns = new List<GridColumn>
         {
             new() { Title = "Customer Name", Field = "CustName" , IsVisible = true},
+            new() { Title = "Item Code/Part No.", Field = "ItemCode", IsVisible = true},
             new() { Title = "Item Description", Field = "ItemName", IsVisible = true},
             new() { Title = "Category code", Field = "CategoryCode" , IsVisible = true},
             new() { Title = "Enquiry No", Field = "EnqNo", IsVisible = true},
@@ -2913,5 +2864,10 @@ else
         }
     }
 
+
+    private async Task OnDateChangedAsync()
+    {
+        await LoadAllData();
+    }
 
 }

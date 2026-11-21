@@ -4,11 +4,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 {
-    using System.ComponentModel.DataAnnotations;
+    
 
+    [ScreenMapping("Enquiry Sales")]
     public class EnquirySalesSubVM
     {
         public int EnquirySubId { get; set; }

@@ -391,6 +391,40 @@ else
                                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                             <span class="fw-bold fs-6">Item Details</span>
 
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                                <div class="dropdown">
+                                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                            type="button"
+                                                            data-bs-toggle="dropdown"
+                                                            aria-expanded="false">
+                                                        <i class="bi bi-layout-three-columns me-1"></i>
+                                                        Columns
+                                                    </button>
+
+                                                    <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                         style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                        @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                        {
+                                                            <div class="form-check mb-1" @key="col">
+                                                                <input class="form-check-input"
+                                                                       type="checkbox"
+                                                                       id="column_@col.Title"
+                                                                       checked="@col.IsVisible"
+                                                                       @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                                <label class="form-check-label small"
+                                                                       for="column_@col.Title">
+                                                                    @col.Title
+                                                                </label>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+
+                                            </div>
+
                                             <div class="d-flex flex-wrap gap-2">
                                                 <select class="form-select form-select-sm"
                                                         style="width:180px"
@@ -444,22 +478,80 @@ else
                                                    style="table-layout: fixed; min-width: 1700px;">
                                                 <thead class="custom-blue">
                                                     <tr>
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SlNo)))
+                                                        {
+                                                            <th style="width:55px; font-size:13px;">Sl.No</th>
+                                                        }
 
-                                                        <th style="width:55px; font-size:13px;">Sl.No</th>
-                                                        <th style="width:200px;font-size:13px;">Item Code/Part No.</th>
-                                                        <th style="width:200px;font-size:13px;">Item Name/Description</th>
-                                                        <th style="width:65px;font-size:13px;">UOM</th>
-                                                        <th style="width:80px;font-size:13px;">HSN/SAC</th>
-                                                        <th style="width:200px;font-size:13px;">Type Of Project</th>
-                                                        <th style="width:190px;font-size:13px;">Tool Requirement</th>
-                                                        <th style="width:240px;font-size:13px;">Special Requirement (OutSourcing)</th>
-                                                        <th style="width:200px;font-size:13px;">Technical Capabilities</th>
-                                                        <th style="width:180px;font-size:13px;">Delivery Terms</th>
-                                                        <th style="width:200px;font-size:13px;">Man Hr Requirement</th>
-                                                        <th style="width:190px;font-size:13px;">Risk If Any</th>
-                                                        <th style="width:220px;font-size:13px;">Special Requirement (Customer)</th>
-                                                        <th style="width:200px;font-size:13px;">Remarks</th>
-                                                        <th style="width:200px;font-size:13px;">Capability Confirmation</th>
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemCode)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Item Code/Part No.</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemName)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Item Name/Description</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.UOM)))
+                                                        {
+                                                            <th style="width:65px; font-size:13px;">UOM</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.HSNCode)))
+                                                        {
+                                                            <th style="width:80px; font-size:13px;">HSN/SAC</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.TypeOfProject)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Type Of Project</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ToolRequired)))
+                                                        {
+                                                            <th style="width:190px; font-size:13px;">Tool Requirement</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SpclReqOutsource)))
+                                                        {
+                                                            <th style="width:240px; font-size:13px;">Special Requirement (OutSourcing)</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.TechCapaBilities)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Technical Capabilities</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.DelvryTrms)))
+                                                        {
+                                                            <th style="width:180px; font-size:13px;">Delivery Terms</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ManHrReq)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Man Hr Requirement</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.RiskIfAny)))
+                                                        {
+                                                            <th style="width:190px; font-size:13px;">Risk If Any</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SpclReqCustomer)))
+                                                        {
+                                                            <th style="width:220px; font-size:13px;">Special Requirement (Customer)</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.Remarks)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Remarks</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.CompbltyConfm)))
+                                                        {
+                                                            <th style="width:200px; font-size:13px;">Capability Confirmation</th>
+                                                        }
                                                     </tr>
                                                 </thead>
                                                 <tbody class="custom-size">
@@ -468,116 +560,162 @@ else
                                                         @foreach (var enq in EnquiryFeasibilityVMs.EnquiryFeasibilitySubVM)
                                                         {
                                                             <tr @key="enq">
-                                                                <td>@enq.SlNo</td>
 
-                                                                <!-- Item Selector -->
-                                                                <td>
-                                                                    <div class="row g-1 align-items-center">
-                                                                        <div class="col-10">
-                                                                            <input type="text" class="form-control rounded-3 w-100"
-                                                                                   value="@enq.ItemCode" readonly />
+
+
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SlNo)))
+                                                                {
+                                                                    <td>@enq.SlNo</td>
+                                                                }
+
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemCode)))
+                                                                {
+                                                                    <!-- Item Selector -->
+                                                                    <td>
+                                                                        <div class="row g-1 align-items-center">
+                                                                            <div class="col-10">
+                                                                                <input type="text" class="form-control rounded-3 w-100"
+                                                                                       value="@enq.ItemCode" readonly />
+                                                                            </div>
+
+                                                                            <!-- Attachment column -->
+
+                                                                            <div class="col-2 text-center">
+                                                                                @if (enq.ItemId.HasValue && enq.ItemId > 0 && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
+                                                                                {
+                                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                                   Size="Size.Small"
+                                                                                                   Color="Color.Primary"
+                                                                                                   OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value))"
+                                                                                                   Edge="Edge.End"
+                                                                                                   Title=@($"This Item has attachment(s). Click to view.") />
+                                                                                }
+                                                                            </div>
+
+                                                                            <ValidationMessage For="@(() => enq.ItemId)" />
                                                                         </div>
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemName)))
+                                                                {
+                                                                    <td>@enq.ItemName</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.UOM)))
+                                                                {
+                                                                    <td>@enq.UOM</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.HSNCode)))
+                                                                {
+                                                                    <td>@enq.HSNCode</td>
+                                                                }
 
-                                                                        <!-- Attachment column -->
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.TypeOfProject)))
+                                                                {
+                                                                    <td>
+                                                                        <select class="form-select rounded-3" @bind="enq.TypeOfProject">
+                                                                            <option value="" disabled selected>Select Type Project</option>
+                                                                            <option value="Manufacturing">Manufacturing</option>
+                                                                            <option value="Labour">Labour</option>
+                                                                            <option value="Development">Development</option>
+                                                                        </select>
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ToolRequired)))
+                                                                {
+                                                                    <td>
+                                                                        <select class="form-select rounded-3" @bind="enq.ToolRequired">
+                                                                            <option value="" disabled selected>Select Tool Req</option>
+                                                                            <option value="Yes">YES</option>
+                                                                            <option value="No">NO</option>
+                                                                            <option value="Modify">MODIFY</option>
+                                                                        </select>
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SpclReqOutsource)))
+                                                                {
+                                                                    <td>
+                                                                        <InputText class="form-control rounded-3"
+                                                                                   @bind-Value="enq.SpclReqOutsource"
+                                                                                   maxlength="250"
+                                                                                   placeholder="SpclReqOutsource" />
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.TechCapaBilities)))
+                                                                {
+                                                                    <td>
+                                                                        <select class="form-select rounded-3" @bind="enq.TechCapaBilities">
+                                                                            <option value="" disabled selected>Select Tech. CapaBilities</option>
+                                                                            <option value="adequate">Adequate</option>
+                                                                            <option value="nonadequate">Non Adequate</option>
 
-                                                                        <div class="col-2 text-center">
-                                                                            @if (enq.ItemId.HasValue && enq.ItemId > 0 && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
-                                                                            {
-                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                               Size="Size.Small"
-                                                                                               Color="Color.Primary"
-                                                                                               OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value))"
-                                                                                               Edge="Edge.End"
-                                                                                               Title=@($"This Item has attachment(s). Click to view.") />
-                                                                            }
-                                                                        </div>
+                                                                        </select>
+                                                                    </td>
+                                                                }
 
-                                                                        <ValidationMessage For="@(() => enq.ItemId)" />
-                                                                    </div>
-                                                                </td>
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.DelvryTrms)))
+                                                                {
+                                                                    <td>
+                                                                   
+                                                                        <InputText class="form-control rounded-3"
+                                                                                   @bind-Value="enq.DelvryTrms"
+                                                                                   maxlength="250"
+                                                                                   placeholder="Delivery Terms" />
+                                                                    </td>
+                                                                }
 
-                                                                <td>@enq.ItemName</td>
-                                                                <td>@enq.UOM</td>
-                                                                <td>@enq.HSNCode</td>
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ManHrReq)))
+                                                                {
+                                                                    <td>
+                                                                        <InputNumber class="form-control rounded-3"
+                                                                                     @bind-Value="enq.ManHrReq"
+                                                                                     maxlength="250"
+                                                                                     placeholder="Man Hr Requirement" />
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.RiskIfAny)))
+                                                                {
+                                                                    <td>
+                                                                        <select class="form-select rounded-3" @bind="enq.RiskIfAny">
+                                                                            <option value="" disabled selected>Select Risk If Any</option>
+                                                                            <option value="Yes">YES</option>
+                                                                            <option value="No">NO</option>
+                                                                            <option value="Modify">MODIFY</option>
+                                                                        </select>
+                                                                    </td>
+                                                                }
 
-                                                                <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.TypeOfProject">
-                                                                        <option value="" disabled selected>Select Type Project</option>
-                                                                        <option value="Manufacturing">Manufacturing</option>
-                                                                        <option value="Labour">Labour</option>
-                                                                        <option value="Development">Development</option>
-                                                                    </select>
-                                                                </td>
-                                                                <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.ToolRequired">
-                                                                        <option value="" disabled selected>Select Tool Req</option>
-                                                                        <option value="Yes">YES</option>
-                                                                        <option value="No">NO</option>
-                                                                        <option value="Modify">MODIFY</option>
-                                                                    </select>
-                                                                </td>
+                                                                @if (ShowColumn(nameof(ContractReviewSubVM.CustomerSplReq)))
+                                                                {
+                                                                    <td>
+                                                                        <InputText class="form-control rounded-3"
+                                                                                   @bind-Value="enq.SpclReqCustomer"
+                                                                                   maxlength="250"
+                                                                                   placeholder="Spcl. Requirment Customer" />
+                                                                    </td>
+                                                                }
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.Remarks)))
+                                                                {
+                                                                    <td>
+                                                                        <InputText class="form-control rounded-3"
+                                                                                   @bind-Value="enq.Remarks"
+                                                                                   maxlength="250"
+                                                                                   placeholder="Remarks" />
+                                                                    </td>
+                                                                }
 
-                                                                <td>
-                                                                    <InputText class="form-control rounded-3"
-                                                                               @bind-Value="enq.SpclReqOutsource"
-                                                                               maxlength="250"
-                                                                               placeholder="SpclReqOutsource" />
-                                                                </td>
+                                                                @if (ShowColumn(nameof(EnquiryFeasibilitySubVM.CompbltyConfm)))
+                                                                {
+                                                                    <td>
+                                                                        <select class="form-select rounded-3" @bind="enq.CompbltyConfm">
+                                                                            <option value="" disabled selected>Select Capability</option>
+                                                                            <option value="Capable">Capable</option>
+                                                                            <option value="Out Of Scope">Out Of Scope</option>
 
-                                                                <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.TechCapaBilities">
-                                                                        <option value="" disabled selected>Select Tech. CapaBilities</option>
-                                                                        <option value="adequate">Adequate</option>
-                                                                        <option value="nonadequate">Non Adequate</option>
+                                                                        </select>
+                                                                    </td>
+                                                                }
 
-                                                                    </select>
-                                                                </td>
-
-                                                                <td>
-                                                                   @*  <select class="form-select rounded-3" @bind="enq.DelvryTrms">
-                                                                        <option value="" disabled selected>Select Terms</option>
-
-                                                                    </select> *@
-                                                                    <InputText class="form-control rounded-3"
-                                                                               @bind-Value="enq.DelvryTrms"
-                                                                               maxlength="250"
-                                                                               placeholder="Delivery Terms" />
-                                                                </td>
-                                                                <td>
-                                                                    <InputNumber class="form-control rounded-3"
-                                                                                 @bind-Value="enq.ManHrReq"
-                                                                                 maxlength="250"
-                                                                                 placeholder="Man Hr Requirement" />
-                                                                </td>
-                                                                <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.RiskIfAny">
-                                                                        <option value="" disabled selected>Select Risk If Any</option>
-                                                                        <option value="Yes">YES</option>
-                                                                        <option value="No">NO</option>
-                                                                        <option value="Modify">MODIFY</option>
-                                                                    </select>
-                                                                </td>
-                                                                <td>
-                                                                    <InputText class="form-control rounded-3"
-                                                                               @bind-Value="enq.SpclReqCustomer"
-                                                                               maxlength="250"
-                                                                               placeholder="Spcl. Requirment Customer" />
-                                                                </td>
-                                                                <td>
-                                                                    <InputText class="form-control rounded-3"
-                                                                               @bind-Value="enq.Remarks"
-                                                                               maxlength="250"
-                                                                               placeholder="Remarks" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.CompbltyConfm">
-                                                                        <option value="" disabled selected>Select Capability</option>
-                                                                        <option value="Capable">Capable</option>
-                                                                        <option value="Out Of Scope">Out Of Scope</option>
-
-                                                                    </select>
-                                                                </td>
+                                                                
                                                             </tr>
                                                         }
                                                     }
@@ -728,6 +866,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+            await LoadColumns();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -1242,5 +1381,35 @@ else
             await LoggingService.LogDeveloperError(ex, "ApplyToAll");
             await _JS.ToastrError("Failed to update all items.");
         }
+    }
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(EnquiryFeasibilitySubVM.SlNo))) count++;
+        if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(EnquiryFeasibilitySubVM.ItemName))) count++;
+        if (ShowColumn(nameof(EnquiryFeasibilitySubVM.UOM))) count++;
+        if (ShowColumn(nameof(EnquiryFeasibilitySubVM.HSNCode))) count++;
+
+        return count;
+    }
+    private int GetRemainingFooterColumns()
+    {
+        int totalVisible = Columns.Count(x => x.IsVisible);
+
+        int usedColumns = 0;
+
+        return Math.Max(0, usedColumns + 1);
     }
 }

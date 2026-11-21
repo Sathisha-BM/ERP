@@ -484,32 +484,36 @@ else
                                                         </div>
                                                     </div>
 
-                                                    <div class="col-12">
-                                                        <div class="form-floating">
-                                                            <select class="form-select rounded-3" value="@Items.HSNCode" id="HSNCode" @onchange="OnHSNCodeChanged">
-                                                                <option value="">-- Select HSN Code --</option>
-                                                                @foreach (var hsn in _hsnMasters)
-                                                                {
-                                                                    <option value="@hsn.HSNcode">@hsn.HSNcode</option>
-                                                                }
-                                                            </select>
-                                                            <label for="HSNCode">HSN Code</label>
-                                                            <ValidationMessage For="@(() => Items.HSNCode)" />
-                                                        </div>
+                                                   <div class="col-12">
+                                                        <MudAutocomplete T="string"
+                                                                         Label="HSN Code"
+                                                                         Value="@Items.HSNCode"
+                                                                         ValueChanged="OnHSNCodeSelected"
+                                                                         SearchFunc="SearchHsnCodes"
+                                                                         Dense="true"
+                                                                         Variant="Variant.Outlined"
+                                                                         Placeholder="Search or Select HSN Code"
+                                                                         Clearable="true"
+                                                                         MaxItems="100"
+                                                                         Class="w-100" />
+
+                                                        <ValidationMessage For="@(() => Items.HSNCode)" />
                                                     </div>
 
                                                     <div class="col-12">
-                                                        <div class="form-floating">
-                                                            <select class="form-select rounded-3" value="@Items.SACCode" id="SACCode" @onchange="OnSACCodeChanged">
-                                                                <option value="">-- Select SAC Code --</option>
-                                                                @foreach (var hsn in _hsnMasters)
-                                                                {
-                                                                    <option value="@hsn.HSNcode">@hsn.HSNcode</option>
-                                                                }
-                                                            </select>
-                                                            <label for="SACCode">SAC Code</label>
-                                                            <ValidationMessage For="@(() => Items.SACCode)" />
-                                                        </div>
+                                                        <MudAutocomplete T="string"
+                                                                         Label="SAC Code"
+                                                                         Value="@Items.SACCode"
+                                                                         ValueChanged="OnSACCodeSelected"
+                                                                         SearchFunc="SearchHsnCodes"
+                                                                         Dense="true"
+                                                                         Variant="Variant.Outlined"
+                                                                         Placeholder="Search or Select SAC Code"
+                                                                         Clearable="true"
+                                                                         MaxItems="100"
+                                                                         Class="w-100" />
+
+                                                        <ValidationMessage For="@(() => Items.SACCode)" />
                                                     </div>
 
                                                     <div class="accordion mb-3" id="transportAccordion">
@@ -2943,6 +2947,8 @@ else
     private string MasterModalTitle = "";
 
 
+    private CancellationTokenSource? _searchCancellationTokenSource;
+
     //-------------------------------------------------------------
     [SupplyParameterFromQuery(Name = "customId")]
     public string? CustomId { get; set; }
@@ -3366,33 +3372,38 @@ else
 
     #region HSN or SAC
 
-    private async Task OnHSNCodeChanged(ChangeEventArgs e)
+    private async Task OnHSNCodeSelected(string? selectedCode)
     {
         try
         {
-            var selectedCode = e?.Value?.ToString() ?? "";
+            selectedCode ??= "";
+
             Items.HSNCode = selectedCode;
             Items.IsServcS = selectedCode.StartsWith("99") ? "Y" : "N";
         }
         catch (Exception ex)
         {
-            await _logger.LogDeveloperError(ex, "Error in OnHSNCodeChanged in Item Upsert");
+            await _logger.LogDeveloperError(
+                ex, "Error in OnHSNCodeSelected in Item Upsert");
         }
     }
 
-    private async Task OnSACCodeChanged(ChangeEventArgs e)
+    private async Task OnSACCodeSelected(string? selectedCode)
     {
         try
         {
-            var selectedCode = e?.Value?.ToString() ?? "";
+            selectedCode ??= "";
+
             Items.SACCode = selectedCode;
             Items.IsServcL = selectedCode.StartsWith("99") ? "Y" : "N";
         }
         catch (Exception ex)
         {
-            await _logger.LogDeveloperError(ex, "Error in OnSACCodeChanged in Item Upsert");
+            await _logger.LogDeveloperError(
+                ex, "Error in OnSACCodeSelected in Item Upsert");
         }
     }
+
 
     #endregion
 
@@ -6442,11 +6453,18 @@ else
     {
         try
         {
+
             Items.ItemCode = e.Value?.ToString() ?? string.Empty;
+
+              _searchCancellationTokenSource?.Cancel();
+              _searchCancellationTokenSource?.Dispose();
+
+              _searchCancellationTokenSource = new CancellationTokenSource();
+
 
             if (!string.IsNullOrWhiteSpace(Items.ItemCode))
             {
-                await SearchItemCodesAsync(Items.ItemCode);
+                await SearchItemCodesAsync(Items.ItemCode, _searchCancellationTokenSource.Token);
             }
             else
             {
@@ -6456,6 +6474,9 @@ else
             }
 
 
+        }catch (OperationCanceledException)
+        {
+            
         }
         catch (Exception ex)
         {
@@ -6472,17 +6493,31 @@ else
     }
 
 
-    private async Task SearchItemCodesAsync(string? searchText)
+    private async Task SearchItemCodesAsync(string? searchText,CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(searchText))
+        try
         {
-            MatchingItems.Clear();
-            ShowItemSuggestions = false;
-            return;
-        }
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                MatchingItems.Clear();
+                ShowItemSuggestions = false;
+                return;
+            }
 
-        MatchingItems = await itemService.SearchItemsByCodeAsync(searchText);
-        ShowItemSuggestions = MatchingItems.Any();
+            var results = await itemService.SearchItemsByCodeAsync(searchText,cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            MatchingItems = results;
+            ShowItemSuggestions = MatchingItems.Any();
+
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in SearchItemCodesAsync");
+            await _js.ToastrError("An error occurred while searching for item codes.");
+            
+        }
     }
 
     private async Task SelectItemCode(Item item)

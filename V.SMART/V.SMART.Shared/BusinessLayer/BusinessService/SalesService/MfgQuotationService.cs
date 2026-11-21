@@ -573,11 +573,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     // 🔹 Get last number with locking from repository
                     if (!entity.IsRevisionNo)
                     {
-                        var NextNumber = await _unitOfWork.MfgQuotes.GetLastQuoteNoAsync(entity.Suffix);
-                        entity.QuoteNo = NextNumber;
+                        entity.QuoteNo = await _unitOfWork.MfgQuotes.GetLastQuoteNoAsync(entity.Suffix);
                     }
-
-                    entity.QuoteNo = quoteVM.QuoteNo;
+                    else
+                    {
+                        entity.QuoteNo = quoteVM.QuoteNo;
+                    }
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.MfgQuoteSub = quoteVM.MfgQuoteSubVM.Select(s => _mapper.Map<MfgQuoteSub>(s)).ToList();

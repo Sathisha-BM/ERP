@@ -887,7 +887,43 @@ else
                             <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
 
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+
                                     <span class="fw-bold fs-6">Item Details</span>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    type="button"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false">
+                                                <i class="bi bi-layout-three-columns me-1"></i>
+                                                Columns
+                                            </button>
+
+                                            <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                 style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                {
+                                                    <div class="form-check mb-1" @key="col">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               id="column_@col.Title"
+                                                               checked="@col.IsVisible"
+                                                               @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                        <label class="form-check-label small"
+                                                               for="column_@col.Title">
+                                                            @col.Title
+                                                        </label>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+
+                                    </div>
+
                                     <div class="d-flex align-items-center gap-2">
                                         <!-- Discount Toggle -->
                                         <div class="d-flex align-items-center">
@@ -917,21 +953,51 @@ else
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
                                             <thead class="custom-blue">
                                                 <tr>
-                                                    <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:200px;">Item Code</th>
-                                                    <th style="width:170px;">Item Name</th>
-                                                    <th style="width:60px;">UOM</th>
-                                                    <th style="width:90px;">HSNCODE</th>
-                                                    <th style="width:120px;">Qty</th>
-                                                    <th style="width:120px;">Price</th>
-                                                    <th style="width:130px;">Gross Amount</th>
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.SlNo)))
+                                                    {
+                                                        <th style="width:50px;">Sl.No</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.ItemCode)))
+                                                    {
+                                                        <th style="width:200px;">Item Code</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.ItemName)))
+                                                    {
+                                                        <th style="width:170px;">Item Name</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.MeasureUnit)))
+                                                    {
+                                                        <th style="width:60px;">UOM</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.HsnCode)))
+                                                    {
+                                                        <th style="width:90px;">HSNCODE</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.Qty)))
+                                                    {
+                                                        <th style="width:120px;">Qty</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.UnitPrice)))
+                                                    {
+                                                        <th style="width:120px;">Price</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.LineGross)))
+                                                    {
+                                                        <th style="width:130px;">Gross Amount</th>
+                                                    }
 
                                                     @if (!ExpInvVMs.IsItemWiseDiscAmtOrPerReq)
                                                     {
-                                                        <th style="width:110px;">Disc %</th>
-                                                        <th style="width:110px;">Disc Amt</th>
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountPercent)))
+                                                        {
+                                                            <th style="width:110px;">Disc %</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
+                                                        {
+                                                            <th style="width:110px;">Disc Amt</th>
+                                                        }
                                                     }
-                                                    else
+                                                    else if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
                                                     {
                                                         <th style="width:110px;">Disc Amt</th>
                                                     }
@@ -940,56 +1006,104 @@ else
                                                     {
                                                         @if (SelectedCustomer?.BusiType == "Local")
                                                         {
-                                                            <th style="width:110px;">CGST %</th>
-                                                            <th style="width:110px;">SGST %</th>
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineCGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">CGST %</th>
+                                                            }
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineSGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">SGST %</th>
+                                                            }
                                                         }
-                                                        else if(SelectedCustomer?.BusiType == "InterState")
+                                                        else if (SelectedCustomer?.BusiType == "InterState")
+                                                        {
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
+                                                            {
+                                                                <th style="width:110px;">IGST %</th>
+                                                            }
+                                                        }
+
+                                                        @if (ExpInvVMs.IsTaxRequired && ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
                                                         {
                                                             <th style="width:110px;">IGST %</th>
                                                         }
-                                                        if(ExpInvVMs.IsTaxRequired)
-                                                        {
-                                                              <th style="width:110px;">IGST %</th>
-                                                        }
-                                                        
                                                     }
 
-                                                    
-
-                                                    <th style="width:130px;">Basic Amount</th>
-                                                    <th style="width:200px;">Remarks</th>
-                                                    @if(!ExpInvVMs.DcCumInv)
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.LineBasicAmount)))
                                                     {
-                                                        <th style="width:110px;"> Dc Bal Qty</th>
-                                                        <th style="width:110px;">Ref Dc No.</th>
-                                                        <th style="width:110px;">Ref Dc Date</th>
+                                                        <th style="width:130px;">Basic Amount</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.Remarks)))
+                                                    {
+                                                        <th style="width:200px;">Remarks</th>
+                                                    }
+
+                                                    @if (!ExpInvVMs.DcCumInv)
+                                                    {
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.DcBalQty)))
+                                                        {
+                                                            <th style="width:110px;">Dc Bal Qty</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.RefDcNo)))
+                                                        {
+                                                            <th style="width:110px;">Ref Dc No.</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.RefDcDate)))
+                                                        {
+                                                            <th style="width:110px;">Ref Dc Date</th>
+                                                        }
                                                     }
                                                     else
                                                     {
-                                                        <th style="width:110px;">Stock Qty</th>
-                                                        <th style="width:110px;"> PO Bal Qty</th>
-                                                        <th style="width:110px;">Ref PO No.</th>
-                                                        <th style="width:110px;">Ref PO Date</th>
-                                                        <th style="width:110px;">Type Of PO</th>
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.StockQty)))
+                                                        {
+                                                            <th style="width:110px;">Stock Qty</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.PoBalQty)))
+                                                        {
+                                                            <th style="width:110px;">PO Bal Qty</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.RefPoNo)))
+                                                        {
+                                                            <th style="width:110px;">Ref PO No.</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.RefPoDate)))
+                                                        {
+                                                            <th style="width:110px;">Ref PO Date</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.TypeOfPo)))
+                                                        {
+                                                            <th style="width:110px;">Type Of PO</th>
+                                                        }
                                                     }
 
-                                                    <th style="width:150px;">Cost-Center</th>
-
-                                                    <th style="width:150px;">Weight/Piece</th>
-                                                    <th style="width:150px;">Packing Details</th>
-                                                    @if (ExpInvVMs?.ExpSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.CostId)))
                                                     {
-                                                        <th style="width:150px;">CreditNote No.</th>
-                                                        <th style="width:150px;">CreditNote Date</th>
+                                                        <th style="width:150px;">Cost-Center</th>
                                                     }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.WeightPerPiece)))
+                                                    {
+                                                        <th style="width:150px;">Weight/Piece</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(ExpInvSubVM.PackateDetails)))
+                                                    {
+                                                        <th style="width:150px;">Packing Details</th>
+                                                    }
+
+                                                    @if (ExpInvVMs?.ExpSubInvVMs?.Any(x => x?.CreditNos != null && x.CreditNos.Count > 0) == true)
+                                                    {
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.CreditNos)))
+                                                        {
+                                                            <th style="width:150px;">CreditNote No.</th>
+                                                        }
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.CreditDates)))
+                                                        {
+                                                            <th style="width:150px;">CreditNote Date</th>
+                                                        }
+                                                    }
+
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                     
-
-
-                                                   @*  @if (!ExpInvVMs.IsCancel)
-                                                    {
-                                                        <th style="width:130px;">Item Cancel</th>
-                                                    } *@
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                 </tr>
                                             </thead>
 
@@ -997,174 +1111,233 @@ else
 
                                                 @if (ExpInvVMs.ExpSubInvVMs != null && ExpInvVMs.ExpSubInvVMs.Any())
                                                 {
-                                                @foreach (var subitem in ExpInvVMs.ExpSubInvVMs)
-                                                {
-                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
-                                                        <td>@subitem.SlNo</td>
+                                                    @foreach (var subitem in ExpInvVMs.ExpSubInvVMs)
+                                                    {
+                                                        <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
 
-                                                        <!-- Item Code + Attachments -->
-                                                        <td>
-                                                            <div class="row g-1 align-items-center">
-                                                                <div class="col-10">
-                                                                        @subitem.ItemCode
-                                                                </div>
-                                                                <div class="col-2 text-center">
-                                                                    @if (subitem.ItemId!=0 && subitem.ItemId > 0
-                                                                            && attachmentCounts.TryGetValue(subitem.ItemId, out var count) && count > 0)
-                                                                    {
-                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                        Size="Size.Small"
-                                                                                        Color="Color.Primary"
-                                                                                        OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId, count))"
-                                                                                        Edge="Edge.End"
-                                                                                        Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                    }
-                                                                </div>
-                                                            </div>
-                                                        </td>
-
-                                                        <td>@subitem.ItemName</td>
-                                                        <td>@subitem.MeasureUnit</td>
-                                                        <td>@subitem.HsnCode</td>
-
-                                                        <!-- Qty -->
-                                                        <td>
-
-                                                            @if (subitem.IsEditable)
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.SlNo)))
                                                             {
-                                                                  <input type="number"
-                                                                           class="form-control form-control-sm"
-                                                                           step="any"
-                                                                           placeholder="Qty"
-                                                                           title="Enter Quantity"
-                                                                           @bind="subitem.Qty"
-                                                                           @bind:event="oninput"
-                                                                           @onchange="@(e => OnQtyChange(e, subitem))"  />
-                                                                <ValidationMessage For="@(() => subitem.Qty)" />
+                                                                <td>@subitem.SlNo</td>
                                                             }
-                                                            else
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.ItemCode)))
                                                             {
-                                                                <span>@subitem.Qty</span>
+                                                                <td>
+                                                                    <div class="row g-1 align-items-center">
+                                                                        <div class="col-10">
+                                                                            @subitem.ItemCode
+                                                                        </div>
+                                                                        <div class="col-2 text-center">
+                                                                            @if (subitem.ItemId != 0 && subitem.ItemId > 0
+                                                                                && attachmentCounts.TryGetValue(subitem.ItemId, out var count) && count > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId, count))"
+                                                                                               Edge="Edge.End"
+                                                                                               Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                            }
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
                                                             }
-                                                        </td>
 
-                                                        <!-- Unit Price -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.ItemName)))
                                                             {
-                                                                <input type="number" class="form-control form-control-sm"  step="any" placeholder="Price" title="Enter Unit Price"
-                                                                        @bind="subitem.UnitPrice" @bind:event="oninput"
-                                                                        @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
-                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                <td>@subitem.ItemName</td>
                                                             }
-                                                            else
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.MeasureUnit)))
                                                             {
-                                                                @FormatDecimal(subitem.UnitPrice)
+                                                                <td>@subitem.MeasureUnit</td>
                                                             }
-                                                        </td>
 
-                                                        <!-- Line Gross -->
-                                                        <td>@FormatDecimal(subitem.LineGross)</td>
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.HsnCode)))
+                                                            {
+                                                                <td>@subitem.HsnCode</td>
+                                                            }
 
-                                                        <!-- Discount -->
-                                                        @if (!ExpInvVMs.IsItemWiseDiscAmtOrPerReq)
-                                                        {
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number" class="form-control form-control-sm"  step="any" placeholder="Disc %" title="Enter Discount %"
-                                                                            @bind="subitem.LineDiscountPercent" @bind:event="oninput"
-                                                                            @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
-                                                                    <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @FormatDecimal(subitem.LineDiscountPercent)
-                                                                }
-                                                            </td>
-                                                            <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
-                                                        }
-                                                        else
-                                                        {
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number" class="form-control form-control-sm" step="any" placeholder="Disc Amt" title="Enter Discount Amount"
-                                                                            @bind="subitem.LineDiscountAmount" @bind:event="oninput"
-                                                                            @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
-                                                                    <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @FormatDecimal(subitem.LineDiscountAmount)
-                                                                }
-                                                            </td>
-                                                        }
-
-                                                        <!-- Taxes -->
-                                                        @if (SelectedCustomer?.TaxValidate == false)
-                                                        {
-                                                            @if (SelectedCustomer?.BusiType == "Local")
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.Qty)))
                                                             {
                                                                 <td>
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <select class="form-select form-select-sm" @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                            <option value="" disabled selected>CGST %</option>
-                                                                            @foreach (var rate in CommonConstants.GSTRates)
-                                                                            {
-                                                                                <option value="@rate">@rate</option>
-                                                                            }
-                                                                        </select>
+                                                                        <input type="number"
+                                                                               class="form-control form-control-sm"
+                                                                               step="any"
+                                                                               placeholder="Qty"
+                                                                               title="Enter Quantity"
+                                                                               @bind="subitem.Qty"
+                                                                               @bind:event="oninput"
+                                                                               @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                        <ValidationMessage For="@(() => subitem.Qty)" />
                                                                     }
                                                                     else
                                                                     {
-                                                                        @FormatDecimal(subitem.LineCGSTRate)
-                                                                    }
-                                                                </td>
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <select class="form-select form-select-sm" @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                            <option value="" disabled selected>SGST %</option>
-                                                                            @foreach (var rate in CommonConstants.GSTRates)
-                                                                            {
-                                                                                <option value="@rate">@rate</option>
-                                                                            }
-                                                                        </select>
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @FormatDecimal(subitem.LineSGSTRate)
+                                                                        <span>@subitem.Qty</span>
                                                                     }
                                                                 </td>
                                                             }
-                                                            else if (SelectedCustomer?.BusiType == "InterState")
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.UnitPrice)))
                                                             {
                                                                 <td>
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <select class="form-select form-select-sm" @bind="subitem.LineIGSTRate" @bind:event="oninput"
-                                                                                @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)'>
-                                                                            <option value="" disabled selected>IGST %</option>
-                                                                            @foreach (var rate in CommonConstants.IGSTRates)
-                                                                            {
-                                                                                <option value="@rate">@rate</option>
-                                                                            }
-                                                                        </select>
+                                                                        <input type="number"
+                                                                               class="form-control form-control-sm"
+                                                                               step="any"
+                                                                               placeholder="Price"
+                                                                               title="Enter Unit Price"
+                                                                               @bind="subitem.UnitPrice"
+                                                                               @bind:event="oninput"
+                                                                               @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
+                                                                        <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                                     }
                                                                     else
                                                                     {
-                                                                        @FormatDecimal(subitem.LineIGSTRate)
+                                                                        @FormatDecimal(subitem.UnitPrice)
                                                                     }
                                                                 </td>
                                                             }
-                                                            @if(ExpInvVMs.IsTaxRequired)
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineGross)))
                                                             {
-                                                                <td>
+                                                                <td>@FormatDecimal(subitem.LineGross)</td>
+                                                            }
+
+                                                            @if (!ExpInvVMs.IsItemWiseDiscAmtOrPerReq)
+                                                            {
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountPercent)))
+                                                                {
+                                                                    <td>
                                                                         @if (subitem.IsEditable)
                                                                         {
-                                                                            <select class="form-select form-select-sm" @bind="subitem.LineIGSTRate" @bind:event="oninput"
+                                                                            <input type="number"
+                                                                                   class="form-control form-control-sm"
+                                                                                   step="any"
+                                                                                   placeholder="Disc %"
+                                                                                   title="Enter Discount %"
+                                                                                   @bind="subitem.LineDiscountPercent"
+                                                                                   @bind:event="oninput"
+                                                                                   @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
+                                                                            <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @FormatDecimal(subitem.LineDiscountPercent)
+                                                                        }
+                                                                    </td>
+                                                                }
+
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
+                                                                {
+                                                                    <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                                }
+                                                            }
+                                                            else if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <input type="number"
+                                                                               class="form-control form-control-sm"
+                                                                               step="any"
+                                                                               placeholder="Disc Amt"
+                                                                               title="Enter Discount Amount"
+                                                                               @bind="subitem.LineDiscountAmount"
+                                                                               @bind:event="oninput"
+                                                                               @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
+                                                                        <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @FormatDecimal(subitem.LineDiscountAmount)
+                                                                    }
+                                                                </td>
+                                                            }
+
+                                                            @if (SelectedCustomer?.TaxValidate == false)
+                                                            {
+                                                                @if (SelectedCustomer?.BusiType == "Local")
+                                                                {
+                                                                    @if (ShowColumn(nameof(ExpInvSubVM.LineCGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                    <option value="" disabled selected>CGST %</option>
+                                                                                    @foreach (var rate in CommonConstants.GSTRates)
+                                                                                    {
+                                                                                        <option value="@rate">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineCGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
+
+                                                                    @if (ShowColumn(nameof(ExpInvSubVM.LineSGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                    <option value="" disabled selected>SGST %</option>
+                                                                                    @foreach (var rate in CommonConstants.GSTRates)
+                                                                                    {
+                                                                                        <option value="@rate">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineSGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
+                                                                }
+                                                                else if (SelectedCustomer?.BusiType == "InterState")
+                                                                {
+                                                                    @if (ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
+                                                                    {
+                                                                        <td>
+                                                                            @if (subitem.IsEditable)
+                                                                            {
+                                                                                <select class="form-select form-select-sm"
+                                                                                        @bind="subitem.LineIGSTRate"
+                                                                                        @bind:event="oninput"
+                                                                                        @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)'>
+                                                                                    <option value="" disabled selected>IGST %</option>
+                                                                                    @foreach (var rate in CommonConstants.IGSTRates)
+                                                                                    {
+                                                                                        <option value="@rate">@rate</option>
+                                                                                    }
+                                                                                </select>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @FormatDecimal(subitem.LineIGSTRate)
+                                                                            }
+                                                                        </td>
+                                                                    }
+                                                                }
+
+                                                                @if (ExpInvVMs.IsTaxRequired && ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
+                                                                {
+                                                                    <td>
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <select class="form-select form-select-sm"
+                                                                                    @bind="subitem.LineIGSTRate"
+                                                                                    @bind:event="oninput"
                                                                                     @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)'>
                                                                                 <option value="" disabled selected>IGST %</option>
                                                                                 @foreach (var rate in CommonConstants.IGSTRates)
@@ -1177,134 +1350,158 @@ else
                                                                         {
                                                                             @FormatDecimal(subitem.LineIGSTRate)
                                                                         }
+                                                                    </td>
+                                                                }
+                                                            }
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineBasicAmount)))
+                                                            {
+                                                                <td>@FormatDecimal(subitem.LineBasicAmount)</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.Remarks)))
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <InputText @bind-Value="subitem.Remarks"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Enter Remarks" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.Remarks
+                                                                    }
                                                                 </td>
                                                             }
-                                                        }
 
-                                                        
-
-                                                        <!-- Basic Amount -->
-                                                        <td>@FormatDecimal(subitem.LineBasicAmount)</td>
-
-                                                        <!-- Remarks -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (!ExpInvVMs.DcCumInv)
                                                             {
-                                                                <InputText @bind-Value="subitem.Remarks" class="form-control form-control-sm" placeholder="Enter Remarks" />
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.DcBalQty)))
+                                                                {
+                                                                    <td>@subitem.DcBalQty</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.RefDcNo)))
+                                                                {
+                                                                    <td>@subitem.RefDcNo</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.RefDcDate)))
+                                                                {
+                                                                    <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                                }
                                                             }
                                                             else
                                                             {
-                                                                @subitem.Remarks
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.StockQty)))
+                                                                {
+                                                                    <td class="text-danger">@subitem.StockQty</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.PoBalQty)))
+                                                                {
+                                                                    <td>@subitem.PoBalQty</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.RefPoNo)))
+                                                                {
+                                                                    <td>@subitem.RefPoNo</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.RefPoDate)))
+                                                                {
+                                                                    <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.TypeOfPo)))
+                                                                {
+                                                                    <td>General Po</td>
+                                                                }
                                                             }
-                                                        </td>
-                                                        @if(!ExpInvVMs.DcCumInv)
-                                                        {
-                                                             <!-- Ref Enquiry -->
-                                                            <td>@subitem.DcBalQty</td>
-                                                            <td>@subitem.RefDcNo</td>
-                                                            <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
-                                                        }
-                                                        else
-                                                        {
-                                                            <td class="text-danger">@subitem.StockQty</td>
-                                                            <td>@subitem.PoBalQty</td>
-                                                            <td>@subitem.RefPoNo</td>
-                                                            <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
-                                                            <td>General Po</td> 
-                                                        }
 
-
-                                                        <!-- Cost Center -->
-                                                        <td>
-                                                            @if (subitem.IsEditable && (subitem.RefDcSubId == 0 || subitem.RefDcSubId == null) && subitem.Qty == subitem.BalQty)
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.CostId)))
                                                             {
-                                                                <select class="form-select form-select-sm" 
-                                                                    value="@subitem.CostId"
-                                                                    @onchange="(e => OnCostCenterChanged(e, subitem))">
-                                                                    <option value="">select CostCentre</option>
-                                                                    @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                        !ExpInvVMs.ExpSubInvVMs.Any(r => r != subitem && r.CostId == c.Id)))
+                                                                <td>
+                                                                    @if (subitem.IsEditable && (subitem.RefDcSubId == 0 || subitem.RefDcSubId == null) && subitem.Qty == subitem.BalQty)
                                                                     {
-                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
+                                                                        <select class="form-select form-select-sm"
+                                                                                value="@subitem.CostId"
+                                                                                @onchange="(e => OnCostCenterChanged(e, subitem))">
+                                                                            <option value="">select CostCentre</option>
+                                                                            @foreach (var cost in CostCenterVMs.Where(c =>
+                                                                                !ExpInvVMs.ExpSubInvVMs.Any(r => r != subitem && r.CostId == c.Id)))
+                                                                            {
+                                                                                <option value="@cost.Id">@cost.ProjectNo</option>
+                                                                            }
+                                                                        </select>
+                                                                        <ValidationMessage For="@(() => subitem.CostId)" />
                                                                     }
-                                                                </select>
-                                                                <ValidationMessage For="@(() => subitem.CostId)" />
+                                                                    else
+                                                                    {
+                                                                        @subitem.ProjectNo
+                                                                    }
+                                                                </td>
                                                             }
-                                                            else
+
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.PartWeight)))
                                                             {
-                                                                @subitem.ProjectNo
+                                                                <td>@subitem.PartWeight</td>
                                                             }
-                                                        </td>
 
-                                                        <td>
-                                                               @subitem.PartWeight
-                                                        </td>
-                                                        <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.PackateDetails)))
                                                             {
-                                                                <InputText @bind-Value="subitem.PackateDetails" class="form-control form-control-sm" placeholder="Packate Details" />
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <InputText @bind-Value="subitem.PackateDetails"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Packate Details" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.PackateDetails
+                                                                    }
+                                                                </td>
                                                             }
-                                                            else
+
+                                                            @if (subitem.CreditNos?.Count > 0)
                                                             {
-                                                                @subitem.PackateDetails
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.CreditNos)))
+                                                                {
+                                                                    <td>@string.Join(", ", subitem.CreditNos)</td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.CreditDates)))
+                                                                {
+                                                                    <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
+                                                                }
                                                             }
-                                                        </td>
 
+                                                            <td class="freeze-last-col text-end">
 
-                                                        @if(subitem.CreditNos.Count>0)
-                                                        {
-                                                             <td>@string.Join(", ", subitem.CreditNos)</td>
-                                                             <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
-                                                        }
-                                                       
-
-
-
-                                                       @*  @if (!ExpInvVMs.IsCancel)
-                                                        {
-                                                            <td class="text-center align-middle">
-                                                                <div class="form-check form-switch d-flex justify-content-center">
-                                                                    <InputCheckbox @bind-Value="subitem.ItemCancel"
-                                                                    @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                    class="form-check-input border border-2 shadow-lg 
-                                                                                        focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                </div>
-                                                                <ValidationMessage For="@(() => subitem.ItemCancel)"
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
+                                                                @if (!ExpInvVMs.IsCancel)
+                                                                {
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                                @onclick="async () => await SaveRow(subitem)">
+                                                                            <i class="bi bi-check-lg"></i>
+                                                                        </button>
+                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                                @onclick="async () => await CancelEdit(subitem, ExpInvVMs)">
+                                                                            <i class="bi bi-x-lg"></i>
+                                                                        </button>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                                @onclick="async () => await EditRowAsync(subitem)">
+                                                                            <i class="bi bi-pencil"></i>
+                                                                        </button>
+                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                                @onclick="async () => await RemoveRow(subitem)">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    }
+                                                                }
                                                             </td>
-                                                        }
- *@
-                                                        <!-- Action Buttons -->
-                                                        <td class="freeze-last-col text-end">
-                                                            @if (!ExpInvVMs.IsCancel)
-                                                            {
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                            @onclick="async () => await SaveRow(subitem)">
-                                                                        <i class="bi bi-check-lg"></i>
-                                                                    </button>
-                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                            @onclick="async () => await CancelEdit(subitem, ExpInvVMs)">
-                                                                        <i class="bi bi-x-lg"></i>
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
-                                                                        <i class="bi bi-pencil"></i>
-                                                                    </button>
-                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                            @onclick="async () => await RemoveRow(subitem)">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
-                                                                }
-                                                            }
-                                                        </td>
-                                                    </tr>
-                                                }
+                                                            
+                                                        </tr>
+                                                    }
                                                 }
                                                 else
                                                 {
@@ -1322,46 +1519,124 @@ else
                                             <!-- Totals -->
                                             @if (ExpInvVMs.ExpSubInvVMs?.Any() == true)
                                             {
-                                                <tfoot class="table-warning text-dark">
+                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="6" class="text-end fw-bold">Totals:</td>
-                                                        <td>@ExpInvVMs.TotalQty</td>
-                                                        <td>Avg: @FormatDecimal(ExpInvVMs.AvgUnitPrice)</td>
-                                                        <td>@FormatDecimal(ExpInvVMs.TotalLineGross)</td>
+                                                        @{
+                                                            int totalColumnsBeforeQty = 0;
+
+                                                            if (ShowColumn(nameof(ExpInvSubVM.SlNo))) totalColumnsBeforeQty++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.ItemCode))) totalColumnsBeforeQty++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.ItemName))) totalColumnsBeforeQty++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.MeasureUnit))) totalColumnsBeforeQty++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.HsnCode))) totalColumnsBeforeQty++;
+                                                        }
+
+                                                        @if (totalColumnsBeforeQty > 0)
+                                                        {
+                                                            <td colspan="@totalColumnsBeforeQty" class="text-end fw-bold">
+                                                                Totals:
+                                                            </td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.Qty)))
+                                                        {
+                                                            <td>@ExpInvVMs.TotalQty</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.UnitPrice)))
+                                                        {
+                                                            <td>Avg: @FormatDecimal(ExpInvVMs.AvgUnitPrice)</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.LineGross)))
+                                                        {
+                                                            <td>@FormatDecimal(ExpInvVMs.TotalLineGross)</td>
+                                                        }
 
                                                         @if (!ExpInvVMs.IsItemWiseDiscAmtOrPerReq)
                                                         {
-                                                            <td></td>
-                                                            <td>@FormatDecimal(ExpInvVMs.TotalLineDiscountAmount)</td>
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountPercent)))
+                                                            {
+                                                                <td></td>
+                                                            }
+                                                            @if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
+                                                            {
+                                                                <td>@FormatDecimal(ExpInvVMs.TotalLineDiscountAmount)</td>
+                                                            }
                                                         }
-                                                        else
+                                                        else if (ShowColumn(nameof(ExpInvSubVM.LineDiscountAmount)))
                                                         {
                                                             <td>@FormatDecimal(ExpInvVMs.TotalLineDiscountAmount)</td>
                                                         }
 
                                                         @if (SelectedCustomer?.TaxValidate == false)
                                                         {
-                                                            @if(SelectedCustomer?.BusiType == "Local")
+                                                            @if (SelectedCustomer?.BusiType == "Local")
+                                                            {
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.LineCGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.LineSGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
+                                                            }
+                                                            else if (SelectedCustomer?.BusiType == "InterState")
+                                                            {
+                                                                @if (ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
+                                                                {
+                                                                    <td></td>
+                                                                }
+                                                            }
+
+                                                            @if (ExpInvVMs.IsTaxRequired && ShowColumn(nameof(ExpInvSubVM.LineIGSTRate)))
                                                             {
                                                                 <td></td>
-                                                                <td></td>
-
                                                             }
-                                                            else if(SelectedCustomer?.BusiType == "InterState")
-                                                            {
-                                                                <td></td>
-
-                                                            }
-
                                                         }
 
-                                                        <td>@FormatDecimal(ExpInvVMs.TotalLineBasicAmount)</td>
-                                                       @if(ExpInvVMs?.ExpSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                        @if (ShowColumn(nameof(ExpInvSubVM.LineBasicAmount)))
                                                         {
-                                                             <td colspan="11"></td>
+                                                            <td>@FormatDecimal(ExpInvVMs.TotalLineBasicAmount)</td>
+                                                        }
 
-                                                        }else{
-                                                             <td colspan="7"></td>
+                                                        @{
+                                                            int remainingColumns = 0;
+
+                                                            if (ShowColumn(nameof(ExpInvSubVM.Remarks))) remainingColumns++;
+
+                                                            if (!ExpInvVMs.DcCumInv)
+                                                            {
+                                                                if (ShowColumn(nameof(ExpInvSubVM.DcBalQty))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.RefDcNo))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.RefDcDate))) remainingColumns++;
+                                                            }
+                                                            else
+                                                            {
+                                                                if (ShowColumn(nameof(ExpInvSubVM.StockQty))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.PoBalQty))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.RefPoNo))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.RefPoDate))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.TypeOfPo))) remainingColumns++;
+                                                            }
+
+                                                            if (ShowColumn(nameof(ExpInvSubVM.CostId))) remainingColumns++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.PartWeight))) remainingColumns++;
+                                                            if (ShowColumn(nameof(ExpInvSubVM.PackateDetails))) remainingColumns++;
+
+                                                            if (ExpInvVMs?.ExpSubInvVMs?.Any(x => x?.CreditNos?.Count > 0) == true)
+                                                            {
+                                                                if (ShowColumn(nameof(ExpInvSubVM.CreditNos))) remainingColumns++;
+                                                                if (ShowColumn(nameof(ExpInvSubVM.CreditDates))) remainingColumns++;
+                                                            }
+
+                                                            if (ShowColumn("Action")) remainingColumns++;
+                                                        }
+
+                                                        @if (remainingColumns > 0)
+                                                        {
+                                                            <td colspan="@remainingColumns"></td>
                                                         }
                                                     </tr>
                                                 </tfoot>
@@ -2006,6 +2281,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+             await LoadColumns();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -4184,6 +4460,47 @@ else
         
              await _js.ToastrError("Something went wrong: " + ex.Message);
         }
+    }
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(ExpInvSubVM.SlNo))) count++;
+        
+        if (ShowColumn(nameof(ExpInvSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.ItemName))) count++;
+
+        if (ShowColumn(nameof(ExpInvSubVM.HsnCode))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.MeasureUnit))) count++;
+
+
+        return count;
+    }
+    
+    private int GetRemainingFooterColumns()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(ExpInvSubVM.Remarks))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.RefDcNo))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.RefDcDate))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.RefPoNo))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.RefPoDate))) count++;
+        if (ShowColumn(nameof(ExpInvSubVM.CostId))) count++;
+
+        
+
+        return count;
     }
 
 }

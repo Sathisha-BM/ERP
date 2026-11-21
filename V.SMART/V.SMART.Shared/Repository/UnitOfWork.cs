@@ -117,6 +117,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRe
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISharadaRouteCardRepository;
 using V.SMART.Shared.Repository.IRepository.ISettingsRepository;
 using V.SMART.Shared.Repository.IRepository.IUtilitiesRepository;
 using V.SMART.Shared.Repository.MaintenanceRepository.BreakdownMaintenanceRepository;
@@ -177,6 +178,7 @@ using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesDCRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesEnquiry;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesFesibilityRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesPoRepository;
+using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesRouteCardRepository;
 using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
@@ -524,6 +526,12 @@ namespace V.SMART.Shared.Repository
         public IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; private set; }
 
         public IHeatTreatmentSubProcessRepository HeatTreatmentSubProcessRepositorys { get; private set; }
+
+        public ISharadaRoueCardRepository SharadaRoutecards { get; private set; }
+
+        public ISharadaRoueCardSubRepository SharadaRoutecardSubs { get; private set; }
+
+
 
         #region Raj Fish Udupi
         public IVendorCategoryRepository VendorCategories { get; private set; }
@@ -904,6 +912,10 @@ namespace V.SMART.Shared.Repository
             RiskAnalysisReportSub = new RiskAnalysisReportSubRepository(_db, loggingService, currentUserService);
 
             HeatTreatmentSubProcessRepositorys = new HeatTreatmentSubProcessRepository(_db, loggingService, currentUserService);
+
+            SharadaRoutecards = new SharadaRouteCardRepository(_db, loggingService, currentUserService);
+
+            SharadaRoutecardSubs = new SharadaRouteCardSubRepository(_db, loggingService, currentUserService);
 
 
             #region Raj Fish Udupi

@@ -166,11 +166,11 @@ else
                 </div>
 
                 <!-- Grid -->
-                @if (ItemVMs.Any())
+                @if (FilteredItemVMs.Any())
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="ItemVMs.AsQueryable()"
+                        <QuickGrid Items="FilteredItemVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Any(c => c.IsVisible))
@@ -507,6 +507,32 @@ else
                                     Export Item's
 
                                 </button>
+                                @if (showHiddenItems)
+                                {
+
+                                    <div class="input-group input-group-sm" style="width:250px;">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-search"></i>
+                                        </span>
+
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Search hidden/inactive items..."
+                                               @bind="itemSearchText"
+                                               @bind:event="oninput" />
+
+                                        @if (!string.IsNullOrWhiteSpace(itemSearchText))
+                                        {
+                                            <button class="btn btn-outline-secondary"
+                                                    type="button"
+                                                    @onclick="() => itemSearchText = string.Empty">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                    
+                                }
+                                
 
                             </div>
 
@@ -552,8 +578,9 @@ else
 
     public string searchValues = "";
 
-    private int totalItems;
+   
     private int pageSize { get; set; } = 10;
+    private int totalItems;
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
     public List<GridColumn> Columns { get; set; } = new();
@@ -575,6 +602,8 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
    
+
+    
 
 
     //--------------------------------------------------------------------------------
@@ -787,45 +816,54 @@ else
     {
         try
         {
-            var result = await itemService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize,
-                filters: SearchFilters);
+            var result = await itemService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters,
+                showHiddenItems: showHiddenItems
+            );
 
-            ItemVMs = result.Items.Where(h=>!h.Hide).ToList();
-            TempItemVMs = ItemVMs.ToList();
-            HideItemVMs = result.Items;
-            if (ItemVMs != null)
-            {
-                foreach (var item in ItemVMs)
-                {
-                    if (item.ItemId > 0)
-                    {
-                        attachmentCounts[item.ItemId] = await itemService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+            HideItemVMs = result.Items.ToList();
 
-                        item.AssignedCustomerName = await itemService.GetAssignedCustomer(item.ItemId);
-
-                        item.DrawingImage = await itemService.GetDrawingPath(item.ItemId);
-
-                        //Sathish
-                        var drawingstatus = await itemService.GetDrawingStatus(item.ItemId);
-
-                        // Completed / Pending check
-                        if (!string.IsNullOrWhiteSpace(item.Remarks) && item.Remarks.Length > 2 && item.TotalArea > 0 && drawingstatus)
-                        {
-                            item.Status = "Completed";
-                        }
-                        else
-                        {
-                            item.Status = "Pending";
-                        }
-                    }
-                }
-            }
+            ItemVMs = HideItemVMs.ToList();
 
             totalItems = result.TotalCount;
+
+            // Load additional item details
+            foreach (var item in ItemVMs)
+            {
+                if (item.ItemId <= 0)
+                    continue;
+
+                attachmentCounts[item.ItemId] =
+                    await itemService.GetCorrespondenceAttachmentsCountAsync(
+                        item.ItemId, "Item");
+
+                item.AssignedCustomerName =
+                    await itemService.GetAssignedCustomer(item.ItemId);
+
+                item.DrawingImage =
+                    await itemService.GetDrawingPath(item.ItemId);
+
+                var drawingstatus =
+                    await itemService.GetDrawingStatus(item.ItemId);
+
+                item.Status =
+                    !string.IsNullOrWhiteSpace(item.Remarks)
+                    && item.Remarks.Length > 2
+                    && item.TotalArea > 0
+                    && drawingstatus
+                        ? "Completed"
+                        : "Pending";
+            }
+
+            await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading categories in Itemlist");
+            await LoggingService.LogDeveloperError(
+                ex, "Error loading items in Item List");
+
             await _js.ToastrError("Failed to load Items.");
         }
     }
@@ -1227,6 +1265,32 @@ else
         .ToList();
     }
 
+    // private async Task OnStatusChanged(ChangeEventArgs e)
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+
+    //         SearchFilters = new();
+    //         selectedStatus = e.Value?.ToString() ?? "";
+
+    //         ItemVMs = TempItemVMs.Where(x => selectedStatus == "" || x.Status == selectedStatus).ToList();
+
+
+    //         currentPage = 1;
+
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Sales Order List");
+    //         await _js.ToastrError("Failed to Load Sales Order List filters.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         try
@@ -1236,16 +1300,23 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-            ItemVMs = TempItemVMs.Where(x => selectedStatus == "" || x.Status == selectedStatus).ToList();
-
-
             currentPage = 1;
 
+            await LoadItems();
+
+            // Apply Completed / Pending filter to the loaded page
+            ItemVMs = ItemVMs
+                .Where(x =>
+                    string.IsNullOrWhiteSpace(selectedStatus) ||
+                    x.Status == selectedStatus)
+                .ToList();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Sales Order List");
-            await _js.ToastrError("Failed to Load Sales Order List filters.");
+            await LoggingService.LogDeveloperError(
+                ex, "Error OnStatusChanged in Item List");
+
+            await _js.ToastrError("Failed to Load Item List filters.");
         }
         finally
         {
@@ -1253,24 +1324,59 @@ else
         }
     }
 
+    // private async Task ToggleHiddenItems()
+    // {
+    //     try
+    //     {
+    //         if (!showHiddenItems)
+    //         {
+    //             ItemVMs = TempItemVMs;
+    //         }
+    //         else
+    //         {
+    //             ItemVMs = HideItemVMs.Where(h => h.Hide).ToList();
+    //         }
+
+    //     }
+    //     catch (Exception ex)
+    //     {
+            
+    //         throw;
+    //     }
+    // }
+
     private async Task ToggleHiddenItems()
     {
         try
         {
-            if (!showHiddenItems)
-            {
-                ItemVMs = TempItemVMs;
-            }
-            else
-            {
-                ItemVMs = HideItemVMs.Where(h => h.Hide).ToList();
-            }
+            currentPage = 1;
+            itemSearchText = string.Empty;
 
+            await LoadItems();
         }
         catch (Exception ex)
         {
-            
-            throw;
+            await LoggingService.LogDeveloperError(
+                ex, "Error ToggleHiddenItems in Item List");
+
+            await _js.ToastrError("Failed to Load Hidden Items.");
         }
     }
+
+    private string itemSearchText = string.Empty;
+
+    private IEnumerable<ItemVM> FilteredItemVMs =>
+        (ItemVMs ?? new List<ItemVM>())
+        .Where(x =>
+            string.IsNullOrWhiteSpace(itemSearchText) ||
+            (x.ItemCode ?? string.Empty).Contains(
+                itemSearchText, StringComparison.OrdinalIgnoreCase) ||
+            (x.ItemName ?? string.Empty).Contains(
+                itemSearchText, StringComparison.OrdinalIgnoreCase) ||
+            (x.CategoryName ?? string.Empty).Contains(
+                itemSearchText, StringComparison.OrdinalIgnoreCase));
+
+
+   
+
 }

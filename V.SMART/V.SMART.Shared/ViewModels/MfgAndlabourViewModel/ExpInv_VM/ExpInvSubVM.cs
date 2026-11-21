@@ -6,9 +6,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 {
+    [ScreenMapping("Export Invoice")]
     public class ExpInvSubVM: ICalculationDocumentSubItem, IValidatableObject
     {
         public int ExpInvSubId { get; set; }

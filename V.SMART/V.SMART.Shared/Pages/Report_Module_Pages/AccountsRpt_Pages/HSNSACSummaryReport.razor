@@ -310,8 +310,221 @@ else
                                 
                                    
                                     <div class="table-responsive" style="height:500px; overflow-y:auto; overflow-x:auto;">
+                                        
+                                        <table class="table table-bordered table-hover table-striped align-middle mb-0">
 
-                                            <table class="table table-bordered table-hover table-striped align-middle mb-0">
+                                            <thead class="table-heading position-sticky top-0 z-3">
+                                                <tr>
+                                                    @if (IsColumnVisible("SlNo"))
+                                                    {
+                                                        <th>SlNo.</th>
+                                                    }
+
+                                                    @if (SelectedReportType == "Sales")
+                                                    {
+                                                        @if (IsColumnVisible("Customer"))
+                                                        {
+                                                            <th>Customer</th>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        @if (IsColumnVisible("Vendor"))
+                                                        {
+                                                            <th>Vendor/Supplier</th>
+                                                        }
+                                                    }
+
+                                                    @if (IsColumnVisible("InvoiceNo"))
+                                                    {
+                                                        <th>Invoice No</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("InvoiceDate"))
+                                                    {
+                                                        <th>Invoice Date</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("Type"))
+                                                    {
+                                                        <th>Type</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("PartNo"))
+                                                    {
+                                                        <th>Part No</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("PartName"))
+                                                    {
+                                                        <th>Part Name</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("HSNCode"))
+                                                    {
+                                                        <th>HSN Code</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("UOM"))
+                                                    {
+                                                        <th>UOM</th>
+                                                    }
+
+                                                    @if (IsColumnVisible("Qty"))
+                                                    {
+                                                        <th>Qty</th>
+                                                    }
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                @if (FilteredHSNSumData != null && FilteredHSNSumData.Any())
+                                                {
+                                                    @foreach (var item in FilteredHSNSumData)
+                                                    {
+                                                        <tr>
+                                                            @if (IsColumnVisible("SlNo"))
+                                                            {
+                                                                <td class="text-center">@item.SlNo</td>
+                                                            }
+
+                                                            @if (SelectedReportType == "Sales")
+                                                            {
+                                                                @if (IsColumnVisible("Customer"))
+                                                                {
+                                                                    <td>@item.Customer</td>
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                @if (IsColumnVisible("Vendor"))
+                                                                {
+                                                                    <td>@item.Customer</td>
+                                                                }
+                                                            }
+
+                                                            @if (IsColumnVisible("InvoiceNo"))
+                                                            {
+                                                                <td>@item.InvoiceNo</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("InvoiceDate"))
+                                                            {
+                                                                <td>@item.InvoiceDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("Type"))
+                                                            {
+                                                                <td>
+                                                                    <span class="badge px-3 py-2 text-white"
+                                                                          style="@(item.Type == "Sales"
+                                                                              ? "background:linear-gradient(135deg,#4F46E5,#5e435d);"
+                                                                              : item.Type == "LABOUR"
+                                                                              ? "background:linear-gradient(135deg,#F59E0B,#FBBF24);"
+                                                                              : item.Type == "EXPORT"
+                                                                              ? "background:linear-gradient(135deg,#10B981,#6d90b9);"
+                                                                              : item.Type == "PURCHASE"
+                                                                              ? "background:linear-gradient(135deg,#06B6D4,#22D3EE);"
+                                                                              : item.Type == "SUBCONTRACT"
+                                                                              ? "background:linear-gradient(135deg,#EF4444,#5c73b9);"
+                                                                              : "background:linear-gradient(135deg,#6B7280,#9CA3AF);")">
+                                                                        @item.Type
+                                                                    </span>
+                                                                </td>
+                                                            }
+
+                                                            @if (IsColumnVisible("PartNo"))
+                                                            {
+                                                                <td>@item.PartNo</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("PartName"))
+                                                            {
+                                                                <td>@item.PartName</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("HSNCode"))
+                                                            {
+                                                                <td>@item.HSNCode</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("UOM"))
+                                                            {
+                                                                <td>@item.UOM</td>
+                                                            }
+
+                                                            @if (IsColumnVisible("Qty"))
+                                                            {
+                                                                <td class="text-end">
+                                                                    @item.Qty?.ToString("N2")
+                                                                </td>
+                                                            }
+                                                        </tr>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <tr>
+                                                        <td colspan="10" class="text-center text-muted">
+                                                            No records found.
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+
+                                            @if (FilteredHSNSumData != null && FilteredHSNSumData.Any())
+                                            {
+                                                int visibleColumns = 0;
+
+                                                if (IsColumnVisible("SlNo"))
+                                                    visibleColumns++;
+
+                                                if (SelectedReportType == "Sales")
+                                                {
+                                                    if (IsColumnVisible("Customer"))
+                                                        visibleColumns++;
+                                                }
+                                                else
+                                                {
+                                                    if (IsColumnVisible("Vendor"))
+                                                        visibleColumns++;
+                                                }
+
+                                                if (IsColumnVisible("InvoiceNo")) visibleColumns++;
+                                                if (IsColumnVisible("InvoiceDate")) visibleColumns++;
+                                                if (IsColumnVisible("Type")) visibleColumns++;
+                                                if (IsColumnVisible("PartNo")) visibleColumns++;
+                                                if (IsColumnVisible("PartName")) visibleColumns++;
+                                                if (IsColumnVisible("HSNCode")) visibleColumns++;
+                                                if (IsColumnVisible("UOM")) visibleColumns++;
+                                                if (IsColumnVisible("Qty")) visibleColumns++;
+
+                                                int totalColspan = visibleColumns -
+                                                (IsColumnVisible("Qty") ? 1 : 0);
+
+                                                <tfoot class="table-warning fw-bold">
+                                                    <tr>
+                                                        @if (totalColspan > 0)
+                                                        {
+                                                            <td colspan="@totalColspan" class="text-end">
+                                                                Total :
+                                                            </td>
+                                                        }
+
+                                                        @if (IsColumnVisible("Qty"))
+                                                        {
+                                                            <td class="text-end">
+                                                                @FilteredHSNSumData.Sum(x => x.Qty ?? 0).ToString("N2")
+                                                            </td>
+                                                        }
+                                                    </tr>
+                                                </tfoot>
+                                            }
+                                        </table>
+
+
+                                            @* <table class="table table-bordered table-hover table-striped align-middle mb-0">
 
                                             <thead class="table-heading position-sticky top-0 z-3">
 
@@ -320,10 +533,19 @@ else
                                                     {
                                                         <th>SlNo.</th>
                                                     }
-                                                    @if (IsColumnVisible("Customer"))
+                                                    @if (SelectedReportType == "Sales")
                                                     {
-                                                        <th>Customer</th>
+                                                        @if (IsColumnVisible("Customer"))
+                                                        {
+                                                            <th>Customer</th>
+                                                        }
                                                     }
+                                                    else
+                                                    {
+                                                        
+                                                         <th>Vendor/Supplier</th>
+                                                    }
+
                                                     @if (IsColumnVisible("InvoiceNo"))
                                                     {
                                                         <th>Invoice No</th>
@@ -453,7 +675,7 @@ else
                                                         </tr>
                                                     </tfoot>
 
-                                                @* <tfoot class="table-warning fw-bold">
+                                                 <tfoot class="table-warning fw-bold">
                                                     <tr>
                                                         @{
                                                             int totalColspan = 0;
@@ -499,10 +721,10 @@ else
                                                         }
 
                                                     </tr>
-                                                </tfoot> *@
+                                                </tfoot> 
                                             }
 
-                                        </table>
+                                        </table> *@
 
                                     </div>
 
@@ -644,6 +866,7 @@ else
                 // ================= MAIN COLUMNS =================
                 new() { Title = "SlNo", Field = "SlNo", IsVisible = true, IsDetailColumn = false },
                 new() { Title = "Customer", Field = "Customer", IsVisible = true, IsDetailColumn = false },
+                new() { Title = "Vendor", Field = "Vendor", IsVisible = true, IsDetailColumn = false },
                 new() { Title = "Type", Field = "Type", IsVisible = true, IsDetailColumn = false },
                 new() { Title = "Invoice No.", Field = "InvoiceNo", IsVisible = true, IsDetailColumn = false },
                 new() { Title = "Invoice Date", Field = "InvoiceDate", IsVisible = true, IsDetailColumn = false },

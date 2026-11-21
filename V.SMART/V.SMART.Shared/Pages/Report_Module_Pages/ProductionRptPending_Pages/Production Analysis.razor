@@ -1348,19 +1348,18 @@ else
     // BREADCRUMBS
     // ============================================================
 
-    private List<PageHeader.BreadcrumbItem>
-        Production_AnalysisBreadcrumbs
+    private List<PageHeader.BreadcrumbItem>Production_AnalysisBreadcrumbs
     { get; set; } =
         new()
         {
             new PageHeader.BreadcrumbItem
             {
-                Text = "Reports"
+                Text = "Reports",Url="reports-home"
             },
 
             new PageHeader.BreadcrumbItem
             {
-                Text = "Production"
+                Text = "Production",Url="reports-home"
             },
 
             new PageHeader.BreadcrumbItem

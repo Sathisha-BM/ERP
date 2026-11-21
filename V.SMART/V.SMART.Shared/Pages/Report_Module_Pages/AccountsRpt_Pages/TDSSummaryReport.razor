@@ -263,10 +263,18 @@ else
                                                     {
                                                         <th>SlNo.</th>
                                                     }
-                                                    @if (IsColumnVisible("Customer"))
+                                                    @if (SelectedTopic == "Sales")
                                                     {
-                                                        <th>Customer</th>
+                                                        @if (IsColumnVisible("Customer"))
+                                                        {
+                                                            <th>Customer</th>
+                                                        }
                                                     }
+                                                    else
+                                                    {
+                                                        <th>Vendor/Supplier</th>
+                                                    }
+
                                                     @if (IsColumnVisible("InvoiceNo"))
                                                     {
                                                         <th>Invoice No</th>
@@ -348,7 +356,7 @@ else
                                                             }
                                                             @if (IsColumnVisible("InvoiceDate"))
                                                             {
-                                                                <td>@item.InvoiceDate</td>
+                                                                <td>@item.InvoiceDate?.ToString("dd/MM/yyyy")</td>
                                                             }
                                                             @if (IsColumnVisible("Type"))
                                                             {
@@ -389,7 +397,7 @@ else
                                                             }
                                                             @if (IsColumnVisible("CreditDebitNoteDate"))
                                                             {
-                                                                <td>@item.CreditDebitNoteDate</td>
+                                                                <td>@item.CreditDebitNoteDate?.ToString("dd/MM/yyyy")</td>
                                                             }
                                                             @if (IsColumnVisible("CreditDebitNoteAmt"))
                                                             {

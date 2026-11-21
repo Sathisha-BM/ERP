@@ -2485,6 +2485,13 @@ private string AttachDocType = "Correspondence";
             // =============================
             if (SubConGRNVMs.IsManual && issuedData.Any())
             {
+                // var selectedGroupIds = selectedItems
+                // .Where(x => x.ContainsKey("GroupId") && x["GroupId"] != null)
+                // .Select(x => (int?)Convert.ToInt32(x["GroupId"]))
+                // .Distinct()
+                // .ToList();
+                // foreach (var outItem in issuedData.Where(x => x.GroupId.HasValue && selectedGroupIds.Contains(x.GroupId)))
+                // {
                 foreach (var outItem in issuedData)
                 {
                     if (SubConGRNVMs.SubConGRNSubVMs
@@ -3366,7 +3373,6 @@ private string AttachDocType = "Correspondence";
     }
 
     private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
-
     {
         if (SubConGRNVMs.SubConGRNSubVMs == null)
             SubConGRNVMs.SubConGRNSubVMs = new List<SubConGRNSubVM>();
@@ -3694,124 +3700,125 @@ private string AttachDocType = "Correspondence";
 
     }
 
-    int slNo = 1;
-    foreach (var row in SubConGRNVMs.SubConGRNSubVMs)
-    {
-        row.SlNo = slNo++;
-    }
+            int slNo = 1;
+            foreach (var row in SubConGRNVMs.SubConGRNSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
 
-    StateHasChanged();
+            StateHasChanged();
 
     }
     catch (Exception ex)
     {
-    await logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
-    await _js.ToastrError("Error processing selected SCN Selected items.");
+        await logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+        await _js.ToastrError("Error processing selected SCN Selected items.");
     }
 }
-     private async Task OnPoCheckedChanged(PurchPoVM po,bool isChecked)
-     {
-         try  
-         {
-          po.IsSelected = isChecked;
 
-         var selectedPoIds = FilteredPos
-             .Where(p => p.IsSelected)
-             .Select(p => p.PoId)
-             .ToList();
+    private async Task OnPoCheckedChanged(PurchPoVM po,bool isChecked)
+    {
+        try  
+        {
+              po.IsSelected = isChecked;
 
-         if (selectedPoIds.Count > 0)
-         {
-             DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedPoIds,"PO",SubConGRNVMs.IsReturn);
+             var selectedPoIds = FilteredPos
+                 .Where(p => p.IsSelected)
+                 .Select(p => p.PoId)
+                 .ToList();
 
-             DcOuts = DcOuts
-                .GroupBy(x => x.DcId)
-                .Select(g => g.First())
-                .ToList();
-         }
-         else
-         {
-             DcOuts.Clear();
-         }
-           await InvokeAsync(StateHasChanged);
-         }
-           catch (Exception ex)
+             if (selectedPoIds.Count > 0)
+             {
+                 DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedPoIds,"PO",SubConGRNVMs.IsReturn);
+
+                 DcOuts = DcOuts
+                    .GroupBy(x => x.DcId)
+                    .Select(g => g.First())
+                    .ToList();
+             }
+             else
+             {
+                 DcOuts.Clear();
+             }
+               await InvokeAsync(StateHasChanged);
+             }
+        catch (Exception ex)
         {
             await logs.LogDeveloperError(ex, "OnPoCheckedChanged failed.");
             await _js.ToastrError("Error fetching Show OnPoCheckedChanged details.");
         }
 
-     }
+    }
 
-     private async Task OnDCCheckedChanged(SubConDcOutVM dc,bool isChecked)
-     {
+    private async Task OnDCCheckedChanged(SubConDcOutVM dc,bool isChecked)
+    {
          try
          {
-          dc.IsSelected = isChecked;
+            dc.IsSelected = isChecked;
 
-         var selectedGRNIds = FilteredDc
-             .Where(p => p.IsSelected)
-             .Select(p => p.DcId)
-             .ToList();
+             var selectedGRNIds = FilteredDc
+                 .Where(p => p.IsSelected)
+                 .Select(p => p.DcId)
+                 .ToList();
 
-         if (selectedGRNIds.Count > 0)
-         {
-             DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds,"GRN",false);
+             if (selectedGRNIds.Count > 0)
+             {
+                 DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds,"GRN",false);
 
-             DcOuts = DcOuts
-                .GroupBy(x => x.DcId)
-                .Select(g => g.First())
-                .ToList();
-         }
-         else
-         {
-             DcOuts.Clear();
-         }
+                 DcOuts = DcOuts
+                    .GroupBy(x => x.DcId)
+                    .Select(g => g.First())
+                    .ToList();
+             }
+             else
+             {
+                 DcOuts.Clear();
+             }
            await InvokeAsync(StateHasChanged);
 
          }
-        catch (Exception ex)
-        {
-        await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
-        await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
-        }
+         catch (Exception ex)
+         {
+            await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
+            await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
+         }
 
-     }
+    }
     bool IsAllPoSelected = false;
     bool IsAllGRNSelected = false;
-        public async Task ToggleAllPO(ChangeEventArgs e)
-        {
-            bool isChecked = (bool)e.Value;
-            IsAllPoSelected = isChecked;
+    public async Task ToggleAllPO(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        IsAllPoSelected = isChecked;
 
-            if (SubConGRNVMs.IsWithoutPoDc)
+        if (SubConGRNVMs.IsWithoutPoDc)
+        {
+            foreach (var dc in FilteredDc)
             {
-                foreach (var dc in FilteredDc)
-                {
-                    dc.IsSelected = isChecked;
-                    //await OnDCCheckedChanged(dc,isChecked);
-                }
+                dc.IsSelected = isChecked;
+                //await OnDCCheckedChanged(dc,isChecked);
+            }
         
-            }
-            else
-            {
-                foreach (var po in FilteredPos)
-                {
-                     po.IsSelected = isChecked;
-                    // await OnPoCheckedChanged(po,isChecked);
-
-                }
-           
-            }
-        } 
-        public async Task ToggleAllGRN(ChangeEventArgs e)
-        {
-            bool isChecked = (bool)e.Value;
-            IsAllGRNSelected = isChecked;
-
-            foreach (var Dcs in FilteredDc)
-                Dcs.IsSelected = isChecked;
         }
+        else
+        {
+            foreach (var po in FilteredPos)
+            {
+                    po.IsSelected = isChecked;
+                // await OnPoCheckedChanged(po,isChecked);
+
+            }
+           
+        }
+    } 
+    public async Task ToggleAllGRN(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        IsAllGRNSelected = isChecked;
+
+        foreach (var Dcs in FilteredDc)
+            Dcs.IsSelected = isChecked;
+    }
 
     #endregion
     private async Task GenerateAndOpenPdf()
@@ -3839,41 +3846,41 @@ private string AttachDocType = "Correspondence";
     }
 
     private async Task OpenProcessAttachmentButton(int subid, int count,string processName  )
-{
-    try
     {
-        if (subid == 0)
+        try
         {
-            await _js.ToastrWarning("Please select an ItemCode/Part No.!");
-            return;
-        }
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
 
-        if (count == 0)
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
         {
-            await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
-            return;
+            await logs.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
         }
-
-        AttachRefType = "ProcessFlowChart";
-        AttachRefId = subid;
-        AttachRefName = processName;
-        AttachDocType = "Correspondence";
-
-        ModalTitle = "Are you sure you want to Open this Attachments";
-        btnColor = "btn-success";
-        btnText = "Yes! Open";
-        confirmation = "OpenProcessFiles";
-
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
+        finally
+        {
+            isProcessing = false;
+        }
     }
-    catch (Exception ex)
-    {
-        await logs.LogDeveloperError(ex, "OpenAttachmentButton");
-        await _js.ToastrError("Error while opening attachments.");
-    }
-    finally
-    {
-        isProcessing = false;
-    }
-}
 }

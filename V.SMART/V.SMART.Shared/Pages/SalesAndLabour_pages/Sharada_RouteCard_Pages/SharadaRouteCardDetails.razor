@@ -1,0 +1,354 @@
+﻿@page "/sharadaroutecard/details/{RcId:int}"
+
+@using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SharadaRouteCardVM
+
+
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject IJSRuntime _JS
+@inject NavigationManager _navigation
+@inject IsharadaRoutecardService _routeCardService
+@inject ReportService reportService
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5"
+         style="max-width: 1000px;">
+
+        <!-- Company Details -->
+        <div class="row align-items-center mb-4 g-4">
+            <div class="col-12 col-lg-3 text-center">
+                @if (!string.IsNullOrEmpty(company?.LogoUrl))
+                {
+                    <img src="@company.LogoUrl"
+                         alt="Company Logo"
+                         class="img-fluid rounded-3"
+                         style="max-height:120px;" />
+                }
+            </div>
+
+            <div class="col-12 col-lg-9 text-lg-start text-center">
+                <h2 class="text-primary fw-bold mb-1">
+                    @company?.CompanyName
+                </h2>
+                <p class="text-muted mb-1">
+                    @company?.RegisteredAddress
+                </p>
+                <p class="text-muted mb-0">
+                    <strong>GST No:</strong> @(company?.GSTIN ?? "N/A")
+                </p>
+            </div>
+        </div>
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+
+        <!-- Customer and Document Details -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6">
+                <div class="card border-1 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
+                        Customer Details
+                    </div>
+
+                    <div class="card-body p-2 small">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <td style="width:40%">Name</td>
+                                    <td>@(RouteCardVM?.CustName ?? "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td>Customer ID</td>
+                                    <td>@RouteCardVM?.CustId</td>
+                                </tr>
+                                <tr>
+                                    <td>Contact Person</td>
+                                    <td>@(RouteCardVM?.KindofAttention ?? "N/A")</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card border-1 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
+                        Document Details
+                    </div>
+
+                    <div class="card-body p-2 small">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <td style="width:40%">Route Card No</td>
+                                    <td>@(RouteCardVM != null
+                                        ? $"{RouteCardVM.RCNo}{RouteCardVM.Suffix}"
+                                        : "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td>Route Card Date</td>
+                                    <td>@RouteCardVM?.RCDate.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                                <tr>
+                                    <td>No. of Items</td>
+                                    <td>@RouteCardVM?.NoOfItems</td>
+                                </tr>
+                                <tr>
+                                    <td>Remarks</td>
+                                    <td>@(RouteCardVM?.MainRemarks ?? "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td>Kind of Attention</td>
+                                    <td>@(RouteCardVM?.KindofAttention ?? "N/A")</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Route Card Items -->
+        <div class="card border-1 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
+                Route Card Items
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle text-center mb-0"
+                       style="min-width:1300px;">
+
+                    <thead>
+                        <tr>
+                            <th>Sl No</th>
+                            <th>Item Code</th>
+                            <th>Description</th>
+                            <th>UOM</th>
+                            <th>HSN</th>
+                            <th>Accept Qty</th>
+                            <th>Balance Qty</th>
+                            <th>Ref SCN No</th>
+                            <th>Ref GRN No</th>
+                            <th>Ref DC No</th>
+                            <th>Batch No</th>
+                            <th>Specification</th>
+                            <th>Remarks</th>
+                            <th>Item Cancel</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (RouteCardVM?.SharadaRouteCardSubs != null &&
+                             RouteCardVM.SharadaRouteCardSubs.Any())
+                        {
+                            @foreach (var item in RouteCardVM.SharadaRouteCardSubs)
+                            {
+                                <tr>
+                                    <td>@item.SlNo</td>
+                                    <td>@(item.ItemCode ?? "—")</td>
+                                    <td>@(item.ItemName ?? "—")</td>
+                                    <td>@(item.MeasureUnit ?? "—")</td>
+                                    <td>@(item.HSNCode ?? "—")</td>
+                                    <td>@FormatDecimal(item.AcceptQty)</td>
+                                    <td>@FormatDecimal(item.BalQty)</td>
+                                    <td>@(item.RefLabScnNo ?? "—")</td>
+                                    <td>@(item.RefGRNo ?? "—")</td>
+                                    <td>@(item.RefDcNo ?? "—")</td>
+                                    <td>@(item.BatchNo ?? "—")</td>
+                                    <td>@(item.Specification ?? "—")</td>
+                                    <td>@(item.Remark ?? "—")</td>
+                                    <td>@(item.ItemCancel ? "Yes" : "No")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="14" class="text-center text-muted">
+                                    No items found
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="card border-1 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-info-subtle fw-semibold p-2">
+                Route Card Status
+            </div>
+
+            <div class="card-body small">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <strong>Cancelled:</strong>
+                        @(RouteCardVM?.RouteCardCancel == true ? "Yes" : "No")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Short Closed:</strong>
+                        @(RouteCardVM?.ShortClose == true ? "Yes" : "No")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Completed:</strong>
+                        @(RouteCardVM?.RouteCardTally == true ? "Yes" : "No")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Authorized:</strong>
+                        @(RouteCardVM?.Authorized == true ? "Yes" : "No")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Approved By:</strong>
+                        @(RouteCardVM?.ApprovedBy ?? "N/A")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Created By:</strong>
+                        @(RouteCardVM?.CreatedBy ?? "N/A")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        @if (!isOtherScreen)
+        {
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="@($"/sharadaroutecard?currentPage={currentPage}")"
+                   class="btn btn-secondary rounded-3">
+                    <i class="bi bi-arrow-bar-left me-1"></i>
+                    Back To List
+                </a>
+
+
+
+                <a href="@($"/sharadaRouteCard/update/{RcId}")"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-pencil-square"></i>
+                    Modify
+                </a>
+
+                    <button class="btn btn-outline-success" @onclick="GenerateTagsprint">
+                    <i class="bi bi-printer"></i> Print
+                    </button>
+
+            </div>
+        }
+    </div>
+}
+
+@code {
+    protected override string ScreenName => "SharadaRouteCard";
+
+    [Parameter]
+    public int RcId { get; set; }
+
+    [Parameter]
+    public bool isOtherScreen { get; set; }
+
+    string? pdfBase64;
+
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+
+    private bool isProcessing { get; set; } = true;
+
+    private SharadaRouteCardVM RouteCardVM { get; set; } = new();
+
+    private Companydetails company { get; set; } = new();
+
+    private int Decimalplaces { get; set; } = 2;
+
+    private string FormatDecimal(decimal? value)
+    {
+        if (value == null)
+            return "0";
+
+        return Math.Round(value.Value, Decimalplaces)
+            .ToString($"N{Decimalplaces}");
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            company = await _routeCardService.GetCompanyDetailsAsync();
+
+            await LoadRouteCardDetails();
+
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Failed in OnInitializedAsync Sharada Route Card");
+
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadRouteCardDetails()
+    {
+        if (RcId <= 0)
+            return;
+
+        RouteCardVM = await _routeCardService.GetRouteCardByIdAsync(RcId)?? new SharadaRouteCardVM();
+
+        Decimalplaces = await _routeCardService.GetDecimalPlacesAsync();
+    }
+
+    private async Task GenerateTagsprint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var refScnSubId = RouteCardVM.SharadaRouteCardSubs?.FirstOrDefault()?.RefLabScnSubid;
+
+            var scnId = 0;
+
+            if (refScnSubId.HasValue)
+            {
+                scnId = await _unitOfWork.LabourSCNSubs
+                   .GetQueryable()
+                   .Where(x => x.SCNSubId == refScnSubId.Value)
+                   .Select(x => x.SCNId)
+                   .FirstOrDefaultAsync();
+            }
+
+            var pdfBytes = await reportService.Generate_Report(scnId, "LabGRNPrintingStickerLabel.frx", "GRNId", RouteCardVM.RouteCardCancel, "Tags", "Sp_Print_GRNDetailsLabelPrint");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Failed to generate tags print for Sharada Route Card");
+            await _JS.InvokeVoidAsync("alert", "Failed to generate tags print. Please try again later.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

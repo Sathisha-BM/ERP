@@ -100,5 +100,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
         Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
 
+
+        Task<List<Dictionary<string, object>>> GetRouteCardItemDetailsByCustId(int custId, int storeId);
+
+        Task<bool> BatchNoOption();
+
     }
 }
