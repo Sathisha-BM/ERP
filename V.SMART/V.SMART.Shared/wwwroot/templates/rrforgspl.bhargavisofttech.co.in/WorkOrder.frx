@@ -1,0 +1,214 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Created="11/14/2026 14:55:56" ReportInfo.Modified="11/20/2026 16:39:27" ReportInfo.CreatorVersion="2026.2.0.0">
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpagSBJhAq8NibV4KnnwAL+z3FQGZ0CavsZZtDl9t5M00IujHRGUGAjx48JICYOsfyYVwQ43kFG6O4k2SNKy+FTpaLebigrvpl425ZlMuy+/0Ah+PP+KntgYPebbvMPLzp7Owjrc2rbqQxiUIx+34ECLNJVpIULG2FHJtbIGlAhpnhGbhFi9CvExcrEawJSYvw3WRZBGhkC47MrvJUkXHcY=">
+      <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="PhoneNumber" DataType="System.String"/>
+        <Column Name="MobileNumber" DataType="System.String"/>
+        <Column Name="EmailId" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_WorkOrder" DataType="System.Int32" Enabled="true" TableName="Sp_Print_WorkOrder" SelectCommand="Sp_Print_WorkOrder">
+        <Column Name="PONo" DataType="System.String"/>
+        <Column Name="PODate" DataType="System.DateTime"/>
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="MaterialGrade" DataType="System.String"/>
+        <Column Name="Condition" DataType="System.String"/>
+        <Column Name="Temperature" DataType="System.String"/>
+        <Column Name="SoakTime" DataType="System.String"/>
+        <Column Name="CoolingMedium" DataType="System.String"/>
+        <Column Name="RequiredHardness" DataType="System.String"/>
+        <Column Name="specialRequirment" DataType="System.String"/>
+        <Column Name="StabdardRef" DataType="System.String"/>
+        <Column Name="ChemicalTest" DataType="System.String"/>
+        <Column Name="MechanicalTest" DataType="System.String"/>
+        <Column Name="UtTest" DataType="System.String"/>
+        <Column Name="WONO" DataType="System.String"/>
+        <ProcedureParameter Name="@poid" DataType="8" DefaultValue="1" Direction="Input"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="poid" DataType="System.String" AsString=""/>
+    <Parameter Name="CopyName" DataType="System.String" AsString=""/>
+  </Dictionary>
+  <ReportPage Name="Page1" PaperWidth="210.1" PaperHeight="296.9" RawPaperSize="9" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="718.58" Height="102.45">
+      <LineObject Name="Line1" Left="159.55" Top="-0.77" Height="92.31"/>
+      <LineObject Name="Line2" Left="497.02" Top="-0.9" Height="86.64"/>
+      <TextObject Name="Text1" Left="165.69" Top="14.45" Width="328.01" Height="36.27" Text="PLANNING    DEPARTMENT" Font="Arial, 16pt, style=Bold"/>
+      <TextObject Name="Text2" Left="192.83" Top="61.3" Width="260.29" Height="28.34" Text="WORK ORDER" HorzAlign="Center" Font="Arial, 16pt, style=Bold"/>
+      <LineObject Name="Line65" Left="160.17" Top="53.4" Width="334.77"/>
+      <LineObject Name="Line4" Left="2.63" Top="87.8" Width="715.55"/>
+      <TextObject Name="Text43" Left="1.58" Top="88.83" Width="715.34" Height="13.62" Fill.Color="Silver" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <LineObject Name="Line66" Left="3.5" Top="102.24" Width="715.55"/>
+      <LineObject Name="Line68" Left="499.47" Top="25.64" Width="216.61"/>
+      <LineObject Name="Line69" Left="499.2" Top="53.57" Width="216.61"/>
+      <LineObject Name="Line71" Left="608.09" Top="0.34" Height="83.89"/>
+      <TextObject Name="Text44" Left="501.21" Top="1.53" Width="94.5" Height="18.9" Text="Doc No." HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text45" Left="502.41" Top="26.05" Width="94.5" Height="18.9" Text="Issue No/ Dt:" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text46" Left="502.45" Top="56.24" Width="94.5" Height="18.9" Text="Rev No/Dt." HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text47" Left="27.3" Top="21.95" Width="105.52" Height="18.9" Text="Root Card No." HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="106.45" Width="718.58" Height="70.86">
+      <LineObject Name="Line3" Left="497.06" Top="-3.12" Height="52.92"/>
+      <TextObject Name="Text3" Left="5.63" Top="4.93" Width="103.98" Height="29.09" Text="Work Order No:" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text4" Left="505.21" Top="4.51" Width="57.49" Height="18.9" Text="Date:" Font="Arial, 10pt, style=Bold"/>
+      <LineObject Name="Line60" Left="159.62" Top="-1.36" Height="55.2"/>
+      <TextObject Name="Text49" Left="568.55" Top="1.86" Width="145.12" Height="44.57" Text="[Sp_Print_WorkOrder.PODate]" Format="Date" Format.Format="d" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text68" Left="164.81" Top="6.8" Width="312.19" Height="29.49" Text="[Sp_Print_WorkOrder.WONO]" Font="Bahnschrift, 10pt"/>
+      <LineObject Name="Line64" Left="2.38" Top="51.13" Width="715.22"/>
+      <TextObject Name="Text42" Left="0.59" Top="53.1" Width="716.6" Height="17.76" Fill.Color="Silver" Text="P.O.DETAILS" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <ChildBand Name="Child1" Top="181.31" Width="718.58" Height="382.84" CanBreak="true" Guides="593.46">
+        <LineObject Name="Line6" Left="1.27" Top="-1.16" Width="715.22"/>
+        <LineObject Name="Line7" Left="1.52" Top="28.66" Width="713.22"/>
+        <LineObject Name="Line8" Left="3.42" Top="52.16" Width="713.22"/>
+        <LineObject Name="Line9" Left="3.56" Top="74.97" Width="713.22"/>
+        <LineObject Name="Line15" Left="160.3" Top="1.02" Height="170.25"/>
+        <LineObject Name="Line16" Left="392.07" Top="1.27" Height="170.93"/>
+        <TextObject Name="Text5" Left="2.63" Top="5.23" Width="94.5" Height="18.9" Text="Customer Code:		&#13;&#10;" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text6" Left="3.64" Top="31.66" Width="94.5" Height="18.9" Text="PO No:		&#13;&#10;" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text7" Left="3.78" Top="55.45" Width="94.5" Height="18.9" Text="PO Date:		&#13;&#10;" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text8" Left="277.97" Top="8.04" Width="94.5" Height="18.9" Text="Delivery Date:		&#13;&#10;" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text9" Left="279.01" Top="32.72" Width="94.5" Height="18.9" Text="Order Qty:		&#13;&#10;" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text10" Left="4.85" Top="149.08" Width="94.5" Height="18.9" Text="Item		&#13;&#10;" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line18" Left="496.52" Top="1.13" Height="171.26"/>
+        <TextObject Name="Text11" Left="4.77" Top="98.81" Width="94.5" Height="18.9" Text="Input Wt:		&#13;&#10;" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text12" Left="4.44" Top="123.01" Width="94.5" Height="18.9" Text="Drawing / Part No:		&#13;&#10;" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text13" Left="2.6" Top="76.77" Width="94.5" Height="18.9" Text="TDC No:" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line19" Left="615.45" Top="1.26" Height="170.01"/>
+        <LineObject Name="Line20" Left="3.02" Top="281.22" Width="713.22"/>
+        <LineObject Name="Line21" Left="2.28" Top="306.49" Width="713.22"/>
+        <LineObject Name="Line22" Left="2.32" Top="332.11" Width="713.22"/>
+        <TextObject Name="Text14" Left="1.49" Top="258.97" Width="714.8" Height="19.95" Fill.Color="LightGray" Text="FORGING PARAMETERS	&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text15" Left="2.67" Top="196.89" Width="96.72" Height="18.9" Text="1.Forging Temperature:			&#13;&#10;" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text16" Left="3.43" Top="217.18" Width="171.56" Height="18.9" Text="2.QTC Details:" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text17" Left="3.3" Top="237.85" Width="225.19" Height="18.9" Text="3.Min. Forging Reduction Ratio:" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line23" Left="235.68" Top="195.23" Height="64.65"/>
+        <LineObject Name="Line24" Left="3.5" Top="359.28" Width="713.22"/>
+        <LineObject Name="Line54" Left="2.49" Top="97.38" Width="713.22"/>
+        <LineObject Name="Line55" Left="2.51" Top="121.27" Width="713.22"/>
+        <LineObject Name="Line56" Left="1.27" Top="147.19" Width="713.22"/>
+        <LineObject Name="Line57" Left="3.41" Top="257.82" Width="713.22"/>
+        <LineObject Name="Line58" Left="275.2" Top="0.88" Height="170.12"/>
+        <LineObject Name="Line72" Left="392.82" Top="194.35" Height="66.07"/>
+        <TextObject Name="Text50" Left="403.12" Top="194.35" Width="141.7" Height="18.9" Text="1.Chemical Test" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text51" Left="403.16" Top="216.97" Width="139.03" Height="18.9" Text="2.Mechanical Test:	&#13;&#10;" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text52" Left="404.28" Top="238.67" Width="140.93" Height="18.9" Text="3.UT Test	&#13;&#10;" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line73" Left="542.47" Top="194.34" Height="65.99"/>
+        <TextObject Name="Text53" Left="238.99" Top="196.14" Width="94.5" Height="18.9" Text="Yes" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text54" Left="239.08" Top="217.91" Width="94.5" Height="18.9" Text="Yes" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text55" Left="240.02" Top="238.99" Width="94.5" Height="18.9" Text="Yes" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text56" Left="544.84" Top="194.38" Width="171.93" Height="18.9" Text="[Sp_Print_WorkOrder.chemicalTest]" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text57" Left="543.56" Top="216.26" Width="171.93" Height="18.9" Text="[Sp_Print_WorkOrder.MechanicalTest]" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text58" Left="545.46" Top="238.59" Width="171.94" Height="18.9" Text="[Sp_Print_WorkOrder.MechanicalTest]" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line74" Left="2.37" Top="172.19" Width="713.22"/>
+        <LineObject Name="Line75" Left="2.26" Top="193.89" Width="713.22"/>
+        <LineObject Name="Line76" Left="2.26" Top="213.18" Width="713.22"/>
+        <LineObject Name="Line77" Left="4.53" Top="234.98" Width="713.22"/>
+        <TextObject Name="Text59" Left="4.08" Top="173.15" Width="429.21" Height="18.9" Fill.Color="DarkGray" Text="OPERATIONS" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text60" Left="391.97" Top="173.27" Width="324" Height="18.9" Fill.Color="DarkGray" Text="TESTS" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line78" Left="394.39" Top="286.29" Height="70.17"/>
+        <TextObject Name="Text61" Left="3.84" Top="282.59" Width="267.76" Height="18.9" Text="Forging Temperature:" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text62" Left="3.57" Top="311.85" Width="266.61" Height="18.9" Text="QTC Details:" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text63" Left="397.27" Top="285.01" Width="266.64" Height="18.9" Text="Min. Forging Reduction Ratio:" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text64" Left="3.48" Top="335.51" Width="396.62" Height="18.9" Text="Refer Forging temperature Guidelines(RRFPL/QAD/FT/25)" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text65" Left="398.37" Top="311.01" Width="434.4" Height="18.9" Text="Separte /Intergral /Sacrifical" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text66" Left="400.24" Top="337.88" Width="437.79" Height="18.9" Text="4.1 (Refer:RRFPL/PRD?WI/04)" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text69" Left="164.34" Top="6.19" Width="94.5" Height="18.9" Text="[Sp_Print_WorkOrder.CustName]" Font="Bahnschrift, 10pt"/>
+        <TextObject Name="Text70" Left="164.32" Top="32.38" Width="94.5" Height="18.9" Text="[Sp_Print_WorkOrder.PONo]" Font="Bahnschrift, 10pt"/>
+        <TextObject Name="Text71" Left="165.32" Top="57.09" Width="94.5" Height="18.9" Text="[Sp_Print_WorkOrder.PODate]" Format="Date" Format.Format="d" Font="Bahnschrift, 10pt"/>
+        <TextObject Name="Text77" Left="4.55" Top="361.62" Width="712.37" Height="21.22" Border.Lines="Bottom" Fill.Color="Gainsboro" Text="HEAT TREATMENT" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      </ChildBand>
+    </PageHeaderBand>
+    <ColumnHeaderBand Name="ColumnHeader1" Top="568.15" Width="718.58" Height="26.09" Guides="16.632,17.388,15.876,16.632">
+      <TextObject Name="Text20" Left="134.25" Top="-3.11" Width="131.79" Height="28.78" Border.Lines="Right, Bottom" Text="Temp.Deg Centgr	&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <TextObject Name="Text21" Left="267.39" Top="-3.1" Width="189.48" Height="27.78" Border.Lines="Bottom" Text="Soak Teme (Hrs)		&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <TextObject Name="Text22" Left="391.84" Top="-2.34" Width="136.23" Height="26.78" Border.Lines="Left, Right, Bottom" Text="Cooling Medium	&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <TextObject Name="Text23" Left="527.79" Top="-3.28" Width="191.63" Height="27.78" Border.Lines="Bottom" Text="Required Hardness (HBW)" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <TextObject Name="Text19" Left="2.13" Top="-4.14" Width="131.6" Height="25.3" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="CONDITION" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
+    </ColumnHeaderBand>
+    <DataBand Name="Data1" Top="598.24" Width="718.58" Height="32.1" DataSource="Sp_Print_WorkOrder">
+      <TextObject Name="Text72" Left="3.03" Top="-5" Width="130.88" Height="35.38" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_WorkOrder.Condition]" HorzAlign="Center" VertAlign="Center" Font="Bahnschrift, 10pt"/>
+      <TextObject Name="Text73" Left="134.38" Top="-3.46" Width="131.46" Height="35.06" Border.Lines="Right, Bottom" Text="[Sp_Print_WorkOrder.Temperature]" HorzAlign="Center" VertAlign="Center" Font="Bahnschrift, 10pt"/>
+      <TextObject Name="Text74" Left="265.72" Top="-2.24" Width="126.66" Height="33.78" Border.Lines="Right, Bottom" Text="[Sp_Print_WorkOrder.SoakTime]" VertAlign="Center" Font="Bahnschrift, 10pt"/>
+      <TextObject Name="Text75" Left="392.24" Top="-1.68" Width="135.78" Height="33.3" Border.Lines="Right, Bottom" Text="[Sp_Print_WorkOrder.CoolingMedium]" VertAlign="Center" Font="Bahnschrift, 10pt"/>
+      <TextObject Name="Text76" Left="528.22" Top="-2.2" Width="188.22" Height="34.3" Border.Lines="Bottom" Text="[Sp_Print_WorkOrder.RequiredHardness]" VertAlign="Center" Font="Bahnschrift, 10pt"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="634.34" Width="718.58" Height="173.15">
+      <TextObject Name="Text34" Left="3.03" Top="1.82" Width="712.59" Height="21.22" Fill.Color="Gainsboro" Text="SPECIAL REQUIREMENTS	" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <LineObject Name="Line42" Left="0.69" Top="24.14" Width="712.53"/>
+      <LineObject Name="Line43" Left="1.51" Top="42.87" Width="715.57"/>
+      <LineObject Name="Line44" Left="2.85" Top="86.52" Width="711.39"/>
+      <TextObject Name="Text35" Left="4.65" Top="87.29" Width="154.23" Height="21.94" Fill.Color="LightGray" Text="Planning		&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text36" Left="153.66" Top="87.47" Width="184.75" Height="20.8" Fill.Color="LightGray" Text="Q.C Dept.	&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text37" Left="316.01" Top="90.36" Width="240.3" Height="21.94" Fill.Color="LightGray" Text="  Production Dept.		&#13;&#10;" HorzAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text38" Left="476.33" Top="87.75" Width="197.96" Height="21.94" Fill.Color="LightGray" Text="Marketing Dept.		&#13;&#10;" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text39" Left="610.43" Top="87.72" Width="105.83" Height="21.94" Fill.Color="LightGray" Text="Authorised By		&#13;&#10;" HorzAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <LineObject Name="Line50" Left="146.64" Top="88.91" Height="58.85"/>
+      <LineObject Name="Line51" Left="317.92" Top="89.18" Height="57.48"/>
+      <LineObject Name="Line52" Left="474.73" Top="89.45" Height="58.72"/>
+      <LineObject Name="Line53" Left="604.41" Top="87.18" Height="62.61"/>
+      <LineObject Name="Line46" Left="2.27" Top="111.65" Width="712.92"/>
+      <LineObject Name="Line81" Left="3.81" Top="150.96" Width="714.81"/>
+      <TextObject Name="Text78" Left="372.7" Top="151.96" Width="229.08" Height="18.9" Text="Approved By:N.Raghunathan" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <TextObject Name="Text79" Left="3.81" Top="154.25" Width="229.08" Height="18.9" Text="Approved By:N.Raghunathan" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
+      <LineObject Name="Line83" Left="0.76" Top="63.56" Width="715.19"/>
+    </ReportSummaryBand>
+  </ReportPage>
+</Report>

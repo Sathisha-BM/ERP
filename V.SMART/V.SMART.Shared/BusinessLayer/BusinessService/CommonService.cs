@@ -308,7 +308,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         HandlingCharges = x.HandlingCharges,
                         ROL = x.ROL,
                         MOL = x.MOL,
-                        LotSize = x.LotSize
+                        LotSize = x.LotSize,
+                        Hide=x.Hide
 
                     })
                     .FirstOrDefaultAsync();

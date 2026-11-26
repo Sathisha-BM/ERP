@@ -29,6 +29,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public decimal POBalQty { get; set; }
 
         public string MaterialType { get; set; }
+        public decimal? ROL { get; set; }
 
 
 

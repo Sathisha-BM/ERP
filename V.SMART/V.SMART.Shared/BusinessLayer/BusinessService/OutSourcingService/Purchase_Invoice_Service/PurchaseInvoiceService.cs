@@ -32,6 +32,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using Microsoft.Data.SqlClient;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service
 {
@@ -44,6 +45,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
 
         public PurchaseInvoiceService(
             IUnitOfWork unitOfWork,
@@ -51,12 +53,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report)
+            IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
+            _messegeService = messegeService;
             _report = report;
             _mapper = mapper;
 
@@ -1115,7 +1119,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<PurchaseInvoiceVM> UpsertPurchaseInvoice(PurchaseInvoiceVM purchgInvoiceVM, int screenCode)
+        public async Task<PurchaseInvoiceVM> UpsertPurchaseInvoice(PurchaseInvoiceVM purchgInvoiceVM, int screenCode, string screenName)
         {
             if (purchgInvoiceVM == null)
                 throw new ArgumentNullException(nameof(purchgInvoiceVM));
@@ -1152,6 +1156,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         }
                     }
 
+                    string messageText = $"Purchase Invoice has been Created. For InvNo: {entity.InvNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Purchase Invoice Created.");
                 }
                 else
@@ -1170,6 +1177,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     entity.ModifiedDate = now;
 
                     await HandleChildUpdatesAsync(entity, purchgInvoiceVM.PurchaseInvoiceSubVMs, changes, screenCode);
+
+                    string messageText = $"Purchase Invoice has been Updated. For InvNo: {entity.InvNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Purchase Invoice Updated.");
                 }
@@ -1225,6 +1235,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, existingInvoice.IsAcptRejRewQtyRequired, "Purchase Invoice delete");
                 }
             }
+
+
 
             // ADD or UPDATE children
             foreach (var subVM in incomingSubVMs)
@@ -1362,16 +1374,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 string val = value.ToString().Trim();
 
-                //new("InvNo", "Invoice No", "text"),
-                // new("Vendor", "Vendor", "text"),
-                // new("ItemCode", "Item Code", "text"),
-                // new("ItemName", "Item Name", "text"),
-                // new("SCNNo", "SCN No.", "text"),
-                // new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled", "Short Closed" }),
-                // new("CreatedBy", "Created By", "text"),
-                // new("ModifieBy", "Modified By", "text"),
-                // new("FromDate", "From Date", "date"),
-                // new("ToDate", "To Date", "date")
+                
 
                 switch (field)
                 {
@@ -1398,7 +1401,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             );
                         }
 
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(val));
 
                     case "ItemName":

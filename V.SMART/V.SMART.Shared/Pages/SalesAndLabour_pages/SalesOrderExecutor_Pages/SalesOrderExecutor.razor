@@ -588,11 +588,20 @@ else
                                                 <span>Save</span>
                                             </button>
 
-                                            <button type="button"
-                                                    class="footer-btn save-btn">
-                                                <i class="bi bi-printer"></i>
-                                                <span>Print</span>
-                                            </button>
+                                            <div class="col-12 col-md-3">
+                                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                                    <i class="bi bi-printer me-1"></i>Print
+                                                </button>
+                                            </div>
+
+
+
+
+                                            <div class="col-12 col-md-3">
+                                                <button type="button" class="btn btn-info w-100 h-100" @onclick="ScopeOfWorkPrint">
+                                                    <i class="bi bi-printer me-1"></i>Scope Print
+                                                </button>
+                                            </div>
 
                                             <button type="button"
                                                     class="footer-btn cancel-btn"
@@ -654,6 +663,9 @@ else
     private bool ShowItemPanel = false;
 
     private string selectedRemark = string.Empty;
+
+    private string? pdfBase64;
+
 
     private List<string> GetDefaultConditions()
     {
@@ -926,9 +938,23 @@ else
             foreach (var item in data)
             {
                 worksheet.Cell(row, 1).Value = item.MfgPoSub.WoNO;
+                worksheet.Cell(row, 2).Value = item.MfgPoSub.WoNO;
                 worksheet.Cell(row, 3).Value = item.MfgPo.PONo;
                 worksheet.Cell(row, 4).Value = item.MfgPo.PODate;
+                worksheet.Cell(row, 5).Value = item.MfgPoSub.MaterialCode;
+                worksheet.Cell(row, 7).Value = item.Item.ItemCode;
                 //worksheet.Cell(row, 3).Value = item.;
+                worksheet.Cell(row, 8).Value = item.MfgPoSub.Weight;
+                worksheet.Cell(row, 9).Value = item.MfgPoSub.FinishSize;
+                worksheet.Cell(row, 10).Value = item.MfgPoSub.ProofSize;
+                worksheet.Cell(row, 11).Value = item.MfgPoSub.ForgingSize;
+
+                worksheet.Cell(row, 13).Value = item.MfgPoSub.UnitPrice;
+                worksheet.Cell(row, 14).Value = item.MfgPoSub.Qty;
+                worksheet.Cell(row, 15).Value = item.MfgPoSub.RateKg;
+                worksheet.Cell(row, 16).Value = item.MfgPoSub.DueDate;
+                worksheet.Cell(row, 18).Value = item.MfgPoSub.DSP;
+
                 row++;
             }
 
@@ -988,10 +1014,17 @@ else
             foreach (var item in data)
             {
                 worksheet.Cell(row, 1).Value = item.MfgPoSub.WoNO;
-                worksheet.Cell(row, 3).Value = item.MfgPo.PONo;
-                worksheet.Cell(row, 4).Value = item.MfgPo.PODate;
-                //worksheet.Cell(row, 3).Value = item.;
-                row++;
+                    worksheet.Cell(row, 2).Value = item.MfgPoSub.Qty;
+                    worksheet.Cell(row, 3).Value = item.MfgPoSub.MaterialCode;
+                    // worksheet.Cell(row, 4).Value = item.MfgPoSub.MaterialCode;//BatchNo
+                    worksheet.Cell(row, 5).Value = item.MfgPoSub.CutSize;//Size
+                                                                         //worksheet.Cell(row, 6).Value = item.MfgPoSub.Length;//Length
+                    worksheet.Cell(row, 7).Value = item.MfgPoSub.Weight; ;//Weight
+                    worksheet.Cell(row, 8).Value = item.MfgPoSub.CutSize; ;//Cut. Qty.
+                    worksheet.Cell(row, 9).Value = item.MfgPoSub.ForgingSize; ;//ForgingSize
+                                                                               // worksheet.Cell(row, 10).Value = item.MfgPoSub.Cutting Date; ;//Cutting Date
+
+                    row++;
             }
 
 
@@ -1088,17 +1121,20 @@ else
 
 
             var vm = Items
-                    .Where(item =>
-                        !string.IsNullOrWhiteSpace(item.Temperature) ||
-                        !string.IsNullOrWhiteSpace(item.SoakTime) ||
-                        !string.IsNullOrWhiteSpace(item.CoolingMedium) ||
-                        !string.IsNullOrWhiteSpace(item.RequiredHardness) ||
-                        !string.IsNullOrWhiteSpace(item.specialRequirment) ||
-                        !string.IsNullOrWhiteSpace(item.ChemicalTest) ||
-                        !string.IsNullOrWhiteSpace(item.MechanicalTest) ||
-                        !string.IsNullOrWhiteSpace(item.UtTest))
+               .Where(item =>
+                   item.Id > 0 ||
+                   !string.IsNullOrWhiteSpace(item.Temperature) ||
+                   !string.IsNullOrWhiteSpace(item.SoakTime) ||
+                   !string.IsNullOrWhiteSpace(item.CoolingMedium) ||
+                   !string.IsNullOrWhiteSpace(item.RequiredHardness) ||
+                   !string.IsNullOrWhiteSpace(item.specialRequirment) ||
+                   !string.IsNullOrWhiteSpace(item.ChemicalTest) ||
+                   !string.IsNullOrWhiteSpace(item.MechanicalTest) ||
+                   !string.IsNullOrWhiteSpace(item.UtTest))
                 .Select(item => new HeatTreatmentSubProcessVM
                 {
+                    Id = item.Id,
+                    HeatId = item.HeatId,
                     CustomerId = customerId,
                     POId = poId,
                     MaterialGrade = selectedMaterialCode,
@@ -1136,6 +1172,78 @@ else
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+        }
+    }
+
+
+    private async Task ScopeOfWorkPrint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var item = Items.FirstOrDefault();
+
+            int POId = item.HeatId;
+
+            if (item == null)
+            {
+                await _js.ToastrError("No records available.");
+                return;
+            }
+
+            var pdfBytes = await reportService.Generate_Report(POId, "ScopeOfWork.frx", "POId", false, ScreenName, "Sp_Print_RrScope");
+
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var item = Items.FirstOrDefault();
+
+            int POId = item.HeatId;
+
+            if (item == null)
+            {
+                await _js.ToastrError("No records available.");
+                return;
+            }
+         
+            var pdfBytes = await reportService.Generate_Report(POId, "WorkOrder.frx", "POId", false, ScreenName, "Sp_Print_WorkOrder");
+           
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 

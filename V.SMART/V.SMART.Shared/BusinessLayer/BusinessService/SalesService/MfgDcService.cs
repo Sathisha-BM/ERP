@@ -14,6 +14,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.DcAutoRunning;
@@ -49,17 +50,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService; 
         public MfgDcService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper, IStockManagerService stock, IReportExecutor report)
+            IMapper mapper, IStockManagerService stock, IReportExecutor report, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
+            _messegeService = messegeService;
             _mapper = mapper;
             _stockManagerService = stock;
             _report = report;
@@ -797,7 +800,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         }
 
         
-        public async Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode)
+        public async Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode, string screenName)
         {
             if (mfgDcVM == null)
                 throw new ArgumentNullException(nameof(mfgDcVM));
@@ -897,6 +900,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         }
 
                     }
+                    
+                    string messageText = $"Manufacturing DC has been Created. For DC No: {entity.DcNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Manufacturing DC Created.");
                 }
@@ -916,6 +922,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.ModifiedDate = now;
 
                     await HandleChildUpdatesAsync(entity, mfgDcVM.MfgDcSubVMs, changes, screenCode);
+
+                    string messageText = $"Manufacturing DC has been Updated. For DC No: {entity.DcNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Manufacturing DC Updated.");
                 }

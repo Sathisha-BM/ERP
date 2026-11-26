@@ -46,7 +46,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<(List<MaterialIssNoteVM> minVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<List<string>> GetAllExistingUserNamesinMINAsync();
         Task<IEnumerable<MaterialIssNoteVM>> GetAllMINDetailsAsync();
-        Task<(bool CanDelete, string Message)> CanDeleteMINAsync(int minId);
+        Task<(bool CanDelete, string Message)> CanDeleteMINAsync(int minId,int screencode);
         Task<bool> DeleteMINByMINIdAsync(int minId, int screenCode);
         Task<MaterialIssNoteVM?> GetMINByMINIdAsync(int minId);
         Task<string> GetMINIssueNumberAsync(string suffix);

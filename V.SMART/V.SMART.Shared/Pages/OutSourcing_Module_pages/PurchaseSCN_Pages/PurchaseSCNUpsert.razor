@@ -2440,7 +2440,7 @@ else
 
             try
             {
-                await _scnService.UpsertSCNAsync(PurchaseSCNVMs, screenCode);
+                await _scnService.UpsertSCNAsync(PurchaseSCNVMs, screenCode, ScreenName);
             }
             catch (Exception ex)
             {

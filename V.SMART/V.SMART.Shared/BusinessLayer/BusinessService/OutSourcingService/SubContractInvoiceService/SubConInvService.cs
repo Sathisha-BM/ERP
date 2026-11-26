@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
@@ -35,13 +36,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             private readonly ILoggingService _logs;
             private readonly IMapper _mapper;
             private readonly IReportExecutor _report;
+            private readonly IMessengerService _messegeService;
+
         public SubConInvService(
                 IUnitOfWork unitOfWork,
                 ICommonService commonService,
                 CurrentUserService userService,
                 IStockManagerService stockManagerService,
                 ILoggingService logs,
-                IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report)
+                IMapper mapper, IPurchaseSCNService scnService, IReportExecutor report, IMessengerService messengerService)
             {
                 _unitOfWork = unitOfWork;
                 _commonService = commonService;
@@ -49,8 +52,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 _logs = logs;
                 _report = report;
                 _mapper = mapper;
+                _messegeService = messengerService;
 
-            }
+        }
 
             #region Common Service
 
@@ -835,7 +839,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 }
             }
 
-            public async Task<SubConInvVM> UpsertPurchaseInvoice(SubConInvVM purchgInvoiceVM, int screenCode)
+            public async Task<SubConInvVM> UpsertPurchaseInvoice(SubConInvVM purchgInvoiceVM, int screenCode, string screenName)
             {
                 if (purchgInvoiceVM == null)
                     throw new ArgumentNullException(nameof(purchgInvoiceVM));
@@ -879,7 +883,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         }
 
-                        changes.AppendLine("Purchase Invoice Created.");
+                    string messageText = $"Subcontract Invoice has been Created. For InvNo: {entity.InvNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Subcontract Invoice Created.");
                     }
                     else
                     {
@@ -905,7 +912,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         await HandleChildUpdatesAsync(entity, purchgInvoiceVM.SubConInvSubVMs, changes, screenCode);
 
-                        changes.AppendLine("Purchase Invoice Updated.");
+                    string messageText = $"Subcontract Invoice has been Updated. For InvNo: {entity.InvNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Subcontract Invoice Updated.");
                     }
 
                     var tdsInfo = await _unitOfWork.Vendors.GetQueryable()
@@ -1271,7 +1281,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         case "InvNo":
                             return query.Where(x => x.InvNo.Contains(value.ToString()));
-                        case "Vendor":
+                        case "VendorName":
                             return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
                         case "ItemCode":
                             return query.Where(x => x.SubConInvSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));

@@ -302,6 +302,24 @@ else
                                         </div>
                                     }
 
+                                    @if (IsSharadaRouteCardVisible)
+                                    {
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Reference.</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowCustomerRouteCardDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
                                     <div class="mt-10 mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>QR Code Scan </small>

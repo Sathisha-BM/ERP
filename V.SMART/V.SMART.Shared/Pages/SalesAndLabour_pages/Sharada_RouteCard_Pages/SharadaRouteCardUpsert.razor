@@ -162,6 +162,23 @@ else
                                         </div>
                                     </div>
 
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Priority</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+                                            <InputSelect class="form-select" @bind-Value="RouteCardVMs.Priority">
+                                                <option value="">Select Priority</option>
+                                                <option value="1">Critical</option>
+                                                <option value="2">High</option>
+                                                <option value="3">Medium</option>
+                                                <option value="4">Low</option>
+
+                                            </InputSelect>
+                                        </div>
+                                    </div>
+
                                 </div>
                             </div>
                         </div>

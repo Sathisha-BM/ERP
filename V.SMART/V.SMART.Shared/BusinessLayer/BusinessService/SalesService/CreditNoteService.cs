@@ -26,6 +26,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -37,21 +38,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IMessengerService _messegeService;
 
-       
 
         public CreditNoteService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService = messegeService;
+            
             
         }
 
@@ -1042,7 +1046,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<CreditNoteVM> UpsertCreditNoteAsync(CreditNoteVM invoiceVM, int screenCode,string type)
+        public async Task<CreditNoteVM> UpsertCreditNoteAsync(CreditNoteVM invoiceVM, int screenCode,string type, string screenName)
         {
             if (invoiceVM == null)
                 throw new ArgumentNullException(nameof(invoiceVM));
@@ -1105,6 +1109,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                     await UpdatePendingBalanceAsync(type, entity, null);
 
+                    string messageText = $"CreditNote has been Created. For CreditNo: {entity.CreditNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("CreditNote Created.");
                 }
                 else
@@ -1141,6 +1148,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.Balance = invoiceVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, invoiceVM.CreditNoteSubVMs, changes, screenCode,type);
                     await UpdatePendingBalanceAsync(type, entity, oldEntity);
+
+                    string messageText = $"CreditNote has been Updated. For CreditNo: {entity.CreditNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("CreditNote Updated.");
                 }
 

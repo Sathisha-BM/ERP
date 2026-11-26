@@ -64,6 +64,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<ExpAssyItemList>> GetAssemblyDefExcelAsync(string assemblyIds);
 
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
-        
+
+        Task<List<ItemVM>> GetInvCompleteAssembliesAsync();
+
+        Task<List<ItemVM>> GetInvCompleteSubAssembliesAsync();
+        Task UpdateItembyitemidasync(int? itemid, bool hide);
+
     }
 }

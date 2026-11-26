@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
@@ -50,14 +51,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
         private readonly IReportExecutor _report;
         private readonly IStockManagerService _stockManagerService;
-       
+        private readonly IMessengerService _messegeService;
+
         public MfgInvService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper, IStockManagerService stock,
-            IReportExecutor report)
+            IReportExecutor report,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -66,7 +69,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _report = report;
             _mapper = mapper;
             _stockManagerService = stock;
-           
+            _messegeService = messegeService;
+
 
         }
 
@@ -421,7 +425,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM, int screenCode)
+        public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM, int screenCode, string screenName)
         {
             if (invoiceVM == null)
                 throw new ArgumentNullException(nameof(invoiceVM));
@@ -518,6 +522,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
+                    string messageText = $"Manufacturing Invoice has been Created. For InvNo: {entity.InvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Invoice Created.");
                 }
                 else
@@ -536,6 +543,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.ModifiedDate = now;
                     entity.Balance = invoiceVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, invoiceVM.MfgSubInvVMs, changes, screenCode);
+
+                    string messageText = $"Manufacturing Invoice has been Updated. For InvNo: {entity.InvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Quotation Updated.");
                 }

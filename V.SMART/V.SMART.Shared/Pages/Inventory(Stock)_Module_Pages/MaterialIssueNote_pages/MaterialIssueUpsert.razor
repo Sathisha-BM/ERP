@@ -145,7 +145,8 @@ else
                                             <select class="form-select form-select-sm rounded-3 w-100"
                                                     id="storeIssId"
                                                     value="@MINVMs.StoreIssId"
-                                                    @onchange="OnStoreChanged">
+                                                    @onchange="OnStoreChanged"
+                                                    disabled="@(MINVMs.MINId > 0)">
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in stores)
                                                 {
@@ -172,6 +173,73 @@ else
                                         </div>
                                     </div>
 
+                                    <!-- Stock Exchange Toggle -->
+                                    <div class="row mb-3">
+                                        <div class="col-12">
+                                            <div class="border rounded-3 p-2 ps-3 bg-light-subtle shadow-sm d-flex align-items-center justify-content-between">
+
+                                                <div class="d-flex align-items-center">
+                                                    <i class="bi bi-arrow-left-right fs-5 text-primary me-2"></i>
+
+                                                    <div>
+                                                        <label class="form-check-label fw-semibold mb-0 @(MINVMs.IsStkExchange ? "text-primary" : "text-dark")"
+                                                               for="StockExchangeSwitch">
+                                                            Stock Exchange
+                                                        </label>
+
+                                                        <div class="small text-muted">
+                                                            Transfer issued materials to another store
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-check form-switch m-0">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           role="switch"
+                                                           id="StockExchangeSwitch"
+                                                           @bind="MINVMs.IsStkExchange"
+                                                           disabled="@(MINVMs.MINId > 0 || MINVMs.IsWithBom)" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Conditional Stock Exchange Section -->
+                                    @if (MINVMs.IsStkExchange)
+                                    {
+                                        <div class="row mb-3">
+
+                                            <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                <small class="fw-semibold">
+                                                    Destination Store
+                                                </small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9">
+
+                                                <select class="form-select form-select-sm rounded-3"
+                                                        @bind="MINVMs.StoreAddId" disabled="@(MINVMs.MINId > 0)">
+
+                                                    <option value="0">-- Select Destination Store --</option>
+
+                                                    @foreach (var store in storesAdd)
+                                                    {
+                                                        <option value="@store.StoreId">
+                                                            @store.StoreName
+                                                        </option>
+                                                    }
+
+                                                </select>
+
+                                                <ValidationMessage For="@(() => MINVMs.StoreAddId)" />
+
+
+
+                                            </div>
+                                        </div>
+                                    }
 
                                 </div>
                             </div>
@@ -208,7 +276,7 @@ else
                                                            type="checkbox"
                                                            id="WithBomSwitch"
                                                            checked="@MINVMs.IsWithBom"
-                                                           disabled="@(MINVMs.MINId > 0 || MINVMs.AssyId > 0)"
+                                                           disabled="@(MINVMs.MINId > 0 || MINVMs.AssyId > 0 || MINVMs.IsWithBom)"
                                                            @onchange="OnWithBomToggle" />
                                                 </div>
                                             </div>
@@ -216,18 +284,7 @@ else
                                         </div>
                                     </div>
 
-                                    @* <div class="row mb-3">
-                                        <div class="col-12 text-center">
-                                            <button type="button"
-                                                    class="btn btn-sm @(SCNGenVMs.IsWithBom ? "btn-outline-primary" : "btn-outline-secondary") rounded-pill px-4"
-                                                    disabled="@SCNGenVMs.SCNGenSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                                    @onclick="() => SCNGenVMs.IsWithBom = !SCNGenVMs.IsWithBom">
-                                                <i class="bi @(SCNGenVMs.IsWithBom ? "bi-check-circle" : "bi-x-circle") me-2"></i>
-                                                @(SCNGenVMs.IsWithBom ? "With BOM Enabled" : "With BOM Disabled")
-                                            </button>
-                                            <ValidationMessage For="@(() => SCNGenVMs.IsWithBom)" />
-                                        </div>
-                                    </div> *@
+                                    
 
                                     <!-- Conditional BOM Section -->
                                     @if (MINVMs.IsWithBom)
@@ -392,18 +449,7 @@ else
                                         </label>
 
                                         <div class="col-12 col-sm-9">
-                                           @*  <input type="text"
-                                                   list="personList"
-                                                   class="form-control form-control-sm rounded-3"
-                                                   placeholder="Select or enter Person"
-                                                   @bind="MINVMs.ToWhom" />
-
-                                            <datalist id="personList">
-                                                @foreach (var user in UserList)
-                                                {
-                                                    <option value="@user"></option>
-                                                }
-                                            </datalist> *@
+                                          
                                             <MudAutocomplete T="Staff"
                                                              Label="Issued To Whom"
                                                              Variant="Variant.Outlined"
@@ -463,6 +509,16 @@ else
                                                     <th style="width:120px;">Stock Qty</th>
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
+
+                                                    @if (MINVMs.IsStkExchange)
+                                                    {
+                                                        <th style="width:200px;">Item Code</th>
+                                                        <th style="width:170px;">Item Name</th>
+                                                        <th style="width:60px;">UOM</th>
+                                                        <th style="width:120px;">Stock Qty</th>
+                                                        <th style="width:120px;">Unit Price</th>
+                                                    }
+
                                                     <th style="width:130px;">Ref Req No.</th>
                                                     <th style="width:130px;">Ref Req Date</th>
                                                     <th style="width:110px;">Batch No.</th>
@@ -567,6 +623,58 @@ else
 
                                                         <!-- Line Gross -->
                                                         <td>@FormatDecimal(subitem.LineGross)</td>
+
+                                                        @if (MINVMs.IsStkExchange)
+                                                        {
+                                                            <td>
+                                                                <div class="row g-1 align-items-center">
+                                                                    <div class="col-10">
+                                                                        @if (subitem.IsEditable  && (MINVMs.AssyId == null || MINVMs.AssyId == 0))
+                                                                        {
+                                                                            <MudAutocomplete T="ItemVM"
+                                                                                             Value="subitem.ToSelectedItemVMs"
+                                                                                             ValueChanged="@(async item => await OnToItemChanged(subitem, item))"
+                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                             SearchFunc="SearchItems"
+                                                                                             Dense="true"
+                                                                                             Variant="Variant.Outlined"
+                                                                                             Placeholder="Search Item Code"
+                                                                                             Title="Search Atleast 3 Letters in Item-Code"
+                                                                                             Class="w-100 autocomplete-sm"
+                                                                                             MaxItems="50" />
+                                                                            <ValidationMessage For="@(() => subitem.ToItemId)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.ToItemCode
+                                                                        }
+                                                                    </div>
+
+
+                                                                </div>
+                                                            </td>
+
+                                                            <td>@subitem.ToItemName</td>
+                                                            <td>@subitem.ToUOM</td>
+                                                            <td class="text-danger fw-bold">
+                                                                @subitem.ToStockQty
+                                                                <ValidationMessage For="@(() => subitem.ToStockQty)" />
+                                                            </td>
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number" class="form-control form-control-sm" placeholder="Price" step="any" title="Enter Unit Price"
+                                                                           @bind="subitem.ToUnitPrice" @bind:event="oninput" />
+                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @FormatDecimal(subitem.ToUnitPrice)
+                                                                }
+                                                            </td>
+                                                        }
+
+
                                                         <td>@subitem.RefReqNo</td>
                                                         <td>@subitem.RefReqDate?.ToString("dd/MM/yyyy")</td>
 
@@ -693,7 +801,7 @@ else
                                                         <td></td>
                                                         <td>Avg: @FormatDecimal(MINVMs.AverageUnitPrice)</td>
                                                         <td>@FormatDecimal(MINVMs.TotalLineGross)</td>
-                                                        <td colspan="@(MINVMs.AssyId == null || MINVMs.AssyId == 0 ? 7 : 6)">
+                                                        <td colspan="@(MINVMs.AssyId == null || MINVMs.AssyId == 0 ? 12 : 7)">
                                                         </td>
                                                     </tr>
                                                 </tfoot>
@@ -837,7 +945,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> MINFormBreadcrumbs = new()
     {
-       
+
         new() { Text = "Inventory(Stock)",Url="inventory-home"},
         new() { Text = "Material Issue Note(Reduction)", IsLast = true }
     };
@@ -854,6 +962,8 @@ else
     private List<Dictionary<string, object>>? StockReqData;
 
     private bool isSharada { get; set; } = false;
+
+    private List<Store> storesAdd = new();
 
     private List<Staff> StaffList = new();
     private Staff? _selectedStaff;
@@ -900,6 +1010,7 @@ else
 
             screenCode = await _minService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = (await _minService.GetAllActiveStoresAsync()).ToList();
+            storesAdd = stores;
             DecimalPlaces = await _minService.GetDecimalPlacesAsync();
             CostCenterVMs = await _minService.GetAllCostCenterDetails();
             UserList = await _minService.GetAllExistingUserNamesinMINAsync();
@@ -1695,6 +1806,10 @@ else
             {
                 item.SelectedItemVMs = await _minService.GetItemByItemIdAsync(item.ItemId);
             }
+            if (item.ToSelectedItemVMs == null && item.ToItemId > 0 && MINVMs.IsStkExchange)
+            {
+                item.ToSelectedItemVMs = await _minService.GetItemByItemIdAsync(item.ToItemId);
+            }
         }
         catch (Exception ex)
         {
@@ -1999,6 +2114,12 @@ else
                 return;
             }
 
+            if (MINVMs.IsStkExchange && (!MINVMs.StoreAddId.HasValue || MINVMs.StoreAddId.Value <= 0))
+            {
+                await _js.ToastrError("Please select a Destination Store for Stock Exchange.");
+                return;
+            }
+
             // Validate each line
             foreach (var line in MINVMs.MaterialIssNoteSubVMs)
             {
@@ -2050,6 +2171,11 @@ else
                 errors.Add($"Item {line.ItemCode}: Issue Quantity must be greater than 0.");
 
             if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
+                errors.Add($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+
+            if (MINVMs.IsStkExchange && !line.ToItemId.HasValue)
+                errors.Add("Item selection is required.");
+            if (MINVMs.IsStkExchange && !line.ToUnitPrice.HasValue || line.ToUnitPrice <= 0)
                 errors.Add($"Item {line.ItemCode}: Unit Price must be greater than 0.");
 
             decimal maxAllowedQty = line.StockQty;
@@ -2224,5 +2350,63 @@ else
         }
 
         return Task.FromResult(result);
+    }
+
+
+    private async Task OnToItemChanged(MaterialIssNoteSubVM subitem, ItemVM? item)
+    {
+        try
+        {
+            if (item != null)
+            {
+                subitem.ToSelectedItemVMs = item;
+                subitem.ToItemId = item.ItemId;
+                subitem.ToItemCode = item.ItemCode;
+                subitem.ToItemName = item.ItemName;
+                subitem.ToUOM = item.MeasureUnit;
+
+                if (subitem.ToItemId.HasValue)
+                {
+                    var rates = await _minService.GetBulkLastUnitPricesAsync(
+                        new List<int> { subitem.ToItemId.Value }
+                    );
+
+                    if (rates.TryGetValue(subitem.ToItemId.Value, out decimal rate))
+                    {
+                        subitem.ToUnitPrice = rate;
+                    }
+                }
+
+                // 🔹 Fetch stock quantity for the selected store
+                if (subitem.ToItemId > 0 && MINVMs.StoreAddId.HasValue && MINVMs.StoreAddId.Value > 0)
+                {
+                    var stockDict = await _minService.GetStockForItemsAsync(
+                        new List<int> { subitem.ToItemId.Value },
+                        MINVMs.StoreAddId.Value
+                    );
+
+                    subitem.ToStockQty = stockDict.TryGetValue(subitem.ToItemId.Value, out var qty) ? qty : 0m;
+                }
+
+
+            }
+            else
+            {
+                // Reset when deselected
+                subitem.ToSelectedItemVMs = null;
+                subitem.ToItemId = null;
+                subitem.ToItemCode = null;
+                subitem.ToItemName = null;
+                subitem.ToUOM = null;
+                subitem.ToUnitPrice = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"OnItemChanged failed for ItemId: {item?.ItemId}");
+            await _js.ToastrError("Failed to apply item selection. Please try again.");
+        }
     }
 }

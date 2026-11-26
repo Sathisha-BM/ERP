@@ -54,7 +54,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetGRNItemBalQtyFromGRNSubId(int GRNSubId);
         Task<PurchaseSCNSubVM?> GetSCNSubItemDetailBySCNSubIdAsync(int SCNSubId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
-        Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode);
+        Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode, string screenName);
         Task DeleteAndResequenceAsync(PurchaseSCNSubVM subitem, PurchaseSCNVM scnVM, int screenCode);
         Task<bool> HasAnyItemOrPurchaseSCNCancelAsync(int SCNId);
         Task<bool> DeletePurchaseSCNByIdAsync(int SCNId, int screenCode);

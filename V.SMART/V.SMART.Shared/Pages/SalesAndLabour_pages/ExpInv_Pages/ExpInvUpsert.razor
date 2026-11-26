@@ -979,7 +979,7 @@ else
                                                     }
                                                     @if (ShowColumn(nameof(ExpInvSubVM.UnitPrice)))
                                                     {
-                                                        <th style="width:120px;">Price</th>
+                                                        <th style="width:120px;">Unit Price</th>
                                                     }
                                                     @if (ShowColumn(nameof(ExpInvSubVM.LineGross)))
                                                     {
@@ -3920,7 +3920,7 @@ else
 
             try
             {
-                await _expInvService.UpsertInvoiceAsync(ExpInvVMs, screenCode);
+                await _expInvService.UpsertInvoiceAsync(ExpInvVMs, screenCode, ScreenName);
             }
             catch (Exception ex)
             {

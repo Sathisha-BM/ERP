@@ -59,6 +59,19 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
         public DateTime? RefReqDate { get; set; }
         public string? RefReqNo { get; set; }
 
+
+        public int? ToItemId { get; set; }
+        public ItemVM? ToSelectedItemVMs { get; set; }
+        public string? ToItemCode { get; set; }
+        public string? ToItemName { get; set; }
+        public string? ToUOM { get; set; }
+
+
+        [Range(0.0001, double.MaxValue, ErrorMessage = "Unit-Price cannot be negative.")]
+        public decimal? ToUnitPrice { get; set; }
+
+        public decimal ToStockQty { get; set; }
+
     }
 
 }

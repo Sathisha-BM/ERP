@@ -104,6 +104,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
 
         Task<bool> ForgingOption();
+
+        Task<string> GetRMItemSubstitutionDetails(int rmId, int custId);
     }
 
 

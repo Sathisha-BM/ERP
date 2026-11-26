@@ -88,6 +88,14 @@ namespace V.SMART.Shared.Data.Inventory_Stock_.MaterialIssueNote
         public DateTime? ModifiedDate { get; set; }
 
 
+        public int? StoreAddId { get; set; }
+
+        [ForeignKey(nameof(StoreAddId))]
+        public virtual Store? AddStore { get; set; }
+
+        public bool IsStkExchange { get; set; } = false;
+
+
         public virtual ICollection<MaterialIssNoteSub> MaterialIssNoteSubs { get; set; } = new List<MaterialIssNoteSub>();
 
     }

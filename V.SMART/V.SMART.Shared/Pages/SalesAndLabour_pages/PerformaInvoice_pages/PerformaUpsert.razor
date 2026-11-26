@@ -2653,7 +2653,7 @@ else
 
             try
             {
-                await _performaInvService.UpsertPerformaInvAsync(PerformaInvVMs);
+                await _performaInvService.UpsertPerformaInvAsync(PerformaInvVMs,ScreenName);
             }
             catch (Exception ex)
             {

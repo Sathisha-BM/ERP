@@ -65,5 +65,14 @@ namespace V.SMART.Shared.Data.Inventory_Stock_.MaterialIssueNote
         public int? RefRequestSubId { get; set; }
         [ForeignKey(nameof(RefRequestSubId))]
         public virtual StockIssueRequestSub? StockIssueRequestSub { get; set; }
+
+        public int? ToItemId { get; set; }
+
+        [ForeignKey(nameof(ToItemId))]
+        public virtual Item? ToItem { get; set; }
+
+        [Required]
+        [Precision(18, 4)]
+        public decimal ToUnitPrice { get; set; }
     }
 }

@@ -8,7 +8,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.Sales_ExecutorVM
 {
 	public class HeatTreatmentSubProcessVM
 	{
-		public int Id { get; set; }
+        public int HeatId { get; set; }
+        public int Id { get; set; }
 
 		// Main Route Card Details
 		public int CustomerId { get; set; } 

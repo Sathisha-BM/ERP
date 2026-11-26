@@ -1,5 +1,7 @@
 ﻿@page "/correspondenceList"
 @using V.SMART.Shared.Data.Utilities.Correspondence
+@using Microsoft.EntityFrameworkCore
+@implements IDisposable
 
 @inherits BaseUserRightsComponent
 
@@ -24,108 +26,250 @@
 else if (!CanView)
 {
     <RedirectToLogin />
-    return;
 }
 else
 {
-     <div class="container-fluid px-2 px-md-5 mt-4">
+
+    <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-            <!-- Card Header -->
-            <PageHeader 
-                TitleText="Correspondence List"
-                TitleIcon="bi bi-people-fill"
-                Breadcrumbs="@correspondenceBreadcrumbs" />
+
+            <PageHeader TitleText="Correspondence List"
+                        TitleIcon="bi bi-people-fill"
+                        Breadcrumbs="@correspondenceBreadcrumbs" />
 
             <div class="card-body">
-                <!-- Filter Controls -->
-                <div class="row g-3 align-items-center mb-3">
-                    <div class="col-12 col-md-4">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <input type="text"
-                                    class="form-control border-start-0"
-                                    placeholder="Search by File Name or Screen Name..." 
-                                    value="@corresNameFilter"
-                                    @oninput="OnSearchChanged" />
+
+                <!-- Screen autocomplete -->
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold">
+                            Search Screen
+                        </label>
+
+                        <div class="position-relative">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-search"></i>
+                                </span>
+
+                                <input type="text"
+                                       class="form-control"
+                                       placeholder="Type screen name..."
+                                       value="@screenSearchText"
+                                       autocomplete="off"
+                                       @oninput="OnScreenSearchChanged" />
+
+                                @if (!string.IsNullOrWhiteSpace(selectedReferenceType))
+                                {
+                                    <button class="btn btn-outline-secondary"
+                                            type="button"
+                                            title="Clear selected screen"
+                                            @onclick="ClearSelectedScreen">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                }
+                            </div>
+
+                            @if (isSearchingScreens)
+                            {
+                                <small class="text-muted">
+                                    Searching screens...
+                                </small>
+                            }
+
+                            @if (screenSuggestions.Any())
+                            {
+                                <div class="list-group position-absolute w-100 shadow"
+                                     style="z-index:1050; max-height:250px; overflow-y:auto;">
+
+                                    @foreach (var screen in screenSuggestions)
+                                    {
+                                        <button type="button"
+                                                class="list-group-item list-group-item-action"
+                                                @onclick="() => SelectScreen(screen)">
+                                            <i class="bi bi-window me-2"></i>
+                                            @screen
+                                        </button>
+                                    }
+                                </div>
+                            }
+                            else if (showNoScreenResults &&
+                            !string.IsNullOrWhiteSpace(screenSearchText) &&
+                            string.IsNullOrWhiteSpace(selectedReferenceType))
+                            {
+                                <div class="list-group position-absolute w-100 shadow"
+                                     style="z-index:1050;">
+                                    <div class="list-group-item text-muted">
+                                        No matching screens found.
+                                    </div>
+                                </div>
+                            }
                         </div>
+
+                        @if (!string.IsNullOrWhiteSpace(selectedReferenceType))
+                        {
+                            <small class="text-success">
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                                Selected screen: @selectedReferenceType
+                            </small>
+                        }
                     </div>
 
-                    <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm" 
-                            @onchange="OnPageSizeChanged"
-                            title="Select number of records per page">
-                            <option value="10" selected>10 per page</option>
-                            <option value="20">20 per page</option>
-                            <option value="50">50 per page</option>
-                        </select>
-                    </div>
+                    @if (!string.IsNullOrWhiteSpace(selectedReferenceType))
+                    {
+
+                        <div class="col-6 col-md-2">
+                            <label class="form-label fw-semibold">
+                                Page Size
+                            </label>
+
+                            <select class="form-select form-select-sm"
+                                    value="@pageSize"
+                                    @onchange="OnPageSizeChanged">
+                                <option value="10">10 per page</option>
+                                <option value="20">20 per page</option>
+                                <option value="50">50 per page</option>
+                            </select>
+                        </div>
+                    }
 
                     @if (CanCreate)
                     {
-                        <div class="col-12 col-md-2 ms-md-auto text-end">
+                        <div class="col-12 col-md-2 ms-md-auto text-md-end">
+                            <label class="form-label d-none d-md-block">&nbsp;</label>
                             <a href="/correspondence/Upload"
-                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                title="Create a new Correspondence">
-                                <i class="bi bi-plus-square me-1"></i> Add New Correspondence
+                               class="btn btn-success btn-sm w-100">
+                                <i class="bi bi-plus-square me-1"></i>
+                                Add New
                             </a>
                         </div>
                     }
                 </div>
 
-                @if (correspondences.Any())
+                @if (isLoading)
+                {
+                    <div class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm text-primary"></div>
+                        <span class="ms-2 text-muted">Loading correspondences...</span>
+                    </div>
+                }
+                else if (string.IsNullOrWhiteSpace(selectedReferenceType))
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-search fs-2 d-block mb-2"></i>
+                        Type a screen name above and select it to view its correspondences.
+                    </div>
+                }
+                else if (correspondences.Any())
                 {
                     <div class="table-responsive">
                         <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
                                    Items="correspondences.AsQueryable()"
-                                   ItemKey="@(c => c.Id)"
-                                   Pagination="paginationState">
+                                   ItemKey="@(c => c.Id)">
 
-                            <PropertyColumn Title="File Name" Property="@(c => c.FileName)" Sortable="true" />
-                            <PropertyColumn Title="File Size" Property="@(c => c.FileSize)" Sortable="true" />
-                            <PropertyColumn Title="File Extension" Property="@(c => c.FileType)" Sortable="true" />
-                            <PropertyColumn Title="Screen Name" Property="@(c => c.ReferenceType)" Sortable="true" />
-                            <PropertyColumn Title="Linked Reference Name" Property="@(c => c.ReferenceTypeName)" Sortable="true" />
-                            <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" Sortable="true" />
-                           @*  <PropertyColumn Title="Created By" Property="@(c => c.UploadedBy)" Sortable="true" />
-                            <PropertyColumn Title="Created Date" Property="@(c => c.UploadedOn)" Format="dd/MM/yyyy hh:mm tt" Sortable="true" /> *@
+                            <PropertyColumn Title="File Name"
+                                            Property="@(c => c.FileName)" />
+
+                            <PropertyColumn Title="File Size"
+                                            Property="@(c => c.FileSize)" />
+
+                            <PropertyColumn Title="File Extension"
+                                            Property="@(c => c.FileType)" />
+
+                            <PropertyColumn Title="Screen Name"
+                                            Property="@(c => c.ReferenceType)" />
+
+                            <PropertyColumn Title="Linked Reference Name"
+                                            Property="@(c => c.ReferenceTypeName)" />
+
+                            <PropertyColumn Title="Remarks"
+                                            Property="@(c => c.Remarks)" />
 
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
+
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"correspondence/update/{c.Id}")" class="btn btn-sm btn-outline-primary">
+                                        <a href="@($"correspondence/update/{c.Id}")"
+                                           class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
+
                                     @if (!string.IsNullOrEmpty(c.FilePath))
                                     {
                                         <button class="btn btn-sm btn-outline-success"
-                                                @onclick="() => OpenFile(c.FilePath)"
+                                                @onclick="() => OpenFile(c)"
                                                 title="Open File">
                                             <i class="bi bi-eye"></i>
                                         </button>
                                     }
+
                                     @if (CanDelete)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.Id)">
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="() => HandleDelete(c.Id)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
+
                                 </div>
                             </TemplateColumn>
+
                         </QuickGrid>
                     </div>
 
-                    <div class="card-footer bg-white border-0 mt-3">
-                        <Paginator State="paginationState" />
+                    <!-- Server-side pagination -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+
+                        <small class="text-muted">
+                            Showing @((currentPage - 1) * pageSize + 1)
+                            -
+                            @Math.Min(currentPage * pageSize, totalItems)
+                            of @totalItems records
+                        </small>
+
+                        <div class="btn-group btn-group-sm">
+
+                            <button class="btn btn-outline-primary"
+                                    disabled="@(currentPage <= 1)"
+                                    @onclick="GoToFirstPage">
+                                First
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    disabled="@(currentPage <= 1)"
+                                    @onclick="GoToPreviousPage">
+                                Previous
+                            </button>
+
+                            <button class="btn btn-outline-secondary" disabled>
+                                @currentPage / @totalPages
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    disabled="@(currentPage >= totalPages)"
+                                    @onclick="GoToNextPage">
+                                Next
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    disabled="@(currentPage >= totalPages)"
+                                    @onclick="GoToLastPage">
+                                Last
+                            </button>
+
+                        </div>
                     </div>
                 }
                 else
                 {
-                    <p class="text-center mt-4 text-muted">No correspondences available.</p>
+                    <div class="text-center text-muted py-4">
+                        No correspondences found for
+                        <strong>@selectedReferenceType</strong>.
+                    </div>
                 }
+
             </div>
         </div>
     </div>
@@ -134,20 +278,37 @@ else
 @code {
     protected override string ScreenName => "Correspondences";
 
-    private bool isProcessing = true;
-    private int CorresId = 0;
-    private IEnumerable<Correspondence> correspondences = new List<Correspondence>();
-    private string? corresNameFilter;
-    private PaginationState paginationState = new() { ItemsPerPage = 5 };
-    private Timer? debounceTimer;
-
+    private bool isLoading;
+    private bool isSearchingScreens;
+    private bool showNoScreenResults;
     private bool _isRendered;
+
+    private int CorresId;
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalItems;
+    private int totalPages => Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+
+    private string screenSearchText = string.Empty;
+    private string? selectedReferenceType;
+    private string fileNameFilter = string.Empty;
+
+    private List<string> screenSuggestions = new();
+    private List<Correspondence> correspondences = new();
+
+    private CancellationTokenSource? screenSearchCts;
+    private CancellationTokenSource? fileSearchCts;
+
+    private bool isProcessing = true;
 
     private List<PageHeader.BreadcrumbItem> correspondenceBreadcrumbs = new()
     {
-        
         new PageHeader.BreadcrumbItem { Text = "Utilities" },
-        new PageHeader.BreadcrumbItem { Text = "Correspondence", IsLast = true }
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Correspondence",
+            IsLast = true
+        }
     };
 
     protected override void OnAfterRender(bool firstRender)
@@ -167,72 +328,249 @@ else
                 return;
             }
 
-            await loadCorrespondances();
-            isProcessing = false;
+            // Do not load all correspondence records here.
+            // Wait until the user selects a screen.
         }
         catch (Exception ex)
         {
+            await LoggingService.LogDeveloperError(ex, "Error in Correspondence List initialization");
+        }
+        finally
+        {
             isProcessing = false;
-            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync for Correspondence List");
         }
     }
 
-    private async Task loadCorrespondances()
+    // Search matching screen names while typing.
+    private async Task OnScreenSearchChanged(ChangeEventArgs e)
     {
+        screenSearchText = e.Value?.ToString() ?? string.Empty;
+
+        // Typing again clears the previous selection.
+        selectedReferenceType = null;
+        correspondences.Clear();
+        screenSuggestions.Clear();
+
+        totalItems = 0;
+        currentPage = 1;
+        showNoScreenResults = false;
+
+        screenSearchCts?.Cancel();
+        screenSearchCts?.Dispose();
+        screenSearchCts = new CancellationTokenSource();
+
+        var token = screenSearchCts.Token;
+
+        if (string.IsNullOrWhiteSpace(screenSearchText) ||
+            screenSearchText.Trim().Length < 2)
+        {
+            isSearchingScreens = false;
+            return;
+        }
+
         try
         {
-            var allCorres = await _unitOfWork.Correspondances.GetAllAsync();
+            isSearchingScreens = true;
 
-            if (string.IsNullOrWhiteSpace(corresNameFilter))
-            {
-                correspondences = allCorres;
-            }
-            else
-            {
-                string keyword = corresNameFilter.Trim().ToLower();
-                correspondences = allCorres.Where(c =>
-                    (!string.IsNullOrEmpty(c.FileName) && c.FileName.ToLower().Contains(keyword)) ||
-                    (!string.IsNullOrEmpty(c.ReferenceType) && c.ReferenceType.ToLower().Contains(keyword))
-                );
-            }
+            // Small delay prevents a database query for every keystroke.
+            await Task.Delay(300, token);
+
+            string keyword = screenSearchText.Trim();
+
+            var query = _unitOfWork.Correspondances
+                .GetQueryable()
+                .AsNoTracking();
+
+            var results = await query
+                .Where(c => c.ReferenceType != null &&
+                            c.ReferenceType.Contains(keyword))
+                .Select(c => c.ReferenceType!)
+                .Distinct()
+                .OrderBy(s => s)
+                .Take(10)
+                .ToListAsync(token);
+
+            if (token.IsCancellationRequested)
+                return;
+
+            screenSuggestions = results;
+            showNoScreenResults = !results.Any();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer search was entered.
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in loadCorrespondances()");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error searching correspondence screen names");
+
+            await _js.ToastrError("Failed to search screen names.");
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+                isSearchingScreens = false;
+        }
+    }
+
+    // User selects one screen from autocomplete suggestions.
+    private async Task SelectScreen(string screen)
+    {
+        screenSearchCts?.Cancel();
+
+        selectedReferenceType = screen;
+        screenSearchText = screen;
+
+        screenSuggestions.Clear();
+        showNoScreenResults = false;
+
+        fileNameFilter = string.Empty;
+        currentPage = 1;
+
+        await LoadCorrespondencesAsync();
+    }
+
+    private async Task ClearSelectedScreen()
+    {
+        selectedReferenceType = null;
+        screenSearchText = string.Empty;
+        fileNameFilter = string.Empty;
+
+        screenSuggestions.Clear();
+        correspondences.Clear();
+
+        totalItems = 0;
+        currentPage = 1;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Load only records for the selected ReferenceType.
+    private async Task LoadCorrespondencesAsync()
+    {
+        if (string.IsNullOrWhiteSpace(selectedReferenceType))
+            return;
+
+        try
+        {
+            isLoading = true;
+
+            var query = _unitOfWork.Correspondances
+                .GetQueryable()
+                .AsNoTracking()
+                .Where(c => c.ReferenceType == selectedReferenceType);
+
+            // Optional file-name filter.
+            if (!string.IsNullOrWhiteSpace(fileNameFilter))
+            {
+                string keyword = fileNameFilter.Trim();
+
+                query = query.Where(c =>
+                    c.FileName != null &&
+                    c.FileName.Contains(keyword));
+            }
+
+            // Count only matching records.
+            totalItems = await query.CountAsync();
+
+            if (totalItems == 0)
+            {
+                currentPage = 1;
+                correspondences.Clear();
+                return;
+            }
+
+            if (currentPage > totalPages)
+                currentPage = totalPages;
+
+            // Fetch only the current page.
+            correspondences = await query
+                .OrderByDescending(c => c.Id)
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading selected screen correspondences");
+
             await _js.ToastrError("Failed to load correspondences.");
         }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
-    private async Task OnSearchChanged(ChangeEventArgs e)
+    private async Task OnFileSearchChanged(ChangeEventArgs e)
     {
+        fileNameFilter = e.Value?.ToString() ?? string.Empty;
+
+        fileSearchCts?.Cancel();
+        fileSearchCts?.Dispose();
+        fileSearchCts = new CancellationTokenSource();
+
+        var token = fileSearchCts.Token;
+
         try
         {
-            corresNameFilter = e.Value?.ToString();
+            await Task.Delay(300, token);
 
-            debounceTimer?.Dispose();
-            debounceTimer = new Timer(async _ =>
-            {
-                await InvokeAsync(async () =>
-                {
-                    await loadCorrespondances();
-                    StateHasChanged();
-                });
-            }, null, 300, Timeout.Infinite);
+            if (token.IsCancellationRequested)
+                return;
+
+            currentPage = 1;
+            await LoadCorrespondencesAsync();
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in OnSearchChanged()");
-            await _js.ToastrError("Search failed.");
+            // A newer file search was entered.
         }
     }
 
     private async Task OnPageSizeChanged(ChangeEventArgs e)
     {
-        if (e.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
+        if (int.TryParse(e.Value?.ToString(), out int size))
         {
-            paginationState.ItemsPerPage = pageSize;
-            await loadCorrespondances();
+            pageSize = size;
+            currentPage = 1;
+
+            await LoadCorrespondencesAsync();
         }
+    }
+
+    private async Task GoToFirstPage()
+    {
+        currentPage = 1;
+        await LoadCorrespondencesAsync();
+    }
+
+    private async Task GoToPreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadCorrespondencesAsync();
+        }
+    }
+
+    private async Task GoToNextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadCorrespondencesAsync();
+        }
+    }
+
+    private async Task GoToLastPage()
+    {
+        currentPage = totalPages;
+        await LoadCorrespondencesAsync();
     }
 
     private async Task HandleDelete(int id)
@@ -244,8 +582,12 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in HandleDelete()");
-            await _js.ToastrError("Error preparing to delete correspondence.");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in HandleDelete()");
+
+            await _js.ToastrError(
+                "Error preparing to delete correspondence.");
         }
     }
 
@@ -261,19 +603,19 @@ else
                 return;
             }
 
-            isProcessing = true;
+            isLoading = true;
 
             var corres = await _unitOfWork.Correspondances.GetAsync(CorresId);
 
             if (corres == null)
             {
                 await _js.ToastrError("Correspondence not found.");
-                isProcessing = false;
-                CorresId = 0;
                 return;
             }
 
-            string fileName = string.IsNullOrWhiteSpace(corres.FileName) ? "File" : corres.FileName;
+            string fileName = string.IsNullOrWhiteSpace(corres.FileName)
+                ? "File"
+                : corres.FileName;
 
             if (!string.IsNullOrEmpty(corres.FilePath))
             {
@@ -294,43 +636,52 @@ else
                     action: $"Deleted correspondence: {fileName}",
                     additionalInfo: $"Filename: {fileName}");
 
-                await _js.ToastrSuccess($"'{fileName}' has been deleted successfully.");
+                await _js.ToastrSuccess(
+                    $"'{fileName}' has been deleted successfully.");
             }
             else
             {
-                await _js.ToastrError($"Unable to delete '{fileName}'. Please try again.");
+                await _js.ToastrError(
+                    $"Unable to delete '{fileName}'. Please try again.");
             }
 
-            await loadCorrespondances();
+            await LoadCorrespondencesAsync();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in confirmDelete_Click()");
-            await _js.ToastrError("An error occurred while deleting the correspondence.");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in confirmDelete_Click()");
+
+            await _js.ToastrError(
+                "An error occurred while deleting the correspondence.");
         }
         finally
         {
-            isProcessing = false;
+            isLoading = false;
             CorresId = 0;
         }
     }
 
-
-    private async Task OpenFile(string filePath)
+    private async Task OpenFile(Correspondence CorrespondenceList)
     {
-        bool success = await fileOpener.OpenAsync(filePath);
+        // await fileOpener.OpenAsync(filePath);
+        if (CorrespondenceList.Image == null || CorrespondenceList.Image.Length == 0)
+            return;
 
-        if (_isRendered) // only allow JSInterop after render
-        {
-            if (success)
-                await _js.ToastrSuccess("File opened successfully");
-            else
-                await _js.ToastrError("Failed to open file");
-        }
+        ///var base64 = Convert.ToBase64String(CorrespondenceList.Image);
+
+        await fileOpener.OpenAsync(CorrespondenceList.Image, CorrespondenceList.FileName, CorrespondenceList.FileType);
+
+       
     }
 
     public void Dispose()
     {
-        debounceTimer?.Dispose();
+        screenSearchCts?.Cancel();
+        screenSearchCts?.Dispose();
+
+        fileSearchCts?.Cancel();
+        fileSearchCts?.Dispose();
     }
 }

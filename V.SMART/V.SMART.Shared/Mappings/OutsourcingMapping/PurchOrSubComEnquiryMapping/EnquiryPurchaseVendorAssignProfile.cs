@@ -20,10 +20,10 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubComEnquiryMapping
 
                  //Optional: include vendor info if needed in VM
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorName : null))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.Email : null))
                 .ForMember(dest => dest.VendorAddress, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorAddress : null))
                 .ForMember(dest => dest.VendorGSTNo, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.GSTNo : null))
-                .ForMember(dest => dest.VendorPhoneNo, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.ContactNo : null))
-                ;
+                .ForMember(dest => dest.VendorPhoneNo, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.ContactNo : null));
 
             // ------------------------------------------------------------
             // VIEWMODEL → ENTITY

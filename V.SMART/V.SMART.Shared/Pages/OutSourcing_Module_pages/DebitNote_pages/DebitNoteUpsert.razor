@@ -2996,11 +2996,11 @@ else
                 
                 if (DebitNoteVMs.Purchase.Value)
                 {
-                    await _debitNoteService.UpsertDebitNoteAsync(DebitNoteVMs,screenCode,"Purchase");
+                    await _debitNoteService.UpsertDebitNoteAsync(DebitNoteVMs,screenCode,"Purchase",ScreenName);
                 }
                 else if (DebitNoteVMs.SubContract.Value)
                 {
-                    await _debitNoteService.UpsertDebitNoteAsync(DebitNoteVMs,screenCode,"SubContract");
+                    await _debitNoteService.UpsertDebitNoteAsync(DebitNoteVMs,screenCode,"SubContract",ScreenName);
                 }
                 
             }

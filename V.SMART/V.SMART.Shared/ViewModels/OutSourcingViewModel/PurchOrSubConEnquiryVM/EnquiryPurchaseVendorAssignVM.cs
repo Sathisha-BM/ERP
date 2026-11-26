@@ -16,6 +16,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 
 
         public string? VendorName { get; set; }
+        public string? Email { get; set; }
         public string? VendorAddress { get; set; }
         public string? VendorPhoneNo { get; set; }
         public string? VendorGSTNo { get; set; }

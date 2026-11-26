@@ -6,10 +6,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 {
+
+    [ScreenMapping("Labour Invoice")]
     public class LabInvSubVM : ICalculationDocumentSubItem
     {
         public int LabInvSubId { get; set; }

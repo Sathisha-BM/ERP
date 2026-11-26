@@ -1728,6 +1728,139 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             public string? RackNo { get; set; }
         }
 
+        public async Task<List<ItemVM>> GetInvCompleteAssembliesAsync()
+        {
+            try
+            {
+                var result1 = await _unitOfWork.MfgInvSubs.GetQueryable()
+                    .Include(x => x.MfgPoSub)
+                        .ThenInclude(x => x.MfgPo)
+                    .Include(x => x.Item)
+                    .Where(x =>
+                        x.MfgPoSub != null &&
+                        x.MfgPoSub.MfgPo != null &&
+                        x.Item != null &&
+                        x.Item.CategoryCode == 3 &&
+                        x.MfgPoSub.BalQty == 0 &&
+                        x.MfgPoSub.MfgPo.PoTally
+                    )
+                    .Select(x => new ItemVM
+                    {
+                        ItemId = x.Item.ItemId,
+                        ItemCode = x.Item.ItemCode,
+                        ItemName = x.Item.ItemName,
+                    })
+                    .ToListAsync();
+                var result2 = await _unitOfWork.MfgInvSubs.GetQueryable()
+                   .Include(x => x.MfgDcSub)
+                       .ThenInclude(x => x.MfgPoSub)
+                   .Include(x => x.Item)
+                   .Where(x =>
+                       x.MfgDcSub.MfgPoSub != null &&
+                       x.MfgDcSub.MfgPoSub.MfgPo != null &&
+                       x.Item != null &&
+                       x.Item.CategoryCode == 3 &&
+                       x.MfgDcSub.MfgPoSub.BalQty == 0 &&
+                       x.MfgDcSub.MfgPoSub.MfgPo.PoTally
+                   )
+                   .Select(x => new ItemVM
+                   {
+                       ItemId = x.Item.ItemId,
+                       ItemCode = x.Item.ItemCode,
+                       ItemName = x.Item.ItemName,
+                   })
+                   .ToListAsync();
+
+                return result1.Concat(result2).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex, "GetInvCompleteAssembliesAsync failed.");
+
+                return new List<ItemVM>();
+            }
+        }
+
+        public async Task<List<ItemVM>> GetInvCompleteSubAssembliesAsync()
+        {
+            try
+            {
+                var result1 = await _unitOfWork.MfgInvSubs.GetQueryable()
+                    .Include(x => x.MfgPoSub)
+                        .ThenInclude(x => x.MfgPo)
+                    .Include(x => x.Item)
+                    .Where(x =>
+                        x.MfgPoSub != null &&
+                        x.MfgPoSub.MfgPo != null &&
+                        x.Item != null &&
+                        x.Item.CategoryCode == 7 &&
+                        x.MfgPoSub.BalQty == 0 &&
+                        x.MfgPoSub.MfgPo.PoTally
+                    )
+                    .Select(x => new ItemVM
+                    {
+                        ItemId = x.Item.ItemId,
+                        ItemCode = x.Item.ItemCode,
+                        ItemName = x.Item.ItemName,
+                    })
+                    .ToListAsync();
+                var result2 = await _unitOfWork.MfgInvSubs.GetQueryable()
+                   .Include(x => x.MfgDcSub)
+                       .ThenInclude(x => x.MfgPoSub)
+                   .Include(x => x.Item)
+                   .Where(x =>
+                       x.MfgDcSub.MfgPoSub != null &&
+                       x.MfgDcSub.MfgPoSub.MfgPo != null &&
+                       x.Item != null &&
+                       x.Item.CategoryCode == 7 &&
+                       x.MfgDcSub.MfgPoSub.BalQty == 0 &&
+                       x.MfgDcSub.MfgPoSub.MfgPo.PoTally
+                   )
+                   .Select(x => new ItemVM
+                   {
+                       ItemId = x.Item.ItemId,
+                       ItemCode = x.Item.ItemCode,
+                       ItemName = x.Item.ItemName,
+                   })
+                   .ToListAsync();
+
+                return result1.Concat(result2).ToList();
+
+
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex, "GetInvCompleteAssembliesAsync failed.");
+
+                return new List<ItemVM>();
+            }
+        }
+        
+        public async Task UpdateItembyitemidasync(int? itemid, bool hide)
+        {
+            try
+            {
+                var item = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(i => i.ItemId == itemid);
+
+                if (item == null)
+                    throw new Exception("Item not found.");
+
+                item.Hide = hide;
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+
 
     }
 }

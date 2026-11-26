@@ -52,7 +52,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<LabInvVM?> GetLabourInvByLabInvIdAsync(int? LabInvId);
         Task<IEnumerable<LabInvVM>> GetAllLabInvoiceAsync();
         Task<LabInv?> GetLastinvoiceNoAsync(int custId);
-        Task<LabInvVM> UpsertLabourInvoiceAsync(LabInvVM LabInvVM);
+        Task<LabInvVM> UpsertLabourInvoiceAsync(LabInvVM LabInvVM, string screenName);
 
         Task DeleteAndResequenceAsync(LabInvSubVM subitem, LabInvVM LabInvVM);
         Task<List<LabInvSubVM>> GetLabourInvSubByInvIdAsync(int LabInvId);

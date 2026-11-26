@@ -84,7 +84,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<PurchaseInvoiceSubVM?> GetInvSubItemDetailByInvSubIdAsync(int InvSubId);
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseInvoiceVM InvVM, int screenCode);
         Task<bool> IsDuplicateInvoiceAsync(string InvNo, string suffix, int? currentInvId = null, int? VendorCode = null);
-        Task<PurchaseInvoiceVM> UpsertPurchaseInvoice(PurchaseInvoiceVM purchgInvoiceVM, int screenCode);
+        Task<PurchaseInvoiceVM> UpsertPurchaseInvoice(PurchaseInvoiceVM purchgInvoiceVM, int screenCode, string screenName);
 
         #endregion
 

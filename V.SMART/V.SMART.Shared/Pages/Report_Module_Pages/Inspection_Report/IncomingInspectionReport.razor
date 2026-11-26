@@ -161,7 +161,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                                @(SelectedTopic == "Purchase" ? "btn-primary" : "btn-light")"
+                                                    @(SelectedTopic == "Purchase" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("Purchase")'>
 
                                         <div class="d-flex align-items-center">
@@ -178,7 +178,7 @@ else
 
                                             </div>
 
-                                           @*  <span class="badge @(SelectedTopic == "Purchase" ? "bg-white text-primary" : "bg-secondary")">01</span> *@
+                                            @*  <span class="badge @(SelectedTopic == "Purchase" ? "bg-white text-primary" : "bg-secondary")">01</span> *@
 
                                         </div>
 
@@ -192,7 +192,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                    @(SelectedTopic == "SubContract" ? "btn-primary" : "btn-light")"
+                                        @(SelectedTopic == "SubContract" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("SubContract")'>
 
                                         <div class="d-flex align-items-center">
@@ -209,7 +209,7 @@ else
 
                                             </div>
 
-                                           @*  <span class="badge @(SelectedTopic == "SubContract" ? "bg-white text-primary" : "bg-secondary")">02</span> *@
+                                            @*  <span class="badge @(SelectedTopic == "SubContract" ? "bg-white text-primary" : "bg-secondary")">02</span> *@
 
                                         </div>
 
@@ -223,7 +223,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                            @(SelectedTopic == "Production_Comp" ? "btn-primary" : "btn-light")"
+                                                @(SelectedTopic == "Production_Comp" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("Production_Comp")'>
 
                                         <div class="d-flex align-items-center">
@@ -254,7 +254,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                    @(SelectedTopic == "Labour" ? "btn-primary" : "btn-light")"
+                                        @(SelectedTopic == "Labour" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("Labour")'>
 
                                         <div class="d-flex align-items-center">
@@ -271,7 +271,7 @@ else
 
                                             </div>
 
-                                           @*  <span class="badge @(SelectedTopic == "Labour" ? "bg-white text-primary" : "bg-secondary")">04</span> *@
+                                            @*  <span class="badge @(SelectedTopic == "Labour" ? "bg-white text-primary" : "bg-secondary")">04</span> *@
 
                                         </div>
 
@@ -285,7 +285,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                    @(SelectedTopic == "Production_Assy" ? "btn-primary" : "btn-light")"
+                                        @(SelectedTopic == "Production_Assy" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("Production_Assy")'>
 
                                         <div class="d-flex align-items-center">
@@ -316,7 +316,7 @@ else
 
                                     <button type="button"
                                             class="btn w-100 text-start border rounded-3 shadow-sm
-                                            @(SelectedTopic == "Production_Log" ? "btn-primary" : "btn-light")"
+                                                @(SelectedTopic == "Production_Log" ? "btn-primary" : "btn-light")"
                                             @onclick='() => OnTopicClick("Production_Log")'>
 
                                         <div class="d-flex align-items-center">
@@ -333,7 +333,7 @@ else
 
                                             </div>
 
-                                           @*  <span class="badge @(SelectedTopic == "Production_Log" ? "bg-white text-primary" : "bg-secondary")">06</span> *@
+                                            @*  <span class="badge @(SelectedTopic == "Production_Log" ? "bg-white text-primary" : "bg-secondary")">06</span> *@
 
                                         </div>
 
@@ -406,10 +406,10 @@ else
                                 <!-- ALL -->
                                 <button type="button"
                                         class="btn w-100 text-start border-0 rounded-0
-                                        @(SelectedParty == "ALL"
-                                        ? "bg-primary text-white fw-bold"
-                                        : "bg-white text-dark")"
-                                        @onclick='() => SelectParty("ALL")'>
+                                            @(SelectedParty == "ALL"
+                                                                                ? "bg-primary text-white fw-bold"
+                                                                                : "bg-white text-dark")"
+                                    @onclick='() => SelectParty("ALL")'>
 
                                     <i class="bi bi-people me-2"></i>
                                     ALL
@@ -418,12 +418,12 @@ else
 
 
                                 <!-- PARTY NAMES -->
-                                @foreach (var party in FilteredPartyNames)
+                            @foreach (var party in FilteredPartyNames)
                                 {
-                                    <button type="button"  class="btn w-100 text-start border-0 rounded-0
-                                    @(SelectedParty == party.CustName
-                                    ? "bg-primary text-white fw-bold"
-                                    : "bg-white text-dark")"
+                                    <button type="button" class="btn w-100 text-start border-0 rounded-0
+                                            @(SelectedParty == party.CustName
+                                                                                              ? "bg-primary text-white fw-bold"
+                                                                                              : "bg-white text-dark")"
                                     @onclick='() => SelectParty(party.CustName)'>
 
                                         <i class="bi bi-person me-2"></i>
@@ -431,7 +431,7 @@ else
                                         @party.CustName
 
                                     </button>
-                                 }
+                                                        }
 
                             </div>
 
@@ -458,7 +458,7 @@ else
                 <!-- HEADER -->
                 <div class="card-header border-0 py-3 px-4"
                      style="background: linear-gradient(135deg, #eefcff, #d9f7ff);
-                                        border-bottom:1px solid #c6eff7;">
+                                                border-bottom:1px solid #c6eff7;">
 
                     <div class="row g-3 align-items-center">
 
@@ -584,10 +584,21 @@ else
                                         <th>Sl No.</th>
                                     }
 
-                                    @if (IsColumnVisible("CustName"))
+                                    @* @if (IsColumnVisible("CustName"))
                                     {
                                         <th>Customer Name</th>
-                                    }
+                                    } *@
+                                    @if (IsColumnVisible("CustName"))
+                                    {
+                                        <th>
+                                            @(SelectedTopic switch
+                                            {
+                                                "Purchase" => "Vendor Name",
+                                                "SubContract" => "Supplier Name",
+                                                _ => "Customer Name"
+                                            })
+                            </th>
+                                                        }
                                     @if (IsColumnVisible("InspectionNo"))
                                     {
                                         <th>Inspection No.</th>
@@ -761,7 +772,7 @@ else
 
 @code
 {
-    protected override string ScreenName => "MaterialIssueNote Report";
+    protected override string ScreenName => "Inspection Report";
     private bool isProcessing = true;
     private string searchText = string.Empty;
     private List<PageHeader.BreadcrumbItem> IncomingInspectionBreadcrumbs { get; set; } = new()
@@ -1075,7 +1086,7 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error loading column preferences for JobOrderList");
+            await _logs.LogDeveloperError(ex, "Error loading column preferences for IncomingInspection");
             await _js.ToastrError("Failed to load column preferences.");
         }
     }
@@ -1234,7 +1245,7 @@ else
         {
             await _logs.LogDeveloperError(ex, "Error while handling confirmation_Click");
 
-            await _js.ToastrError("Error while exporting MaterialIssueNote Summary.");
+            await _js.ToastrError("Error while exporting Incoming Inspection Report.");
         }
     }
 
@@ -1292,9 +1303,19 @@ else
                 if (IsColumnVisible("SlNo"))
                     row.Add("SlNo", item.SlNo);
 
+                // if (IsColumnVisible("CustName"))
+                //     row.Add("Cust Name", item.CustName);
                 if (IsColumnVisible("CustName"))
-                    row.Add("Cust Name", item.SlNo);
+                {
+                    string columnName = SelectedTopic switch
+                    {
+                        "Purchase" => "Vendor Name",
+                        "SubContract" => "Supplier Name",
+                        _ => "Customer Name"
+                    };
 
+                    row.Add(columnName, item.CustName);
+                }
                 if (IsColumnVisible("InspectionNo"))
                     row.Add("Inspection No.", item.InspectionNo);
 
@@ -1344,15 +1365,15 @@ else
                 return;
             }
 
-            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "MaterialIssueNoteSummary", "MaterialIssueNote Summary List");
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "IncomingInspection", "IncomingInspection List");
             var base64 = Convert.ToBase64String(bytes);
-            await _js.DownloadExcelAsync(base64, "MaterialIssueNoteSummary.xlsx");
+            await _js.DownloadExcelAsync(base64, "IncomingInspection.xlsx");
             await _js.ToastrSuccess("Excel exported successfully");
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "ExportMaterialIssueNoteSummaryDataToExcel");
-            await _js.ToastrError("Error while exporting Material IssueNote Summary Report!");
+            await _logs.LogDeveloperError(ex, "ExportIncomingInspectionDataToExcel");
+            await _js.ToastrError("Error while exporting Incoming Inspection Report!");
         }
         finally
         {

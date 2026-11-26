@@ -42,7 +42,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<EnquiryFeasibilityVM>> GetFeasibilityDetailsByEnqIdAsync(string enquiryNo);
         Task<EnquirySalesVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();
-        Task<EnquirySalesVM> UpsertEnquirySalesAsync(EnquirySalesVM enquirySalesVM);
+        Task<EnquirySalesVM> UpsertEnquirySalesAsync(EnquirySalesVM enquirySalesVM, string screenName);
         Task<IEnumerable<EnquirySalesVM>> GetAllEnquirySalesAsync();
         Task<bool> HasAnyQuotationTransactionMadeAsync(int enquiryId);
         Task<bool> HasAnyEnqFesibilityTransactionMadeAsync(int enquiryId);

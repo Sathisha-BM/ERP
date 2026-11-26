@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -30,7 +31,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
 
 
         public DebitNoteService(
@@ -38,13 +39,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService = messegeService;
 
         }
 
@@ -191,7 +193,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                             );
                         }
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
 
                     case "ItemCode":
@@ -895,7 +897,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
         }
 
 
-        public async Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type)
+        public async Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type, string screenName)
         {
             if (invoiceVM == null)
                 throw new ArgumentNullException(nameof(invoiceVM));
@@ -956,7 +958,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                         await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
-                    changes.AppendLine("CreditNote Created.");
+                    string messageText = $"DebitNote has been Created. For DebitNo: {entity.DebitNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("DebitNote Created.");
                 }
                 else
                 {
@@ -974,6 +979,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                     entity.ModifiedDate = now;
                     entity.Balance = invoiceVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, invoiceVM.DebitNoteSubVMs, changes, screenCode, type);
+
+                    string messageText = $"DebitNote has been Updated. For DebitNo: {entity.DebitNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("DebitNote Updated.");
                 }

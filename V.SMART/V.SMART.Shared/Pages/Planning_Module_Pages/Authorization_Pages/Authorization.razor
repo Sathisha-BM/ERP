@@ -18,6 +18,7 @@
 @inherits BaseUserRightsComponent
 
 @inject ReportService reportService
+@inject IMfgQuotationService _mfgQuotationService
 
 @if (ShowDialog && SelectedRecord != null)
 {
@@ -780,7 +781,12 @@ else
             var success = await _approvalService.BulkApproveAsync(selected, SelectedType, level, currentuser);
             if (success)
             {
+
                 await _js.ToastrSuccess("Selected records approved successfully!");
+
+                await OnViewClick();
+                StateHasChanged();
+              
             }
             else
             {

@@ -57,7 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<decimal> GetPoItemPerformaBalQtyFromPoSubId(int poSubId);
         Task<decimal> GetExistingPerformaQtyByInvSubId(int InvSubId);
         Task<PerformaInvSubVM?> GetPerformsSubItemDetailByPerformaSubIdAsync(int invSubId);
-        Task<PerformaInvVM> UpsertPerformaInvAsync(PerformaInvVM performaInvVM);
+        Task<PerformaInvVM> UpsertPerformaInvAsync(PerformaInvVM performaInvVM, string screenName);
         Task DeleteAndResequenceAsync(PerformaInvSubVM subitem, PerformaInvVM performaVM);
         Task<List<PerformaInvSub>> GetPerformaSubByInvIdAsync(int invId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);

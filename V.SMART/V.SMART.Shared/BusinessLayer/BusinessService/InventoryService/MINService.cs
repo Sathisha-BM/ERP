@@ -1,5 +1,11 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.Data.Inventory_Stock_;
@@ -9,6 +15,7 @@ using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
@@ -21,13 +28,7 @@ using V.SMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using static iText.IO.Util.IntHashtable;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -285,7 +286,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteMINAsync(int minId)
+        public async Task<(bool CanDelete, string Message)> CanDeleteMINAsync(int minId, int screenCode)
         {
             try
             {
@@ -294,6 +295,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     .Where(s => s.MINId == minId)
                     .Select(s => s.MINSubId)
                     .ToListAsync();
+
+
+                var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+                       .Where(sa =>
+                           minSubIds.Contains(sa.SubItemRefID) &&
+                           sa.ScreenCode == screenCode &&
+                           sa.BalQty < sa.AddQty)
+                       .AnyAsync();
+
+                if (usedStock)
+                    return (false, "Cannot delete SCNGen. Some sub-items have already been transacted/issued.");
 
                 if (!minSubIds.Any())
                     return (true, "Material Issue Note can be safely deleted.");
@@ -348,6 +360,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                         if (sub.RefRequestSubId.HasValue)
                         {
                             await AdjustMaterailRequesttBalanceAsync(sub.RefRequestSubId, sub.ItemId.Value, sub.IssueQty, 0, "Material Issue Create");
+                        }
+                        if (min.IsStkExchange)
+                        {
+                            await DeleteStockAddAsync(sub.MINSubId, sub.ToItemId.Value, screenCode);
                         }
                         await _unitOfWork.MINSubs.DeleteAsync(sub);
                         changes.AppendLine($"Deleted Sub Item: {sub.ItemId}, Qty: {sub.IssueQty}");
@@ -433,6 +449,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 var entity = await _unitOfWork.MINs.GetQueryable()
                     .Include(m => m.MaterialIssNoteSubs)
                     .Include(m => m.MaterialIssNoteSubs).ThenInclude(s => s.Item)
+                     .Include(m => m.MaterialIssNoteSubs).ThenInclude(s => s.ToItem)
                     .Include(m => m.MaterialIssNoteSubs).ThenInclude(s => s.CostCenter)
                     .Include(m => m.Store)
                     .Include(m => m.AssyItem)
@@ -464,6 +481,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                             sub.StockQty = qty;
                         else
                             sub.StockQty = 0m;
+                    }
+                }
+                if (minVM.IsStkExchange)
+                {
+                    var ToitemIds = minVM.MaterialIssNoteSubVMs
+                                        .Where(s => s.ToItemId.HasValue)
+                                        .Select(s => s.ToItemId!.Value)
+                                        .Distinct()
+                                        .ToList();
+
+                    if (ToitemIds.Count > 0 && minVM.StoreAddId.HasValue)
+                    {
+                        var stockDict = await _stockManagerService.GetStockForItemsAsync(ToitemIds, minVM.StoreAddId.Value);
+
+                        foreach (var sub in minVM.MaterialIssNoteSubVMs)
+                        {
+                            if (sub.ToItemId.HasValue && stockDict.TryGetValue(sub.ToItemId.Value, out var qty))
+                                sub.ToStockQty = qty;
+                            else
+                                sub.ToStockQty = 0m;
+                        }
                     }
                 }
 
@@ -633,7 +671,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                         await AdjustMaterailRequesttBalanceAsync(existingMINSubItem.RefRequestSubId, existingMINSubItem.ItemId.Value, existingMINSubItem.IssueQty, 0, "Material Issue Deleted");
 
                     }
-                   
+                    if (minVM.IsStkExchange)
+                    {
+                        await DeleteStockAddAsync(existingMINSubItem.MINSubId, existingMINSubItem.ToItemId.Value, screenCode);
+                    }
                     // Delete from DB
                     await _unitOfWork.MINSubs.DeleteAsync(existingMINSubItem);
                     await _unitOfWork.SaveAsync();
@@ -789,6 +830,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                         await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, entity.StoreIssId.Value, subVM.IssueQty,
                             subVM.UnitPrice, subVM.BatchNo, screenCode, subVM.MINSubId, entity.IssueNo, entity.IssueDate);
+
+
+                        if (entity.IsStkExchange)
+                        {
+                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ToItemId.Value, entity.StoreAddId.Value, subVM.IssueQty,
+                           subVM.ToUnitPrice, subVM.BatchNo, screenCode, subVM.MINSubId, entity.IssueNo, entity.IssueDate, subVM.Remark);
+                        }
                     }
 
                     changes.AppendLine("MIN Created.");
@@ -846,6 +894,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 {
                     await AdjustMaterailRequesttBalanceAsync(sub.RefRequestSubId, sub.ItemId.Value, sub.IssueQty, 0, "Material Issue Deleted");
                 }
+
+                if (existingMin.IsStkExchange)
+                {
+                    await DeleteStockAddAsync(sub.MINSubId, sub.ToItemId.Value, screenCode);
+                }
+
                 changes.AppendLine($"Child Deleted - MINSubId: {sub.MINSubId}, Item: {sub.Item?.ItemCode}");
                 await _unitOfWork.MINSubs.DeleteAsync(sub.MINSubId);
                 await _unitOfWork.SaveAsync();
@@ -864,6 +918,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     {
                         await AdjustMaterailRequesttBalanceAsync(subVM.RefRequestSubId, subVM.ItemId.Value, 0, subVM.IssueQty.GetValueOrDefault(), "Material Issue Create");
                     }
+
+                    if (existingMin.IsStkExchange)
+                    {
+                        await _stockManagerService.AddOrUpdateStockAsync(subVM.ToItemId.Value, existingMin.StoreAddId.Value, subVM.IssueQty.Value,
+                               subVM.ToUnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.MINSubId, existingMin.IssueNo, existingMin.IssueDate, subVM.Remark);
+                    }
+
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
                     await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
@@ -883,6 +944,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                             await AdjustMaterailRequesttBalanceAsync(subVM.RefRequestSubId, subVM.ItemId.Value, existingSub.IssueQty, subVM.IssueQty.GetValueOrDefault(), "Material Issue Create");
                         }
 
+                        if (existingMin.IsStkExchange)
+                        {
+                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ToItemId.Value, existingMin.StoreAddId.Value, subVM.IssueQty.Value,
+                                   subVM.ToUnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.MINSubId, existingMin.IssueNo, existingMin.IssueDate, subVM.Remark);
+                        }
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
                             changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
@@ -990,6 +1056,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 return false;
             }
         }
+
+
+        private async Task DeleteStockAddAsync(int scnGenSubId, int itemId, int screenCode)
+        {
+            try
+            {
+                var addId = await _unitOfWork.StockAdds
+                        .GetQueryable()
+                        .Where(s => s.SubItemRefID == scnGenSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                        .Select(s => s.AddId)
+                        .FirstOrDefaultAsync();
+
+                if (addId > 0)
+                    await _stockManagerService.DeleteStockAddAsync(addId);
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+
 
     }
 

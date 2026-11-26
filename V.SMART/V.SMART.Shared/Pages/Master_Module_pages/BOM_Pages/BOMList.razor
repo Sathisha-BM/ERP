@@ -282,6 +282,14 @@ else
                                             Master BOM Upload
                                         </button>
 
+                                        <button  class="btn btn-light border rounded-3 px-4 py-2 fw-semibold shadow-sm"
+                                                style="color: #475569; transition: all 0.2s ease;"
+                                                @onclick="HideAssembly">
+                                            <i class="bi bi-eye-slash me-2 text-danger"></i>
+                                            Hide Assembly
+
+                                        </button>
+
                                     </div>
                                 </div>
 
@@ -990,6 +998,23 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
             await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HideAssembly()
+    {
+        try
+        {
+            _navigation.NavigateTo("/assembly-subitem-hide");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error hiding assembly in BOM List");
+            await _JS.ToastrError("Failed to hide assembly.");
         }
         finally
         {

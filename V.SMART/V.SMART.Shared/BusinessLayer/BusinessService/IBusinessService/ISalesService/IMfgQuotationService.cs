@@ -57,7 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<MfgQuoteVM?> GetQuotationByQuoteIdAsync(int quoteId);
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
         Task<MfgQuote?> GetLastQuoteAsync(int custId);
-        Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quote);
+        Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quote,string screenName);
 
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
         Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote);

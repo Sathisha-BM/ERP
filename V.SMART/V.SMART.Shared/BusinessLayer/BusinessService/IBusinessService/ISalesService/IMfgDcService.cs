@@ -81,7 +81,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<MfgDcSubVM>> GetDcSubByDcIdAsync(int dcId);
 
-        Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode);
+        Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode, string screenName);
 
         Task DeleteAndResequenceAsync(MfgDcSubVM subitem, MfgDcVM dcVM, int screenCode);
 

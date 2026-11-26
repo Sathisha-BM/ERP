@@ -1862,5 +1862,41 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw;
             }
         }
+
+
+
+        public async Task<List<CompMasterVM>> SearchPrevCompMastersAsync(string? searchText)
+        {
+            try
+            {
+                var query = _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Include(x => x.ComponentItem)
+                    .Include(x => x.RawMaterial)
+                    .Where(x => x.ComponentItem != null
+                             && x.ProcessFlowCharts.Any());   // only those with saved process flow
+
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    query = query.Where(x =>
+                        x.ComponentItem!.ItemCode.Contains(searchText) ||
+                        x.ComponentItem!.ItemName.Contains(searchText) ||
+                        (x.RawMaterial != null && x.RawMaterial.ItemCode.Contains(searchText)));
+                }
+
+                var data = await query
+                    .OrderBy(x => x.ComponentItem!.ItemCode)
+                    .Take(100)
+                    .ToListAsync();
+
+                return _mapper.Map<List<CompMasterVM>>(data);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in SearchPrevCompMastersAsync: {searchText}");
+                return new List<CompMasterVM>();
+            }
+        }
     }
 }

@@ -60,7 +60,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<IEnumerable<PurchaseQuoteVM>> GetAllQuoteAsync();
         Task<PurchaseQuote?> GetLastQuoteAsync(int VendorCode);
         Task<bool> IsDuplicateQuoteAsync(string quoteNo, string suffix, int VendorCode, int? quotId = null);
-        Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM);
+        Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM, string ScreenName);
         Task DeleteAndResequenceAsync(PurchaseQuoteSubVM subitem, PurchaseQuoteVM quote);
 
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM quoteVM);

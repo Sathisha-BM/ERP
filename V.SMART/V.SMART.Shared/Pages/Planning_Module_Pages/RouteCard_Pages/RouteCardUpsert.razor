@@ -690,6 +690,14 @@ else
                                                  <i class="bi bi-pencil-square me-1"></i> Change
                                              </button>
                                          }
+
+                                        @if (!string.IsNullOrWhiteSpace(RMItemSubstitutionDetails)) 
+                                        {
+                                                <span class="badge bg-warning text-dark ms-2 fw-normal text-wrap text-start">
+                                                    <i class="bi bi-arrow-left-right me-1"></i> @RMItemSubstitutionDetails
+                                                </span>
+                                        }
+
                                     </div>
 
                                     <div class="card-body">
@@ -1196,6 +1204,8 @@ else
     private RouteCardSubVM? rowToSkip;
     private RouteCardSubVM? rowToBOM;
     private RouteCardSubVM? rowToQuality;
+
+    private string RMItemSubstitutionDetails = string.Empty;   
 
     private RouteCardSubVM? rowToViewLogs;
 
@@ -3907,6 +3917,7 @@ else
         {
             int rmId = Convert.ToInt32(RouteCardVMs.RMId);
             int rcId = Convert.ToInt32(RouteCardVMs.RCId);
+           // int custId = Convert.ToInt32(RouteCardVMs.CustId);
 
             var rawStockDetails = await rcService.GetRMStockQty(rmId, rcId);
             RouteCardVMs.RMStockQty = rawStockDetails;
@@ -3916,6 +3927,8 @@ else
             await LoadExistingRouteCard(RCId.Value);
 
              IsRMEditable = false;
+
+              RMItemSubstitutionDetails = await rcService.GetRMItemSubstitutionDetails(rmId,RouteCardVMs.CustId.GetValueOrDefault());
 
         }
         catch (Exception ex)

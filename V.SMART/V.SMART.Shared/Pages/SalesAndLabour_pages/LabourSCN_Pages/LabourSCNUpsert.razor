@@ -394,10 +394,45 @@ else
                             <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
 
                                 <div class="card-header bg-primary-subtle text-dark">
+
                                     <div class="d-flex justify-content-between align-items-center flex-wrap">
 
                                         <!-- Title -->
                                         <span class="fw-bold fs-6">SCN Item Details</span>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                        type="button"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false">
+                                                    <i class="bi bi-layout-three-columns me-1"></i>
+                                                    Columns
+                                                </button>
+
+                                                <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                     style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                    @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                    {
+                                                        <div class="form-check mb-1" @key="col">
+                                                            <input class="form-check-input"
+                                                                   type="checkbox"
+                                                                   id="column_@col.Title"
+                                                                   checked="@col.IsVisible"
+                                                                   @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                            <label class="form-check-label small"
+                                                                   for="column_@col.Title">
+                                                                @col.Title
+                                                            </label>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                        </div>
 
                                         <!-- Right Controls -->
                                         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -416,55 +451,163 @@ else
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
                                             <thead class="custom-blue">
                                                 <tr>
-                                                    <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:300px;">Item Code</th>
-                                                    <th style="width:250px;">Item Name</th>
-                                                    <th style="width:300px;">Item Specification</th>
-
-                                                    <th style="width:60px;">UOM</th>
-                                                    <th style="width:70px;">HSN</th>
-                                                    <th style="width:120px;">Qty Received</th>
-                                                    <th style="width:120px;">Accept Qty</th>
-                                                    <th style="width:120px;">Reject Qty</th>
-                                                      
-                                                    <th style="width:120px;">Rework Qty</th>
-                                                    @if(LabourSCNVMs.SCNId>0)
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.SlNo)))
                                                     {
-                                                       <th style="width:100px;">Bal Qty</th>
+                                                        <th style="width:50px;">Sl.No</th>
                                                     }
-                                                    <th style="width:100px;">Stock Qty</th>
-                                                      @if(IsRejectionSelection)
-                                                    {
-                                                        <th style="width:200px;">RejectionCode</th>
-                                                    }
-                                                      <th style="width:200px;">Remarks</th>
-                                                    <th style="width:100px;">Qty To Stock</th>
-                                                    <th style="width:120px;">Unit Price</th>
-                                                    <th style="width:120px;">Ref GRN No.</th>
-                                                    <th style="width:120px;">Ref GRN Date</th>
-                                                    <th style="width:120px;">Ref Dc No.</th>
-                                                    <th style="width:110px;">Ref Dc Date</th> 
-                                                    <th style="width:70px;">WO No.</th> 
-                                                    <th style="width:110px;">Inspection No.</th>
-                                                    <th style="width:120px;">NCR No.</th>
-                                                    <th style="width:120px;">Batch No.</th>
-                                                    <th style="width:120px;">Heat No.</th>
-                                                    <th style="width:120px;">Weight</th>
-                                                  
-                                                    <th style="width:150px;">Cost-Center</th>
-                                             
-                                                    <th style="width:170px;">Category</th>
 
-                                                     @if (!LabourSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0))
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.ItemCode)))
+                                                    {
+                                                        <th style="width:300px;">Item Code</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.ItemName)))
+                                                    {
+                                                        <th style="width:250px;">Item Name</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.Specification)))
+                                                    {
+                                                        <th style="width:300px;">Item Specification</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.MeasureUnit)))
+                                                    {
+                                                        <th style="width:60px;">UOM</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.HSNCode)))
+                                                    {
+                                                        <th style="width:70px;">HSN</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RecievedQty)))
+                                                    {
+                                                        <th style="width:120px;">Qty Received</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.AcceptQty)))
+                                                    {
+                                                        <th style="width:120px;">Accept Qty</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RejectQty)))
+                                                    {
+                                                        <th style="width:120px;">Reject Qty</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.ReworkQty)))
+                                                    {
+                                                        <th style="width:120px;">Rework Qty</th>
+                                                    }
+
+                                                    @if (LabourSCNVMs.SCNId > 0 && ShowColumn(nameof(LabourSCNSubVM.BalQty)))
+                                                    {
+                                                        <th style="width:100px;">Bal Qty</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.StockQty)))
+                                                    {
+                                                        <th style="width:100px;">Stock Qty</th>
+                                                    }
+
+                                                    @if (IsRejectionSelection &&
+                                                         ShowColumn(nameof(LabourSCNSubVM.RejectionCode)))
+                                                    {
+                                                        <th style="width:200px;">Rejection Code</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.Remark)))
+                                                    {
+                                                        <th style="width:200px;">Remarks</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.StockQty)))
+                                                    {
+                                                        <th style="width:100px;">Qty To Stock</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.UnitPrice)))
+                                                    {
+                                                        <th style="width:120px;">Unit Price</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RefGRNNo)))
+                                                    {
+                                                        <th style="width:120px;">Ref GRN No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RefGRNDate)))
+                                                    {
+                                                        <th style="width:120px;">Ref GRN Date</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RefDcNo)))
+                                                    {
+                                                        <th style="width:120px;">Ref DC No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.RefDcDate)))
+                                                    {
+                                                        <th style="width:110px;">Ref DC Date</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.WONo)))
+                                                    {
+                                                        <th style="width:70px;">WO No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.InspectionNo)))
+                                                    {
+                                                        <th style="width:110px;">Inspection No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.NCRNo)))
+                                                    {
+                                                        <th style="width:120px;">NCR No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.BatchNo)))
+                                                    {
+                                                        <th style="width:120px;">Batch No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.HeatNo)))
+                                                    {
+                                                        <th style="width:120px;">Heat No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.Weight)))
+                                                    {
+                                                        <th style="width:120px;">Weight</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.CostId)))
+                                                    {
+                                                        <th style="width:150px;">Cost-Center</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourSCNSubVM.Category)))
+                                                    {
+                                                        <th style="width:170px;">Category</th>
+                                                    }
+
+                                                    @if (!LabourSCNVMs.SCNCancel &&  (SCNId.HasValue || SCNId > 0) && ShowColumn(nameof(LabourSCNSubVM.ItemCancel)))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
+                                                    }
+
+                                                    @if (!LabourSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0) && ShowColumn(nameof(LabourSCNSubVM.CancelItemReason)))
+                                                    {
                                                         <th style="width:160px;">Cancel Reason</th>
                                                     }
+
                                                     @if (!LabourSCNVMs.SCNCancel && !LabourSCNVMs.ShortClose)
                                                     {
-                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                        <th style="width:90px;"
+                                                            class="freeze-last-col text-end">Action
+                                                        </th>
                                                     }
-                                                  @*   <th style="width:90px;" class="freeze-last-col text-end">Action</th> *@
                                                 </tr>
                                             </thead>
 
@@ -472,160 +615,198 @@ else
                                                 @foreach (var subitem in LabourSCNVMs.LabourSCNSubVMs)
                                                 {
                                                     <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger" : "")">
-                                                        <td>@subitem.SlNo</td>
+
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.SlNo)))
+                                                        {
+                                                            <td>@subitem.SlNo</td>
+                                                        }
 
                                                         <!-- Item Code + Attachments -->
-                                                        <td>
-                                                            <div class="row g-1 align-items-center">
-                                                                <div class="col-10">
-                                                                    @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null)
-                                                                                                                                && subitem.AcceptQty.GetValueOrDefault() == subitem.BalQty)
-                                                                    {
-                                                                        <MudAutocomplete T="ItemVM"
-                                                                                         Value="subitem.SelectedItem"
-                                                                                         ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                         SearchFunc="SearchItems"
-                                                                                         Dense="true"
-                                                                                         Variant="Variant.Outlined"
-                                                                                         Placeholder="Search Item Code"
-                                                                                         Title="Search Atleast 3 Letters in Item-Code"
-                                                                                         Class="w-100 autocomplete-sm"
-                                                                                         MaxItems="50" />
-                                                                        <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @subitem.ItemCode
-                                                                    }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.ItemCode)))
+                                                        {
+                                                            <td>
+                                                                <div class="row g-1 align-items-center">
+                                                                    <div class="col-10">
+                                                                        @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null)
+                                                                                                                                    && subitem.AcceptQty.GetValueOrDefault() == subitem.BalQty)
+                                                                        {
+                                                                            <MudAutocomplete T="ItemVM"
+                                                                                             Value="subitem.SelectedItem"
+                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                             SearchFunc="SearchItems"
+                                                                                             Dense="true"
+                                                                                             Variant="Variant.Outlined"
+                                                                                             Placeholder="Search Item Code"
+                                                                                             Title="Search Atleast 3 Letters in Item-Code"
+                                                                                             Class="w-100 autocomplete-sm"
+                                                                                             MaxItems="50" />
+                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.ItemCode
+                                                                        }
+                                                                    </div>
+                                                                    <div class="col-2 text-center">
+                                                                        @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                        {
+                                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                           Size="Size.Small"
+                                                                                           Color="Color.Primary"
+                                                                                           OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                           Edge="Edge.End"
+                                                                                           Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                        }
+                                                                    </div>
                                                                 </div>
-                                                                <div class="col-2 text-center">
-                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                    {
-                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                       Size="Size.Small"
-                                                                                       Color="Color.Primary"
-                                                                                       OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                       Edge="Edge.End"
-                                                                                       Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                    }
-                                                                </div>
-                                                            </div>
-                                                        </td>
+                                                            </td>
+                                                        }
+                                                       
 
-                                                        <td>@subitem.ItemName</td>
-                                                        <td>@subitem.Specification</td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.ItemName)))
+                                                        {
+                                                            <td>@subitem.ItemName</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.Specification)))
+                                                        {
+                                                            <td>@subitem.Specification</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.MeasureUnit)))
+                                                        {
+                                                            <td>@subitem.MeasureUnit</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.HSNCode)))
+                                                        {
+                                                            <td>@subitem.HSNCode</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RecievedQty)))
+                                                        {
+                                                            <td>
+                                                                <span>@subitem.RecievedQty</span>
+                                                            </td>
+                                                        }
                                                         
-                                                        <td>@subitem.MeasureUnit</td>
-                                                        <td>@subitem.HSNCode</td>
-                                                         <!-- Qty-->
-                                                        <td>
-                                                            <span>@subitem.RecievedQty</span>
-                                                        </td>
-                                                        
-                                                        <td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.AcceptQty)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="AcceptQty"
+                                                                           title="Enter AcceptQty"
+                                                                           step="any"
+                                                                           @bind="subitem.AcceptQty"
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnAccpQtyChange(subitem.AcceptQty, subitem))" />
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="AcceptQty"
-                                                                       title="Enter AcceptQty"
-                                                                       step="any"
-                                                                       @bind="subitem.AcceptQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnAccpQtyChange(subitem.AcceptQty, subitem))"/>
-                                                                <ValidationMessage For="@(() => subitem.AcceptQty)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.AcceptQty?.ToString("0.###")</span>
-                                                            }
-                                                        </td>
-                                                         <td>
+                                                                    <ValidationMessage For="@(() => subitem.AcceptQty)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span>@subitem.AcceptQty?.ToString("0.###")</span>
+                                                                }
+                                                            </td>
+                                                        }
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Reject Qty"
-                                                                       title="Enter RejectQty"
-                                                                       step="any"
-                                                                       @bind="subitem.RejectQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnRejQtyChange(subitem.RejectQty, subitem))" />
-                                                                <ValidationMessage For="@(() => subitem.RejectQty)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.RejectQty</span>
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RejectQty)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Reject Qty"
+                                                                           title="Enter RejectQty"
+                                                                           step="any"
+                                                                           @bind="subitem.RejectQty"
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnRejQtyChange(subitem.RejectQty, subitem))" />
 
+                                                                    <ValidationMessage For="@(() => subitem.RejectQty)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span>@subitem.RejectQty</span>
+                                                                }
+                                                            </td>
+                                                        }
 
-                                                         <td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.ReworkQty)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Rework Qty"
+                                                                           title="Enter ReworkQty"
+                                                                           step="any"
+                                                                           @bind="subitem.ReworkQty"
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnRewQtyChange(subitem.ReworkQty, subitem))" />
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Rework Qty"
-                                                                       title="Enter ReworkQty"
-                                                                       step="any"
-                                                                       @bind="subitem.ReworkQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnRewQtyChange(subitem.ReworkQty, subitem))" />
-                                                                <ValidationMessage For="@(() => subitem.ReworkQty)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.ReworkQty</span>
-                                                            }
-                                                        </td>
+                                                                    <ValidationMessage For="@(() => subitem.ReworkQty)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span>@subitem.ReworkQty</span>
+                                                                }
+                                                            </td>
+                                                        }
 
-                                                        @if (LabourSCNVMs.SCNId > 0)
+                                                        @if (LabourSCNVMs.SCNId > 0 && ShowColumn(nameof(LabourSCNSubVM.BalQty)))
                                                         {
                                                             <td>
                                                                 <span>@subitem.BalQty?.ToString("0.###")</span>
                                                             </td>
                                                         }
 
-                                                        <td>
-                                                            <span class="text-danger">@subitem.StockQty?.ToString("0.###")</span>
-                                                        </td>
-                                                          @if (IsRejectionSelection)
-                                                          {
-                                                              <td>
-                                                                  @if (subitem.IsEditable)
-                                                                  {
-                                                                      <select class="form-select"
-                                                                              @bind="subitem.RejectionId"
-                                                                              @bind:after="() => OnRejectionChanged(subitem)">
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.StockQty)))
+                                                        {
+                                                            <td>
+                                                                <span class="text-danger">@subitem.StockQty?.ToString("0.###")</span>
+                                                            </td>
+                                                        }
 
-                                                                          <option value="">-- Select Rejection --</option>
+                                                        @if (IsRejectionSelection && ShowColumn(nameof(LabourSCNSubVM.RejectionId)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <select class="form-select"
+                                                                            @bind="subitem.RejectionId"
+                                                                            @bind:after="() => OnRejectionChanged(subitem)">
 
-                                                                          @foreach (var rejection in RejectionMasterVMs)
-                                                                          {
-                                                                              <option value="@rejection.RejectionId">
-                                                                                  @rejection.RejectionCode
-                                                                              </option>
-                                                                          }
-                                                                      </select>
-                                                                  }
-                                                                  else
-                                                                  {
-                                                                      @(RejectionMasterVMs
-                                                                          .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
-                                                                          ?.RejectionCode ?? "")
-                                                                  }
-                                                              </td>
+                                                                        <option value="">-- Select Rejection --</option>
+
+                                                                        @foreach (var rejection in RejectionMasterVMs)
+                                                                        {
+                                                                            <option value="@rejection.RejectionId">
+                                                                                @rejection.RejectionCode
+                                                                            </option>
+                                                                        }
+                                                                    </select>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @(RejectionMasterVMs
+                                                                        .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
+                                                                        ?.RejectionCode ?? "")
+                                                                }
+                                                            </td>
            
            
-                                                          }
+                                                        }
                                                            <!-- Remarks -->
-                                                        
-                                                   
-
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.Remark)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -640,138 +821,194 @@ else
                                                                     @subitem.Remark
                                                                 }
                                                             </td>
-                                                        
-                                                         
-                                                        <td>
-                                                            <span>@subitem.QtyConvert?.ToString("0.###")</span>
-                                                        </td>
-                                                        
-                                                        <!-- Unit Price -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number" class="form-control form-control-sm"  placeholder="Price" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" step="any"/>
-                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @FormatDecimal(subitem.UnitPrice)
-                                                            }
-                                                        </td>
-                                                         <!-- Ref GRN -->
-                                                        <td>@subitem.RefGRNNo</td>
-                                                        <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
-                                                         <td>@subitem.RefDcNo</td>
-                                                        <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@subitem.WONo</td>
-                                                         <!-- Ins No -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm "
-                                                                       placeholder="Inspection No"
-                                                                       title="Enter Inspection No"
-                                                                       @bind="subitem.InspectionNo"/>
-                                                                <ValidationMessage For="@(() => subitem.InspectionNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.InspectionNo
-                                                            }
-                                                        </td>
-                                                        <!--NCR No-->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm "
-                                                                       placeholder="NCR No"
-                                                                       title="Enter NCR No"
-                                                                       @bind="subitem.NCRNo"/>
-                                                                <ValidationMessage For="@(() => subitem.NCRNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.NCRNo
-                                                            }
-                                                        </td>
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm "
-                                                                       placeholder="Batch No"
-                                                                       title="Enter Batch No"
-                                                                       @bind="subitem.BatchNo"/>
-                                                                <ValidationMessage For="@(() => subitem.BatchNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.BatchNo
-                                                            }
-                                                        </td>
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm "
-                                                                       placeholder="Heat No"
-                                                                       title="Enter Heat No"
-                                                                       @bind="subitem.HeatNo"/>
-                                                                <ValidationMessage For="@(() => subitem.HeatNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.HeatNo
-                                                            }
-                                                        </td>
+                                                        }
 
-                                                         <td>@subitem.Weight</td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.QtyConvert)))
+                                                        {
+                                                            <td>
+                                                                <span>@subitem.QtyConvert?.ToString("0.###")</span>
+                                                            </td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.UnitPrice)))
+                                                        {
+                                                             <!-- Unit Price -->
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number" class="form-control form-control-sm"  placeholder="Price" title="Enter Unit Price"
+                                                                           @bind="subitem.UnitPrice" step="any"/>
+                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @FormatDecimal(subitem.UnitPrice)
+                                                                }
+                                                            </td>
+                                                        }
 
                                                         
+                                                       
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RefGRNNo)))
+                                                        {
+                                                            <td>@subitem.RefGRNNo</td>
+                                                        }
 
-                                                        <!-- Cost Center -->
-                                                        <td>
-                                                            @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null) && subitem.BalQty == subitem.AcceptQty)
-                                                            {
-                                                                <select class="form-select form-select-sm" 
-                                                                    value="@subitem.CostId"
-                                                                    @onchange="(e => OnCostCenterChanged(e, subitem))">
-                                                                    <option value="">select CostCentre</option>
-                                                                    @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                        !LabourSCNVMs.LabourSCNSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
-                                                                    {
-                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
-                                                                    }
-                                                                </select>
-                                                                <ValidationMessage For="@(() => subitem.CostId)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.ProjectNo
-                                                            }
-                                                        </td>
-                                                        <td>@subitem.Category</td>
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RefGRNDate)))
+                                                        {
+                                                            <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RefDcNo)))
+                                                        {
+                                                            <td>@subitem.RefDcNo</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.RefDcDate)))
+                                                        {
+                                                            <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.WONo)))
+                                                        {
+                                                            <td>@subitem.WONo</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.InspectionNo)))
+                                                        {
+                                                            <!-- Ins No -->
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                           class="form-control form-control-sm "
+                                                                           placeholder="Inspection No"
+                                                                           title="Enter Inspection No"
+                                                                           @bind="subitem.InspectionNo"/>
+                                                                    <ValidationMessage For="@(() => subitem.InspectionNo)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.InspectionNo
+                                                                }
+                                                            </td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.NCRNo)))
+                                                        {
+                                                            <!--NCR No-->
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                           class="form-control form-control-sm "
+                                                                           placeholder="NCR No"
+                                                                           title="Enter NCR No"
+                                                                           @bind="subitem.NCRNo"/>
+                                                                    <ValidationMessage For="@(() => subitem.NCRNo)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.NCRNo
+                                                                }
+                                                            </td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.BatchNo)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                           class="form-control form-control-sm "
+                                                                           placeholder="Batch No"
+                                                                           title="Enter Batch No"
+                                                                           @bind="subitem.BatchNo"/>
+                                                                    <ValidationMessage For="@(() => subitem.BatchNo)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.BatchNo
+                                                                }
+                                                            </td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.HeatNo)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                           class="form-control form-control-sm "
+                                                                           placeholder="Heat No"
+                                                                           title="Enter Heat No"
+                                                                           @bind="subitem.HeatNo"/>
+                                                                    <ValidationMessage For="@(() => subitem.HeatNo)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.HeatNo
+                                                                }
+                                                            </td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.Weight)))
+                                                        {
+                                                            <td>@subitem.Weight</td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.CostId)))
+                                                        {
+                                                             <!-- Cost Center -->
+                                                            <td>
+                                                                @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null) && subitem.BalQty == subitem.AcceptQty)
+                                                                {
+                                                                    <select class="form-select form-select-sm" 
+                                                                        value="@subitem.CostId"
+                                                                        @onchange="(e => OnCostCenterChanged(e, subitem))">
+                                                                        <option value="">select CostCentre</option>
+                                                                        @foreach (var cost in CostCenterVMs.Where(c =>
+                                                                            !LabourSCNVMs.LabourSCNSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
+                                                                        {
+                                                                            <option value="@cost.Id">@cost.ProjectNo</option>
+                                                                        }
+                                                                    </select>
+                                                                    <ValidationMessage For="@(() => subitem.CostId)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.ProjectNo
+                                                                }
+                                                            </td>
+                                                        }
+                                                        @if (ShowColumn(nameof(LabourSCNSubVM.Category)))
+                                                        {
+                                                            <td>@subitem.Category</td>
+                                                        }
+                                                       
+                                                        
                                                         @if (!LabourSCNVMs.SCNCancel  && (SCNId.HasValue || SCNId> 0))
                                                         {
-                                                            <td class="text-center align-middle">
+                                                            @if (ShowColumn(nameof(LabourSCNSubVM.ItemCancel)))
+                                                            {
+                                                                <td class="text-center align-middle">
 
-                                                                <div class="form-check form-switch d-flex justify-content-center">
-                                                                    <InputCheckbox 
-                                                                    @bind-Value="subitem.ItemCancel"
-                                                                    @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                </div>
-                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                    class="text-danger fw-semibold small mt-2 d-block" />
-                                                            </td>
-                                                             <td>
-                                                                      @subitem.CancelItemReason 
-                                                             </td>
-                                                         }
+                                                                    <div class="form-check form-switch d-flex justify-content-center">
+                                                                        <InputCheckbox 
+                                                                        @bind-Value="subitem.ItemCancel"
+                                                                        @bind-Value:event="onchange"
+                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                        class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                    </div>
+                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                        class="text-danger fw-semibold small mt-2 d-block" />
+                                                                </td>
+                                                                
+                                                            }
+                                                            @if (ShowColumn(nameof(LabourSCNSubVM.CancelItemReason)))
+                                                            {
+                                                                <td>
+                                                                          @subitem.CancelItemReason 
+                                                                 </td>
+                                                            }
+
+                                                             
+                                                        }
                                                         <!-- Action Buttons -->
                                                         @if (!LabourSCNVMs.SCNCancel && !LabourSCNVMs.ShortClose)
                                                         {
@@ -1048,6 +1285,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+            await LoadColumns();
             if (!CanView)
             {
                 _navigation.NavigateTo("/access-denied");
@@ -2679,7 +2917,7 @@ else
 
             try
             {
-                await _scnService.UpsertSCNAsync(LabourSCNVMs, screenCode);
+                await _scnService.UpsertSCNAsync(LabourSCNVMs, screenCode,ScreenName);
             }
             catch (Exception ex)
             {
@@ -2990,5 +3228,45 @@ else
         {
             isProcessing = false;
         }
+    }
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.SlNo))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemName))) count++;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.HSNCode))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.MeasureUnit))) count++;
+
+        return count;
+    }
+
+    private int GetRemainingFooterColumns()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.RowRemarks))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.RefPoNo))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.RefPoDate))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.CostId))) count++;
+
+       
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.CancelItemReason))) count++;
+        
+        return count;
     }
 }

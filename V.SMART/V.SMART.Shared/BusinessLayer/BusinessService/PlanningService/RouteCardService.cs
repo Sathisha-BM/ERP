@@ -2101,6 +2101,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<string> GetRMItemSubstitutionDetails(int rmId, int custId)
+        {
+            var productName = await _unitOfWork.ItemProductAssigns.GetQueryable()
+                .AsNoTracking()
+                .Where(x => x.ItemId == rmId && x.CustId == custId)
+                .Select(x => x.ProductName)
+                .FirstOrDefaultAsync();
+
+            return productName;
+        }
 
     }
 

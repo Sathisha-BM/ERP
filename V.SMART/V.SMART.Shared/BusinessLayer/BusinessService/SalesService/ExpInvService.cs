@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
@@ -40,7 +41,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
         private readonly IStockManagerService _stockManagerService;
 
 
@@ -49,7 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper, IStockManagerService stock)
+            IMapper mapper, IStockManagerService stock, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -57,7 +58,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _stockManagerService = stock;
-           
+            _messegeService = messegeService;
+
         }
 
         // 🔹 Customers
@@ -1177,7 +1179,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode)
+        public async Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode, string screenName)
         {
             if (invoiceVM == null)
                 throw new ArgumentNullException(nameof(invoiceVM));
@@ -1273,7 +1275,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
-                    changes.AppendLine("Invoice Created.");
+                    string messageText = $"Export Invoice has been Created. For ExpInvNo: {entity.ExpInvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Export Invoice Created.");
                 }
                 else
                 {
@@ -1292,7 +1297,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.Balance = invoiceVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, invoiceVM.ExpSubInvVMs, changes, screenCode);
 
-                    changes.AppendLine("Quotation Updated.");
+                    string messageText = $"Export Invoice has been UPdated. For ExpInvNo: {entity.ExpInvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Export Invoice Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();

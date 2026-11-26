@@ -21,6 +21,12 @@ namespace V.SMART.Shared.Mappings.Inventory_Stock.MaterialIssueProfile
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
 
+                  .ForMember(dest => dest.ToSelectedItemVMs, opt => opt.Ignore())
+                 .ForMember(dest => dest.ToItemCode, opt => opt.MapFrom(src => src.ToItem != null ? src.ToItem.ItemCode : string.Empty))
+                 .ForMember(dest => dest.ToItemName, opt => opt.MapFrom(src => src.ToItem != null ? src.ToItem.ItemName : string.Empty))
+                 .ForMember(dest => dest.ToUOM, opt => opt.MapFrom(src => src.ToItem != null ? src.ToItem.MeasureUnit : string.Empty))
+
+
                 // Map CostCenter ProjectNo (if applicable)
                 .ForMember(dest => dest.ProjectNo,
                     opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
@@ -30,6 +36,7 @@ namespace V.SMART.Shared.Mappings.Inventory_Stock.MaterialIssueProfile
             // ===================== ViewModel → Entity =====================
             CreateMap<MaterialIssNoteSubVM, MaterialIssNoteSub>()
                 .ForMember(dest => dest.Item, opt => opt.Ignore())
+                .ForMember(dest => dest.ToItem, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
                 .ForMember(dest => dest.MaterialIssNote, opt => opt.Ignore());
         }

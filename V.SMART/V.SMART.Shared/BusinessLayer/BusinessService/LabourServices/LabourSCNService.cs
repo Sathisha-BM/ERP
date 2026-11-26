@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -43,7 +44,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         private readonly IReportExecutor _report;
-
+        private readonly IMessengerService _messegeService;
 
         public LabourSCNService(
             IUnitOfWork unitOfWork,
@@ -52,7 +53,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             IStockManagerService stockManagerService,
             ILoggingService logs,
             IMapper mapper,
-            IReportExecutor report)
+            IReportExecutor report,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -61,6 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _logs = logs;
             _mapper = mapper;
             _report = report;
+            _messegeService = messegeService;
 
         }
 
@@ -1394,7 +1397,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<LabourSCNVM> UpsertSCNAsync(LabourSCNVM labourscnVM, int screenCode)
+        public async Task<LabourSCNVM> UpsertSCNAsync(LabourSCNVM labourscnVM, int screenCode, string screenName)
         {
             if (labourscnVM == null)
                 throw new ArgumentNullException(nameof(labourscnVM));
@@ -1466,6 +1469,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                                                         sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
                         }
                     }
+                    string messageText = $"Labour SCN has been Created. For SCNNo: {entity.SCNNo}{entity.Suffix} and Customer:{entity.Customer?.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Labour SCN Created.");
                 }
@@ -1490,7 +1495,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     await HandleChildUpdatesAsync(entity, labourscnVM.LabourSCNSubVMs, changes, screenCode);
 
-                    changes.AppendLine("Purchase SCN Updated.");
+                    string messageText = $"Labour SCN has been Updated. For SCNNo: {entity.SCNNo}{entity.Suffix} and Customer:{entity.Customer?.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Labour SCN Updated.");
                 }
 
 

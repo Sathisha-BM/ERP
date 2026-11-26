@@ -36,6 +36,7 @@ using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Pur
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service
 {
@@ -48,7 +49,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManager;
         private readonly IReportExecutor _report;
-
+        private readonly IMessengerService _messegeService;
 
         public PurchaseSCNService(
             IUnitOfWork unitOfWork,
@@ -57,7 +58,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             ILoggingService logs,
             IMapper mapper,
             IStockManagerService stockManager,
-            IReportExecutor report  )
+            IReportExecutor report, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -66,6 +67,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             _mapper = mapper;
             _stockManager = stockManager;
             _report = report;
+            _messegeService = messegeService;
         }
 
         //Companydetails
@@ -606,7 +608,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public async Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode)
+        public async Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode, string screenName)
         {
             if (purchscnVM == null)
                 throw new ArgumentNullException(nameof(purchscnVM));
@@ -682,6 +684,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                 sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
                         }
                     }
+                    string messageText = $"Purchase SCN has been Created. For SCNNo: {entity.SCNNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Purchase SCN Created.");
                 }
@@ -705,6 +709,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     await SetSCNAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, purchscnVM.PurchaseSCNSubVMs, changes, screenCode);
+
+                    string messageText = $"Purchase SCN has been Updated. For SCNNo: {entity.SCNNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Purchase SCN Updated.");
                 }
@@ -1890,7 +1897,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             );
                         }
 
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(val));
 
                     case "ItemName":

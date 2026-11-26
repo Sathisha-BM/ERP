@@ -190,6 +190,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public string? CommercialTerms { get; set; }
+
 
 
         [MinLength(1, ErrorMessage = "At least one quote item is required.")]

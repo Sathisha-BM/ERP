@@ -707,7 +707,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         await CreateSCNFromGRNAsync(entity);
                     }
-                    string messageText = $"Purchase GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    string messageText = $"Purchase GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
                     await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Purchase GRN Created.");
@@ -729,7 +729,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     entity.NoOfItems = entity.PurchaseGRNSubs.Count();
                     await HandleChildUpdatesAsync(entity, purchgrnVM.PurchaseGRNSubVMs, changes, screenCode);
 
-                    string messageText = $"Purchase GRN  has been updated. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    string messageText = $"Purchase GRN  has been updated. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
                     await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
 
@@ -1657,7 +1657,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             );
                         }
 
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(val));
 
                     case "ItemName":

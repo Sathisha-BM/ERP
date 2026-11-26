@@ -12,9 +12,12 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using static FastReport.Barcode.Iban;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 {
+
+    [ScreenMapping("Labour Delivery Challan")]
     public class LabourDcOutgoingSubVM
     {
 

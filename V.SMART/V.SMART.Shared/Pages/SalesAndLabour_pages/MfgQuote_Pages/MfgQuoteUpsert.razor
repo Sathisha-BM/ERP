@@ -1424,6 +1424,19 @@ else
                                             </div>
                                         }
 
+                                        <div class="col-12 col-md-7">
+                                            <label class="form-label fw-semibold text-dark">
+                                                <i class="bi bi-file-text me-1 text-primary"></i> Commercial Terms
+                                            </label>
+
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="3"
+                                                      @bind="MfgQuoteVM.CommercialTerms"></textarea>
+                                            <ValidationMessage For="@(() => MfgQuoteVM.CommercialTerms)" />
+
+                                        </div>
+
+
                                     </div>
                                 </div>
                             </div>
@@ -3396,7 +3409,7 @@ else
 
             try
             {
-                await mfgQuotationService.UpsertQuoteAsync(MfgQuoteVM);
+                await mfgQuotationService.UpsertQuoteAsync(MfgQuoteVM,ScreenName);
             }
             catch (Exception ex)
             {
@@ -4132,6 +4145,7 @@ else
 
         StateHasChanged();
     }
+
     private int GetVisibleColumnsBeforeQty()
     {
         int count = 0;

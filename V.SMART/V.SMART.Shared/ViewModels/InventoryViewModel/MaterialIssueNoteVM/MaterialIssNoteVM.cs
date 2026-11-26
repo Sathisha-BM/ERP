@@ -80,7 +80,9 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
         [ValidateComplexType]
         public List<MaterialIssNoteSubVM> MaterialIssNoteSubVMs { get; set; } = new();
 
-
+        public bool IsStkExchange { get; set; } = false;
+        public int? StoreAddId { get; set; }
+        public string? StoreAddName { get; set; }
 
 
         // ✅ Custom validation logic

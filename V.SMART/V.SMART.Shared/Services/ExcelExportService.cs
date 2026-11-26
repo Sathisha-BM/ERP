@@ -168,12 +168,12 @@ public class ExcelExportService
                 {
                     worksheet.Cell(6, 2).Value = "Assembly Details: " + Name1[1].ToString();
 
-                    worksheet.Cell(5, 2).Value = "Generated On: " + DateTime.Now;
+                    worksheet.Cell(5, 2).Value = "Generated On: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
                 }
                 else
                 {
                     worksheet.Cell(4, 4).Value = $"{Name1[0]}";
-                    worksheet.Cell(5, 4).Value = "Generated On: " + DateTime.Now;
+                    worksheet.Cell(5, 4).Value = "Generated On: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
                 }
 
                 // ✅ INSERT TABLE STARTING FROM ROW 8

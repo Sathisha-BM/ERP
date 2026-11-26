@@ -327,41 +327,78 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
         public async Task<string?> GetWoNoByMaterialGradeAsync(string MaterialCode, int Poid)
         {
             var woNos = await _unitOfWork.MfgPoSubs.GetQueryable()
-            .Where(x => x.MaterialCode == MaterialCode && x.PoId == Poid && x.RouteCardBalQty > 0)
+            .Where(x => x.MaterialCode == MaterialCode && x.PoId == Poid)
             .Select(x => x.WoNO)
             .ToListAsync();
 
             return string.Join(",", woNos);
         }
 
-       
 
-        public async Task<List<(MfgPoSubVM MfgPoSub, MfgPoVM MfgPo)>> GetMfgposubByWoNoAsync(string fromWoNo, string toWoNo)
+
+        public async Task<List<(MfgPoSubVM MfgPoSub, MfgPoVM MfgPo, ItemVM Item, CustomerVM Customer)>> GetMfgposubByWoNoAsync(string fromWoNo, string toWoNo)
         {
             var data = await (from ms in _unitOfWork.MfgPoSubs.GetQueryable()
                               join m in _unitOfWork.MfgPos.GetQueryable()
                                   on ms.PoId equals m.PoId
+                              join i in _unitOfWork.ItemRepositories.GetQueryable()
+                                  on ms.ItemId equals i.ItemId
+                              join c in _unitOfWork.Customers.GetQueryable()
+                                  on m.CustId equals c.CustId
                               where string.Compare(ms.WoNO, fromWoNo) >= 0
                                  && string.Compare(ms.WoNO, toWoNo) <= 0
                               select new
                               {
                                   Sub = new MfgPoSubVM
                                   {
-                                      WoNO = ms.WoNO
+                                      WoNO = ms.WoNO,
+                                      ItemId = ms.ItemId,
+                                      MaterialCode = ms.MaterialCode,
+                                      Weight = ms.Weight,
+                                      FinishSize = ms.FinishSize,
+                                      ProofSize = ms.ProofSize,
+                                      ForgingSize = ms.ForgingSize,
+                                      CutSize = ms.CutSize,
+                                      UnitPrice = ms.UnitPrice,
+                                      Qty = ms.Qty,
+                                      RateKg = ms.RateKg,
+                                      DueDate = ms.DueDate,
+                                      DSP = ms.DSP
                                   },
                                   Po = new MfgPoVM
                                   {
                                       PONo = m.PONo,
-                                      PODate = m.PODate ?? DateTime.MinValue
+                                      PODate = m.PODate ?? DateTime.MinValue,
+                                      CustId = m.CustId ?? 0
+                                  },
+                                  Item = new ItemVM
+                                  {
+                                      ItemId = i.ItemId,
+                                      ItemCode = i.ItemCode,
+                                      ItemName = i.ItemName
+                                  },
+                                  Customer = new CustomerVM
+                                  {
+                                      CustId = c.CustId
+                                      //VendorCode = c.VendorCode
                                   }
                               }
-            ).ToListAsync();
+                       ).ToListAsync();
 
             return data.Select(x => (
                 MfgPoSub: x.Sub,
-                MfgPo: x.Po
+                MfgPo: x.Po,
+                Item: x.Item,
+                Customer: x.Customer
             )).ToList();
+
+
+
+           
         }
+
+
+
 
 
 
@@ -401,7 +438,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                                          && m.CustId == custId
                                          && _unitOfWork.MfgPoSubs.GetQueryable()
                                                 .Any(s => s.PoId == m.PoId
-                                                       && s.RouteCardBalQty > 0 && !s.ItemCancel))
+                                                      && !s.ItemCancel))
                                 .Select(m => new MfgPoVM
                                 {
                                     PONo = m.PONo,
@@ -453,42 +490,80 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
         public async Task<List<HeatTreatmentSubProcessVM>> UpsertHeatTreatmentSubProcessAsync(List<HeatTreatmentSubProcessVM> vm)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
-               
+                if (vm == null || !vm.Any())
+                    return new List<HeatTreatmentSubProcessVM>();
+
                 var entities = new List<HeatTreatmentSubProcess>();
 
+                int customerId = vm.First().CustomerId;
+                int poId = vm.First().POId;
+                string materialGrade = vm.First().MaterialGrade ?? "";
+
+                var repository = _unitOfWork.HeatTreatmentSubProcessRepositorys;
+
+                var query = repository.GetQueryable();
+
+                // 1. Get existing group
+                var existingGroup = await query
+                    .Where(x =>
+                        x.CustomerId == customerId &&
+                        x.POId == poId &&
+                        x.MaterialGrade == materialGrade)
+                    .ToListAsync();
+
+                // 2. Generate or reuse HeatId
+                int heatId = existingGroup
+                    .Select(x => x.HeatId)
+                    .FirstOrDefault(x => x > 0);
+
+                if (heatId <= 0)
+                {
+                    int maxHeatId = await query
+                        .Where(x => x.HeatId > 0)
+                        .MaxAsync(x => (int?)x.HeatId) ?? 0;
+
+                    heatId = maxHeatId + 1;
+                }
+
+                // 3. Insert / Update
                 foreach (var item in vm)
                 {
                     HeatTreatmentSubProcess? entity = null;
 
-                    // 1. Check using primary key
+                    // First check using primary key
                     if (item.Id > 0)
                     {
-                        entity = await _unitOfWork.HeatTreatmentSubProcessRepositorys
+                        entity = await repository
                             .GetQueryable()
                             .FirstOrDefaultAsync(x => x.Id == item.Id);
                     }
 
-                    // 2. If Id is not available, check using existing details
+                    // If Id is not available, find using original group details
                     if (entity == null)
                     {
-                        entity = await _unitOfWork.HeatTreatmentSubProcessRepositorys
+                        entity = await repository
                             .GetQueryable()
                             .FirstOrDefaultAsync(x =>
                                 x.CustomerId == item.CustomerId &&
                                 x.POId == item.POId &&
                                 x.MaterialGrade == item.MaterialGrade &&
-                                x.WONO == item.WONO); 
+                                x.WONO == item.WONO &&
+                                x.Condition == item.Condition);
                     }
 
                     if (entity != null)
                     {
                         // UPDATE EXISTING RECORD
+
                         entity.CustomerId = item.CustomerId;
                         entity.POId = item.POId;
                         entity.MaterialGrade = item.MaterialGrade;
                         entity.WONO = item.WONO;
+
+                        entity.HeatId = heatId;
 
                         entity.Condition = item.Condition;
                         entity.Temperature = item.Temperature;
@@ -502,13 +577,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                         entity.UtTest = item.UtTest;
                         entity.StabdardRef = item.StabdardRef;
 
-                        entities.Add(entity);
+                        await repository.UpdateAsync(entity);
                     }
                     else
                     {
                         // INSERT NEW RECORD
+
                         entity = new HeatTreatmentSubProcess
                         {
+                            HeatId = heatId,
+
                             CustomerId = item.CustomerId,
                             POId = item.POId,
                             MaterialGrade = item.MaterialGrade,
@@ -527,24 +605,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                             StabdardRef = item.StabdardRef
                         };
 
-                        await _unitOfWork.HeatTreatmentSubProcessRepositorys
-                            .CreateAsync(entity);
+                        await repository.CreateAsync(entity);
+                    }
 
+                    if (!entities.Any(x => x.Id == entity.Id))
+                    {
                         entities.Add(entity);
                     }
                 }
 
+                // 4. Save
                 await _unitOfWork.SaveAsync();
+
+                // 5. Commit
                 await transaction.CommitAsync();
 
                 return _mapper.Map<List<HeatTreatmentSubProcessVM>>(entities);
-
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
 
-                await _logs.LogDeveloperError(ex, "Error in UpsertHeatTreatmentSubProcessAsync");
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error in UpsertHeatTreatmentSubProcessAsync");
 
                 throw;
             }
@@ -611,5 +695,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecuto
                 throw;
             }
         }
+
+
+        public async Task<string> GetRMItemSubstitutionDetails(int rmId, int custId)
+        {
+            var productName = await _unitOfWork.ItemProductAssigns.GetQueryable()
+                .AsNoTracking()
+                .Where(x => x.ItemId == rmId && x.CustId == custId)
+                .Select(x => x.ProductName)
+                .FirstOrDefaultAsync();
+
+            return productName;
+        }
+
+
     }
 }

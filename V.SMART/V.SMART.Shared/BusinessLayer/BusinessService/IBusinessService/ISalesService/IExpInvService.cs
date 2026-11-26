@@ -108,7 +108,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<bool> IsDuplicateExportNoAsync(string ExpInvNo, string suffix, int? currentExpInvId = null, int? CustId = null);
 
-        Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode);
+        Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode, string screenName);
 
 
         Task<ExpInvVM> UpdateExportInvShortCloseAsync(ExpInvVM expInvVM);

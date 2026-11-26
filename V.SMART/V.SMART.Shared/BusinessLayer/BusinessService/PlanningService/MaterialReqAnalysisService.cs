@@ -748,22 +748,32 @@ IEnumerable<int> rootAssemblyIds)
             try
             {
                 var res = await (
-                from ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                     from ps in _unitOfWork.PurchPoSubs.GetQueryable()
 
-                join p in _unitOfWork.PurchPos.GetQueryable()
-                    on ps.PoId equals p.PoId into pJoin
-                from p in pJoin.DefaultIfEmpty()
+                     join p in _unitOfWork.PurchPos.GetQueryable()
+                         on ps.PoId equals p.PoId into pJoin
+                     from p in pJoin.DefaultIfEmpty()
 
-                where itemids.Contains(ps.ItemId)
-                      && (ps.BalQty > 0 || (ps.BalQty > 0)) 
-                select new MRAndPOPendVM
-                {
-                    ItemId = ps.ItemId,
-                    PONo = p != null ? p.PONo + " " + p.Suffix : null,
-                    POQty = ps != null ? ps.Qty : 0,
-                    POBalQty = ps != null ? ps.BalQty : 0
-                }
-              ).ToListAsync();
+                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                         on ps.ItemId equals i.ItemId into iJoin
+                     from i in iJoin.DefaultIfEmpty()
+
+                     where itemids.Contains(ps.ItemId)
+                           && ps.BalQty > 0
+
+                     select new MRAndPOPendVM
+                     {
+                         ItemId = ps.ItemId,
+
+                         PONo = p != null
+                             ? p.PONo + " " + p.Suffix
+                             : null,
+
+                         POQty = ps.Qty,
+                         POBalQty = ps.BalQty,
+                         ROL = i.ROL,
+                     }
+                 ).ToListAsync();
 
                 return res;
 
@@ -772,7 +782,9 @@ IEnumerable<int> rootAssemblyIds)
             catch (Exception ex)
             {
 
-                throw;
+                Console.WriteLine($"Error getting GetPendingPRPurchPOByItemidsAsync, Error: {ex.Message}");
+                return null;
+
             }
         }
 

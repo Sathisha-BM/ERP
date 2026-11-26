@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
@@ -39,6 +40,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly IMapper _mapper;
         private readonly IProductionLogService _ProductionLogService;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
 
         public SubConSCNService(
             IUnitOfWork unitOfWork,
@@ -46,7 +48,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IProductionLogService productionLogService, IReportExecutor report)
+            IMapper mapper, IProductionLogService productionLogService, IReportExecutor report,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -56,6 +59,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _logs = logs;
             _mapper = mapper;
             _ProductionLogService = productionLogService;
+            _messegeService = messegeService;
         }
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
@@ -237,7 +241,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         return query.Where(x => x.SubConSCNSubs
                             .Any(s => s.Item.ItemName.Contains(val)));
 
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.vendor.VendorName.Contains(value.ToString()));
 
                     case "CreatedBy":
@@ -676,7 +680,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode)
+        public async Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode, string screenName)
         {
             if (prodCompVM == null)
                 throw new ArgumentNullException(nameof(prodCompVM));
@@ -773,8 +777,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         }
                     }
+                    string messageText = $"Subcontract SCN has been Created. For SCNNo: {entity.SCNNo}{entity.Suffix} and Vendor:{entity.vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
-                    changes.AppendLine("Production Component SCN Created.");
+                    changes.AppendLine("Subcontract SCN Created.");
                 }
                 else
                 {
@@ -792,6 +798,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     entity.ModifiedDate = now;
 
                     await HandleChildUpdatesAsync(entity, prodCompVM.SubConSCNSubVMs, screenCode, changes);
+
+                    string messageText = $"Subcontract SCN has been Updated. For SCNNo: {entity.SCNNo}{entity.Suffix} and Vendor:{entity.vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Production Component SCN Updated.");
                 }

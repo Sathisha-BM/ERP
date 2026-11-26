@@ -1415,7 +1415,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     case "ItemName":
                         return query.Where(x => x.SubConGRNSubs
                             .Any(s => s.Item.ItemName.Contains(val)));
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.vendor.VendorName.Contains(value.ToString()));
 
                     case "Status":
@@ -2697,7 +2697,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         await CreateProuctionSCNFromProductionGRNCompAsync(entity);
                     }
                     
-                    string messageText = $"SubContract GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Supplier:{entity.vendor.VendorName}";
+                    string messageText = $"SubContract GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Supplier:{entity.vendor?.VendorName}";
                     await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("SubContract GRN Created Successfully.");

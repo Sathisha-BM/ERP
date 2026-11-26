@@ -3938,7 +3938,7 @@ else
 
             try
             {
-                await mfgInvService.UpsertInvoiceAsync(MfgInvVMs,screenCode);
+                await mfgInvService.UpsertInvoiceAsync(MfgInvVMs,screenCode,ScreenName);
             }
             catch (Exception ex)
             {

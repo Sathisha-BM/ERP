@@ -590,6 +590,10 @@ else
                                 {
                                 <PropertyColumn Title="DC BQty" Property="@(x => x.DCBQty)" />
                                 }
+                                @if (Show("ItemRemarks"))
+                                {
+                                    <PropertyColumn Title="Item Remarks" Property="@(x => x.ItemRemarks)" />
+                                }
                                 @if (Show("DCStatus"))
                                 {
                                     <TemplateColumn Title="DC Status" Context="x">
@@ -827,6 +831,10 @@ else
                                 @if (Show("DCBQty"))
                                 {
                                 <PropertyColumn Title="DC BQty" Property="@(x => x.DCBQty)" />
+                                }
+                                @if (Show("ItemRemarks"))
+                                {
+                                    <PropertyColumn Title="Item Remarks" Property="@(x => x.ItemRemarks)" />
                                 }
                                 @if (Show("DCStatus"))
                                 {
@@ -1066,6 +1074,12 @@ else
                                 {
                                 <PropertyColumn Title="DC BQty" Property="@(x => x.DCBQty)" />
                                 }
+
+                                @if (Show("ItemRemarks"))
+                                {
+                                    <PropertyColumn Title="Item Remarks" Property="@(x => x.ItemRemarks)" />
+                                }
+
                                 @if (Show("DCStatus"))
                                 {
                                     <TemplateColumn Title="DC Status" Context="x">
@@ -1448,6 +1462,7 @@ else
                 new() { Title = "DC Date", Field = "DCDate", IsVisible = true },
                 new() { Title = "DC Qty", Field = "DcQty", IsVisible = true },
                 new() { Title = "DC BQty", Field = "DCBQty", IsVisible = true },
+                new() { Title = "Item Remarks", Field = "ItemRemarks", IsVisible = true },
                 new() { Title = "DC Status", Field = "DCStatus", IsVisible = true },
 
                 // =========================
@@ -1563,6 +1578,7 @@ else
                 (x.GRNNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
                 (x.SCNNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
                 (x.DCNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemRemarks ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
                 (x.InvNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) 
             );
         }
@@ -2176,7 +2192,7 @@ else
 
      
      private async Task OnPrintPendingTrack()
-    {
+     {
         try
         {
             isProcessing = true;
@@ -2199,7 +2215,7 @@ else
                     "PO No","PO Date","PO Qty","PO BQty","PO Status",
                     "GRN No","GRN Date","Ref DcNo","GRN Qty","GRN BQty","GRN Status",
                     "SCN No","SCN Date","SCN Qty","SCN BQty","SCN Status",
-                    "DC No","DC Date","DC Qty","DC BQty","DC Status",
+                    "DC No","DC Date","DC Qty","DC BQty","Item Remarks","DC Status",
                     "Invoice No","Invoice Date","Invoice Qty","Invoice BQty","Invoice Status"
                 };
 
@@ -2233,6 +2249,7 @@ else
                     x.DCDate,
                     x.DcQty,
                     x.DCBQty,
+                    x.ItemRemarks,
                     x.DCStatus,
 
                     x.InvNo,
@@ -2252,7 +2269,7 @@ else
                     "PO No","PO Date","PO Qty","PO BQty","PO Status",
                     "GRN No","GRN Date","Ref DcNo","GRN Qty","GRN BQty","GRN Status",
                     "SCN No","SCN Date","SCN Qty","SCN BQty","SCN Status",
-                    "DC No","DC Date","DC Qty","DC BQty","DC Status",
+                    "DC No","DC Date","DC Qty","DC BQty","Item Remarks","DC Status",
                     "Invoice No","Invoice Date","Invoice Qty","Invoice BQty","Invoice Status"
                 };
 
@@ -2286,6 +2303,7 @@ else
                     x.DCDate,
                     x.DcQty,
                     x.DCBQty,
+                    x.ItemRemarks,
                     x.DCStatus,
 
                     x.InvNo,
@@ -2305,7 +2323,7 @@ else
                     "PO No","PO Date","PO Qty","PO BQty","PO Status",
                     "GRN No","GRN Date","Ref DcNo","GRN Qty","GRN BQty","GRN Status",
                     "SCN No","SCN Date","SCN Qty","SCN BQty","SCN Status",
-                    "DC No","DC Date","DC Qty","DC BQty","DC Status",
+                    "DC No","DC Date","DC Qty","DC BQty","Item Remarks","DC Status",
                     "Invoice No","Invoice Date","Invoice Qty","Invoice BQty","Invoice Status"
                 };
 
@@ -2339,6 +2357,7 @@ else
                     x.DCDate,
                     x.DcQty,
                     x.DCBQty,
+                    x.ItemRemarks,
                     x.DCStatus,
 
                     x.InvNo,

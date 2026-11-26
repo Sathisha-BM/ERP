@@ -2786,10 +2786,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         !x.SharadaRouteCard.RouteCardCancel &&
                         !x.SharadaRouteCard.ShortClose &&
                         x.BalQty > 0 &&
-                        x.SharadaRouteCard.CustId == custId &&
-                        _unitOfWork.SharadaRoutecardSubs
-                            .GetQueryable()
-                            .Any(i => i.RCId == x.RCId && i.BalQty > 0))
+                        x.SharadaRouteCard.CustId == custId)
+                    .OrderBy(x => x.SharadaRouteCard.Priority)  // Critical first
+                    .ThenBy(x => x.SharadaRouteCard.RCDate)     // Earlier date first
+                    .ThenBy(x => x.RCId)
                     .Select(x => new
                     {
                         x.RCId,
@@ -2798,6 +2798,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         RCNo = x.SharadaRouteCard.RCNo,
                         RCSuffix = x.SharadaRouteCard.Suffix,
                         RCDate = x.SharadaRouteCard.RCDate,
+                        Priority = x.SharadaRouteCard.Priority,
 
                         x.RefLabScnSubid,
 
@@ -2816,7 +2817,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         x.AcceptQty,
                         x.BalQty,
 
-                        // PO DETAILS
                         RefPoSubId = x.LabourSCNSub.LabourGRNSub.RefPoSubId,
 
                         PONo = x.LabourSCNSub.LabourGRNSub.MfgPoSub != null
@@ -2831,7 +2831,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ? x.LabourSCNSub.LabourGRNSub.MfgPoSub.MfgPo.PODate
                             : (DateTime?)null,
 
-                        // ITEM
                         x.ItemId,
                         ItemCode = x.Item.ItemCode,
                         ItemName = x.Item.ItemName,
@@ -2839,9 +2838,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         MeasureUnit = x.Item.MeasureUnit,
                         HSNCode = x.Item.HSNCode,
 
-                        // DC
                         RefDcNo = x.LabourSCNSub.LabourGRNSub.LabourGRN.RefDcNo,
                         RefDcDate = x.LabourSCNSub.LabourGRNSub.LabourGRN.RefDcDate,
+
                         BatchNo = x.BatchNo,
                         x.Remark
                     })

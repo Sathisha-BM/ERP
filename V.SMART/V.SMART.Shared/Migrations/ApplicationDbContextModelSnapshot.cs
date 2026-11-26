@@ -4237,6 +4237,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsStkExchange")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsWithBom")
                         .HasColumnType("bit");
 
@@ -4269,6 +4272,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("StoreAddId")
+                        .HasColumnType("int");
+
                     b.Property<int>("StoreIssId")
                         .HasColumnType("int");
 
@@ -4294,6 +4300,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("AssyId");
 
                     b.HasIndex("CostId");
+
+                    b.HasIndex("StoreAddId");
 
                     b.HasIndex("StoreIssId");
 
@@ -4349,6 +4357,13 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ToItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ToUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -4366,6 +4381,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("MINId");
 
                     b.HasIndex("RefRequestSubId");
+
+                    b.HasIndex("ToItemId");
 
                     b.ToTable("MaterialIssNoteSub");
                 });
@@ -22200,6 +22217,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("NoOfItems")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Priority")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("RCDate")
                         .HasColumnType("datetime2");
 
@@ -22646,6 +22666,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CommercialTerms")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CreatedBy")
@@ -28647,6 +28670,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("ItemName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("LineNo")
                         .HasColumnType("int");
 
@@ -28784,6 +28810,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("LabInvSubId")
@@ -30485,6 +30514,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("CostId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Store", "AddStore")
+                        .WithMany()
+                        .HasForeignKey("StoreAddId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.Master.Inventory.Store", "Store")
                         .WithMany()
                         .HasForeignKey("StoreIssId")
@@ -30505,6 +30539,8 @@ namespace V.SMART.Shared.Migrations
                         .WithMany()
                         .HasForeignKey("SubAssyId3")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AddStore");
 
                     b.Navigation("AssyItem");
 
@@ -30543,6 +30579,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefRequestSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "ToItem")
+                        .WithMany()
+                        .HasForeignKey("ToItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CostCenter");
 
                     b.Navigation("Item");
@@ -30550,6 +30591,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("MaterialIssNote");
 
                     b.Navigation("StockIssueRequestSub");
+
+                    b.Navigation("ToItem");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Inventory_Stock_.StockIssue", b =>

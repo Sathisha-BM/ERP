@@ -9,9 +9,11 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 {
+    [ScreenMapping("Labour SCN")]
     public class LabourSCNSubVM
     {
         

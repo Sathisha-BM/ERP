@@ -12,6 +12,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -46,21 +47,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
         public PurchaseQuoteService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IReportExecutor report)
-        {
-            _unitOfWork = unitOfWork;
-            _commonService = commonService;
-            _currentUserService = userService;
-            _logs = logs;
-            _mapper = mapper;
-            _report = report;
-        }
+            IReportExecutor report, IMessengerService messegeService)
+            {
+                _unitOfWork = unitOfWork;
+                _commonService = commonService;
+                _currentUserService = userService;
+                _logs = logs;
+                _mapper = mapper;
+                _report = report;
+                _messegeService = messegeService;
+            }
 
 
         // 🔹 Vendors
@@ -268,7 +271,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 throw;
             }
         }
-        public async Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM)
+        public async Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM, string screenName)
         {
             if (quoteVM == null)
                 throw new ArgumentNullException(nameof(quoteVM));
@@ -302,7 +305,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                         }
                     }
 
-                    changes.AppendLine("Quotation Created.");
+                    string messageText = $"Purchase Quotation has been Created. For QuoteNo: {entity.QuoteNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
+                    changes.AppendLine("Purchase Quotation Created.");
                 }
                 else
                 {
@@ -333,8 +339,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                     entity.QuotationTally = sums == null && sums.TotalBalQty == 0;
 
+                    string messageText = $"Purchase Quotation has been Created. For QuoteNo: {entity.QuoteNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
-                    changes.AppendLine("Quotation Updated.");
+                    changes.AppendLine("Purchase Quotation Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();

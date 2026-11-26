@@ -90,7 +90,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<bool> IsDuplicateInvoiceAsync(string InvNo, string suffix, int? currentInvId = null, int? VendorCode = null);
 
-        Task<SubConInvVM> UpsertPurchaseInvoice(SubConInvVM purchgInvoiceVM, int screenCode);
+        Task<SubConInvVM> UpsertPurchaseInvoice(SubConInvVM purchgInvoiceVM, int screenCode, string screenName);
 
 
 

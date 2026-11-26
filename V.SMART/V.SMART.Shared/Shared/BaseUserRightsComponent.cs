@@ -85,6 +85,7 @@ namespace V.SMART.Shared.Shared
 
 
         }
+
         private List<ColumnPreferenceVM> GetColumnsByScreen(string screenName)
         {
             var type = AppDomain.CurrentDomain
@@ -145,5 +146,6 @@ namespace V.SMART.Shared.Shared
 
             await _unitOfWork.SaveAsync();
         }
+
     }
 }

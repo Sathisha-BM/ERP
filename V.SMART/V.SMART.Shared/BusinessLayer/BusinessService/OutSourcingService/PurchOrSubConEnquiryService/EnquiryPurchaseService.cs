@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System.Text;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -30,18 +31,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
         public EnquiryPurchaseService(IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
+            _messegeService = messegeService;
         }
 
         #region Common Services
@@ -434,7 +436,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM)
+        public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM, string screenName)
         {
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -471,8 +473,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     {
                         await AutoManageVendorAssignmentsAsync(entity.EnquiryId, enquiryPurchaseVM.SelectedVendors);
                     }
+                    string messageText = $"Purchase Enquiry has been Created. For EnquiryNo: {entity.EnquiryNo}{entity.Suffix}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
-                    changes.AppendLine($"Enquiry Created by {currentUser}. Enquiry Number: {entity.EnquiryNo}");
+                    changes.AppendLine($"Purchase Enquiry Created by {currentUser}. Enquiry Number: {entity.EnquiryNo}");
                 }
                 else
                 {
@@ -495,6 +499,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     await AutoManageVendorAssignmentsAsync(entity.EnquiryId, enquiryPurchaseVM.SelectedVendors);
 
                     await _unitOfWork.EnquiryPurchases.UpdateAsync(entity);
+
+                    string messageText = $"Purchase Enquiry has been Updated. For EnquiryNo: {entity.EnquiryNo}{entity.Suffix}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
                 }
 
                 await _unitOfWork.SaveAsync();

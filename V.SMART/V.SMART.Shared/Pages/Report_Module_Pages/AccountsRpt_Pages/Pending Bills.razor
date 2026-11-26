@@ -14,7 +14,7 @@
 @inject IExcelTemplateService excelTemplateService
 @inject ReportService reportService
 <style>
-   
+
     :root {
         --primary: #5b21b6;
         --primary-light: #7c3aed;
@@ -349,64 +349,64 @@ else if (!CanView)
 else
 {
     <div class="container-fluid px-2 px-md-4 mt-4">
-        
+
         <div class="card shadow-sm border-0 rounded-4">
 
             <PageHeader TitleText="Pending Bills List"
                         TitleIcon="bi bi-cash-stack"
                         Breadcrumbs="@PendingBillsBreadcrumbs" />
 
-        <div class="pending-bills-page">
+            <div class="pending-bills-page">
 
-            <!-- HERO SECTION -->
+                <!-- HERO SECTION -->
 
-            <div class="hero-section">
+                <div class="hero-section">
 
-                <div>
-                    <h1>Pending Bills </h1>
-                    <p>Track all pending invoices with smart filtering & analytics</p>
+                    <div>
+                        <h1>Pending Bills </h1>
+                        <p>Track all pending invoices with smart filtering & analytics</p>
+                    </div>
+
+                    <div class="header-badge">
+                        <i class="bi bi-lightning-charge-fill me-2"></i>
+                        Live Tracking
+                    </div>
+
                 </div>
 
-                <div class="header-badge">
-                    <i class="bi bi-lightning-charge-fill me-2"></i>
-                    Live Tracking
-                </div>
+                <!-- FILTER SECTION -->
 
-            </div>
+                <div class="filter-card">
 
-            <!-- FILTER SECTION -->
+                    <div class="filter-grid">
 
-            <div class="filter-card">
+                        <div class="filter-item">
+                            <label>From Date</label>
+                            <input type="date" @bind="FromDate" />
+                        </div>
 
-                <div class="filter-grid">
+                        <div class="filter-item">
+                            <label>To Date</label>
+                            <input type="date" @bind="ToDate" />
+                        </div>
 
-                    <div class="filter-item">
-                        <label>From Date</label>
-                        <input type="date" @bind="FromDate" />
-                    </div>
+                        <div class="filter-item">
+                            <label>Bill Type</label>
 
-                    <div class="filter-item">
-                        <label>To Date</label>
-                        <input type="date" @bind="ToDate" />
-                    </div>
+                            <select value="@SelectedBillType"
+                                    @onchange="OnBillTypeChanged">
 
-                    <div class="filter-item">
-                        <label>Bill Type</label>
+                                <option value="">Select Bill Type</option>
+                                <option>Sales</option>
+                                <option>Purchase</option>
+                                <option>Subcontract</option>
+                                <option>Labour</option>
+                                <option>Service Bill In</option>
+                                <option>Service Bill Out</option>
 
-                        <select value="@SelectedBillType"
-                                @onchange="OnBillTypeChanged">
-
-                            <option value="">Select Bill Type</option>
-                            <option>Sales</option>
-                            <option>Purchase</option>
-                            <option>Subcontract</option>
-                            <option>Labour</option>
-                            <option>Service Bill In</option>
-                            <option>Service Bill Out</option>
-
-                        </select>
-                    </div>
-                    <div class="filter-item">
+                            </select>
+                        </div>
+                        <div class="filter-item">
 
                             @* <label>Pending Customer</label> *@
                             <label>@CustomerLabel</label>
@@ -426,7 +426,7 @@ else
                         </select>
 
                     </div>
-                   
+
 
                 </div>
 
@@ -443,6 +443,23 @@ else
                         Pending Bills List
                     </h2>
 
+                    <div class="d-flex gap-2 align-items-center">
+
+                        <input type="text"
+                               class="form-control"
+                               style="max-width:280px;"
+                               placeholder="Search OverDue Days..."
+                               @bind="searchText"
+                               @bind:event="oninput" />
+
+                        <button class="btn btn-outline-secondary"
+                                @onclick="() => searchText = string.Empty">
+                            Clear
+                        </button>
+
+                    </div>
+
+
                     <button class="custom-print-btn"
                             @onclick="OnPrintPendingTrack">
 
@@ -456,22 +473,6 @@ else
                 <div class="table-wrapper" style="max-height:600px; overflow-y:auto;">
 
                     <table>
-
-                        @* <thead>
-
-                            <tr>
-                                <th>Customer Name</th>
-                                <th>Invoice No</th>
-                                <th>Invoice Date</th>
-                                <th>Invoice Value</th>
-                                <th>Credit Amount</th>
-                                <th>TDS</th>
-                                <th>Amount Received</th>
-                                <th>Balance</th>
-                                <th>OverDue Days</th>
-                            </tr>
-
-                        </thead> *@
 
                         <thead>
                             <tr>
@@ -505,31 +506,32 @@ else
 
                                     <th>Balance</th>
                                     <th>OverDue Days</th>
-                                </tr>
-                            </thead>
+                            </tr>
+                        </thead>
 
                         <tbody>
 
-                            @if (PendingBillVMs != null && PendingBillVMs.Any())
+                            @if (FilteredPendingBills != null && FilteredPendingBills.Any())
                             {
-                                @foreach (var item in PendingBillVMs)
+                                @foreach (var item in FilteredPendingBills)
                                 {
-                                     @* Sathish *@
-                                        <tr class="@(item.InvNo == "Sub Total" ? "subtotal-row" : "")">
+
+                                    <tr class="@(item.InvNo == "Sub Total" ? "subtotal-row" : "")">
 
                                         <td>@item.CustomerName</td>
 
-                                        <td>@item.InvNo
+                                        <td>
+                                            @item.InvNo
 
-                                                @if (item.InvId > 0 && attachmentCounts.TryGetValue(item.InvId, out var count) && count > 0)
-                                                {
-                                                    <button class="btn btn-link p-0 ms-1"
-                                                            title="@($"This Invoice has {count} attachment(s). Click to view.")"
-                                                            @onclick="() => OpenAttachmentButton(item.InvId, count)">
-                                                        <i class="bi bi-paperclip" style="font-size:15px;"></i>
-                                                    </button>
-                                                }
-                                        
+                                            @if (item.InvId > 0 && attachmentCounts.TryGetValue(item.InvId, out var count) && count > 0)
+                                            {
+                                                <button class="btn btn-link p-0 ms-1"
+                                                        title="@($"This Invoice has {count} attachment(s). Click to view.")"
+                                                        @onclick="() => OpenAttachmentButton(item.InvId, count)">
+                                                    <i class="bi bi-paperclip" style="font-size:15px;"></i>
+                                                </button>
+                                            }
+
                                         </td>
 
                                         <td>@item.InvDate</td>
@@ -574,9 +576,9 @@ else
 
                     </table>
 
-                </div>
+                    </div>
 
-            </div>
+                </div>
 
                 <div style="width:100%; display:flex; justify-content:flex-end;" class="mt-2">
                     <button class="custom-print-btn"
@@ -586,7 +588,7 @@ else
                     </button>
                 </div>
 
-        </div>
+            </div>
 
         </div>
 
@@ -631,7 +633,9 @@ else
     string invoiceNo = string.Empty;
 
     //Sathish
-    private string reftypename{ get
+    private string reftypename
+    {
+        get
         {
             return SelectedBillType switch
             {
@@ -643,6 +647,27 @@ else
                 "Service Bill Out" => "ServiceBill-Out",
                 _ => string.Empty,
             };
+        }
+    }
+
+    private string searchText = string.Empty;
+
+    private IEnumerable<PendingBillVM> FilteredPendingBills
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return PendingBillVMs;
+
+            return PendingBillVMs.Where(x =>
+
+
+
+                (!string.IsNullOrEmpty(x.OverDueDays?.ToString()) &&
+                 x.OverDueDays.ToString().Contains(searchText,
+                     StringComparison.OrdinalIgnoreCase))
+
+            );
         }
     }
 
@@ -663,7 +688,7 @@ else
             UserName = await CurrentUserService.GetUsernameAsync();
 
             // Today's Date
-              ToDate = DateTime.Today;
+            ToDate = DateTime.Today;
 
             // One month back from today
             FromDate = DateTime.Today.Month >= 4
@@ -722,7 +747,7 @@ else
                 foreach (var item in group)
                 {
                     PendingBillVMs.Add(item);
-                    subTotal += item.Balance??0;
+                    subTotal += item.Balance ?? 0;
                     totalinvValue += item.GrandTotal ?? 0;
                     totalCredit += item.Credit ?? 0;
                     totalTDS += item.TDSAmount ?? 0;
@@ -740,7 +765,7 @@ else
                 });
             }
 
-            AllData=PendingBillVMs ;
+            AllData = PendingBillVMs;
 
             if (PendingBillVMs != null)
             {
@@ -924,7 +949,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,"OpenAttachmentButton");
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
 
             await _JS.ToastrError("Error while opening attachments.");
         }

@@ -1498,7 +1498,7 @@ else
 
                 var isNewEnquiry = EnquiryPurchaseVM.EnquiryId == 0;
 
-                var parent = await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM);
+                var parent = await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,ScreenName);
 
                 await _JS.ToastrSuccess(isNewEnquiry
                     ? "Enquiry saved successfully."

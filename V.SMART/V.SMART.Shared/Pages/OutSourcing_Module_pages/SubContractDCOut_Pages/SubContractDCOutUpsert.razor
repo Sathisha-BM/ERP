@@ -2803,7 +2803,7 @@ else
 
             bool isNew = SubConDcOutVMs.DcId == 0;
 
-            await subConDcOutService.UpsertDeliveryChallan(SubConDcOutVMs, screenCode);
+            await subConDcOutService.UpsertDeliveryChallan(SubConDcOutVMs, screenCode,ScreenName);
 
             await _JS.ToastrSuccess( isNew ? "Delivery Challan saved successfully." : "Delivery Challan updated successfully.");
 

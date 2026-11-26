@@ -33,7 +33,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         // 🔹 Quotation-specific logic
 
         Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails(int vendorcode);
-        Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode);
+        Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode, string screenName);
         Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId);
         Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
             Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);

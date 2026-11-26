@@ -2510,7 +2510,7 @@ else
 
             try
             {
-                await subConInvService.UpsertPurchaseInvoice(SubConInvVMs, screenCode);
+                await subConInvService.UpsertPurchaseInvoice(SubConInvVMs, screenCode, ScreenName);
             }
             catch (Exception ex)
             {

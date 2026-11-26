@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.Sales_ExecutorVM;
@@ -23,7 +24,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 		Task<List<RouteCardVM>> AutoGenerateRouteCardsAsync(string woNumbers);
 
 
-        Task<List<(MfgPoSubVM MfgPoSub, MfgPoVM MfgPo)>>GetMfgposubByWoNoAsync(string fromWoNo, string toWoNo);
+        Task<List<(MfgPoSubVM MfgPoSub, MfgPoVM MfgPo, ItemVM Item, CustomerVM Customer)>> GetMfgposubByWoNoAsync(string fromWoNo, string toWoNo);
 
         Task<string?> GetWoNoByRemarkAsync(string remark);
 

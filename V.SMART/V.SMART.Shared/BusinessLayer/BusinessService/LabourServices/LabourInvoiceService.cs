@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -51,6 +52,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
 
         public LabourInvoiceService(
             IUnitOfWork unitOfWork,
@@ -58,7 +60,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IReportExecutor report)
+            IReportExecutor report,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -66,6 +69,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _logs = logs;
             _mapper = mapper;
             _report = report;
+            _messegeService = messegeService;
         }
 
 
@@ -235,7 +239,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 return null;
             }
         }
-        public async Task<LabInvVM> UpsertLabourInvoiceAsync(LabInvVM labourInvVM)
+        public async Task<LabInvVM> UpsertLabourInvoiceAsync(LabInvVM labourInvVM, string screenName)
         {
             if (labourInvVM == null)
                 throw new ArgumentNullException(nameof(labourInvVM));
@@ -312,6 +316,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
+                    string messageText = $"Labour Invoice has been Created. For LabInvNo: {entity.LabInvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Labour Invoice Created.");
                 }
                 else
@@ -337,6 +344,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     entity.ModifiedDate = now;
                     entity.Balance = labourInvVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, labourInvVM.LabourInvoiceSubVM, changes);
+
+                    string messageText = $"Labour Invoice has been Created. For LabInvNo: {entity.LabInvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Labour Invoice  Updated.");
                 }

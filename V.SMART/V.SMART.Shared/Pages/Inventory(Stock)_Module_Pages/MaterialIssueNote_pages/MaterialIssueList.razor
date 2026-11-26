@@ -632,7 +632,7 @@ else
         try
         {
             
-            var (canDelete, message) = await minService.CanDeleteMINAsync(minId);
+            var (canDelete, message) = await minService.CanDeleteMINAsync(minId,screenCode);
 
             if (!canDelete)
             {

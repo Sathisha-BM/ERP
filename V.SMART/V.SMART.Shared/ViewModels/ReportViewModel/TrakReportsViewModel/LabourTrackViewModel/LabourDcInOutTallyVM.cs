@@ -51,6 +51,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? DcDate { get; set; }
         public decimal Qty_Out { get; set; }
 
+        public string? ItemRemarks { get; set; }
+
         ////OutItem
         //public string? ItemCode_Out { get; set; }
         //public string? ItemName_Out { get; set; }

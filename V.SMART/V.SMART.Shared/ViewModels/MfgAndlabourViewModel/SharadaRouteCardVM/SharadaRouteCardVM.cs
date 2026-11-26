@@ -90,6 +90,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SharadaRouteCardVM
 
         public DateTime? ModifiedDate { get; set; }
 
+        public int? Priority { get; set; }
+
         public List<SharadaRouteCardSubVM>? SharadaRouteCardSubs { get; set; } = new List<SharadaRouteCardSubVM>();
 
     }

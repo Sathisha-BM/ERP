@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -32,19 +33,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
         public PerformaInvService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService = messegeService;
         }
 
         // 🔹 Customers
@@ -500,7 +502,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         }
 
 
-        public async Task<PerformaInvVM> UpsertPerformaInvAsync(PerformaInvVM performaInvVM)
+        public async Task<PerformaInvVM> UpsertPerformaInvAsync(PerformaInvVM performaInvVM, string screenName)
         {
             if (performaInvVM == null)
                 throw new ArgumentNullException(nameof(performaInvVM));
@@ -538,6 +540,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         if (subVM.RefPoSubId > 0)
                             await AdjustPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "Performa-Inv Creation");
                     }
+                    
+                    string messageText = $"Manufacturing Performa Invoice has been Created. For Inv No: {entity.InvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Performa Invoice Created.");
                 }
@@ -557,6 +562,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.ModifiedDate = now;
 
                     await HandleChildUpdatesAsync(entity, performaInvVM.PerformaInvSubVMs, changes);
+
+                    string messageText = $"Manufacturing Performa Invoice has been Updated. For Inv No: {entity.InvNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Performa Invoice Updated.");
                 }

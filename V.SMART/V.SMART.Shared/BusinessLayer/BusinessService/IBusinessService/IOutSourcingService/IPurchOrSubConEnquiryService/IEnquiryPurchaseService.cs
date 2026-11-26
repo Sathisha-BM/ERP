@@ -46,7 +46,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<string> GenerateEnquiryNumberAsync(string suffix);
         Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();
-        Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
+        Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM,string screenName);
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
         Task<IEnumerable<EnquiryPurchaseVM>> GetAllEnquirySalesAsync();
         Task<bool> DeleteEnquiryAsync(int enquiryId);

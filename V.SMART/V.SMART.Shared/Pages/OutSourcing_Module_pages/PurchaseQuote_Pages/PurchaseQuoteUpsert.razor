@@ -2888,7 +2888,7 @@ else
             // Save
             try
             {
-                await _purchQuotationService.UpsertQuoteAsync(PurchaseQuoteVM);
+                await _purchQuotationService.UpsertQuoteAsync(PurchaseQuoteVM, ScreenName);
             }
             catch (Exception ex)
             {

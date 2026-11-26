@@ -2591,7 +2591,7 @@ else
 
             try
             {
-                await _invService.UpsertPurchaseInvoice(PurchaseInvoiceVMs, screenCode);
+                await _invService.UpsertPurchaseInvoice(PurchaseInvoiceVMs, screenCode, ScreenName);
             }
             catch (Exception ex)
             {

@@ -94,7 +94,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<Dictionary<string, object>>> GetMfgInvoiceDetailsByCustId(int custId);
 
-        Task<CreditNoteVM> UpsertCreditNoteAsync(CreditNoteVM invoiceVM, int screenCode, string type);
+        Task<CreditNoteVM> UpsertCreditNoteAsync(CreditNoteVM invoiceVM, int screenCode, string type, string screenName);
 
         Task<bool> HasRejectReworkPoByPoSubidAsync(int PosubId);
 

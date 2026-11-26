@@ -190,6 +190,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public string? CommercialTerms { get; set; }
+
         public virtual ICollection<MfgQuoteSub> MfgQuoteSub { get; set; } = new List<MfgQuoteSub>();
 
     }

@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -39,6 +40,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
         public SubConDcOutService(
                  IUnitOfWork unitOfWork,
                  ICommonService commonService,
@@ -46,7 +48,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                  IStockManagerService stockManagerService,
                  ILoggingService logs,
                  IMapper mapper,
-                 IReportExecutor report)
+                 IReportExecutor report,
+                 IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -55,6 +58,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _logs = logs;
             _mapper = mapper;
             _report = report;
+            _messegeService = messegeService;
 
         }
        
@@ -934,7 +938,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             return hierarchy;
         }
 
-        public async Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM subConDcVM, int screenCode)
+        public async Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM subConDcVM, int screenCode, string screenName)
         {
             if (subConDcVM == null)
                 throw new ArgumentNullException(nameof(subConDcVM));
@@ -999,6 +1003,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             }
                         }
                     }
+                    string messageText = $"Subcontract DC has been Created. For DcNo: {entity.DcNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Subcontract DC Created.");
                 }
                 else
@@ -1023,6 +1030,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     await HandleChildUpdatesAsync(entity,subConDcVM.SubConDcOutSubVMs,changes,screenCode);
                     await _unitOfWork.SaveAsync();
+
+                    string messageText = $"Subcontract DC has been Updated. For DcNo: {entity.DcNo}{entity.Suffix} and Vendor:{entity.Vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Subcontract DC Updated.");
                 }
 
@@ -1557,7 +1568,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     case "ItemName":
                         return query.Where(x => x.SubConDcOutSubs
                             .Any(s => s.Item.ItemName.Contains(val)));
-                    case "Vendor":
+                    case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
 
                     case "Status":

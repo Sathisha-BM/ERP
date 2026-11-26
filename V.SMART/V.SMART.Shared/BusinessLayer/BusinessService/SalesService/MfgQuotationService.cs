@@ -31,6 +31,7 @@ using System.Data;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Services.LockingInfo;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -44,13 +45,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly IReportExecutor _report;
         private readonly IDbContextLock _dbContextLock;
+        private readonly IMessengerService _messegeService;
         public MfgQuotationService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService, IReportExecutor report, IDbContextLock dbContextLock)
+            IExcelTemplateService excelTemplateService, IReportExecutor report, IDbContextLock dbContextLock, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -61,6 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _report = report;
             _dbContextLock = dbContextLock;
             _dbContextLock= dbContextLock;
+            _messegeService = messegeService;
         }
 
 
@@ -186,7 +189,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             try
             {
                 var query = _unitOfWork.MfgQuotes
-                    .GetQueryable()
+                    .GetQueryable().AsNoTracking()
                     .Include(x => x.Customer)
                     .Include(x => x.MfgQuoteSub)
                         .ThenInclude(s => s.Item)
@@ -550,7 +553,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quoteVM)
+        public async Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quoteVM, string screenName)
         {
             if (quoteVM == null)
                 throw new ArgumentNullException(nameof(quoteVM));
@@ -625,6 +628,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
+                    string messageText = $"Manufacturing Quotation has been Created. For QuoteNo: {entity.QuoteNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Quotation Created.");
                 }
                 else
@@ -645,6 +651,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     await SetSalesQuoteAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, quoteVM.MfgQuoteSubVM, changes);
+
+                    string messageText = $"Manufacturing Quotation has been Updated. For QuoteNo: {entity.QuoteNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Quotation Updated.");
                 }

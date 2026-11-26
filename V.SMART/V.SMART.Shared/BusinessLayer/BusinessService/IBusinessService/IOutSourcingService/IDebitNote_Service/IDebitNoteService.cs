@@ -84,7 +84,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<List<Dictionary<string, object>>> GetSubContractInvoiceDetailsByVendorCode(int VendorCode);
 
-        Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type);
+        Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type, string screenName);
 
         Task<List<DebitNoteListVM>> GetDebitNoteListAsync(string status);
 

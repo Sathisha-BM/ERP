@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Created="11/18/2026 17:19:15" ReportInfo.Modified="11/19/2026 10:32:58" ReportInfo.CreatorVersion="2026.2.0.0">
+  <Dictionary/>
+  <ReportPage Name="Page1" Landscape="true" PaperWidth="297" PaperHeight="210" RawPaperSize="9" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="1047.06" Height="115.28" Border.Lines="All">
+      <LineObject Name="Line1" Left="126.47" Top="1.5" Height="82.38"/>
+      <LineObject Name="Line2" Left="800.39" Top="0.46" Height="82.38"/>
+      <LineObject Name="Line3" Left="933.27" Top="1.55" Height="82.38"/>
+      <LineObject Name="Line4" Left="801.25" Top="18.9" Width="242.38"/>
+      <LineObject Name="Line5" Left="800.51" Top="37.69" Width="244.66"/>
+      <LineObject Name="Line6" Left="801.43" Top="60.14" Width="243.9"/>
+      <LineObject Name="Line7" Left="128.71" Top="37.56" Width="669.37"/>
+      <LineObject Name="Line8" Left="-0.74" Top="84.94" Width="1045.69"/>
+      <TextObject Name="Text2" Left="351.96" Top="9.56" Width="301.47" Height="18.9" Text="PLANNING DEPARTMENT" HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text3" Left="408.66" Top="52.86" Width="180.99" Height="18.9" Text="JOB CARD" HorzAlign="Center" Font="Bahnschrift, 14pt, style=Bold"/>
+      <TextObject Name="Text4" Left="835.43" Top="91.06" Width="94.5" Height="18.9" Text="Date:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text50" Left="803.57" Top="0.55" Width="105.52" Height="18.9" Text="Doc No." VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text51" Left="803.43" Top="18.9" Width="126.8" Height="18.9" Text="Issue No/Date:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text52" Left="803.42" Top="39.69" Width="124.9" Height="18.9" Text="Rev No/Date:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text53" Left="804.58" Top="62.37" Width="121.1" Height="18.9" Text="Page:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="119.4" Width="1047.06" Height="490.46" Border.Lines="All">
+      <LineObject Name="Line9" Left="1.43" Top="35.49" Width="1045.69"/>
+      <LineObject Name="Line10" Left="1.53" Top="63.5" Width="1045.69"/>
+      <LineObject Name="Line11" Left="2.29" Top="91.08" Width="1045.69"/>
+      <LineObject Name="Line12" Left="2.28" Top="113.82" Width="1045.69"/>
+      <LineObject Name="Line13" Left="1.55" Top="136.47" Width="1045.69"/>
+      <LineObject Name="Line14" Left="3.44" Top="160.25" Width="1045.69"/>
+      <LineObject Name="Line15" Left="1.53" Top="184.86" Width="1045.69"/>
+      <LineObject Name="Line16" Left="-1.81" Top="210.52" Width="1045.69"/>
+      <LineObject Name="Line18" Left="127.63" Top="1.5" Height="296.11"/>
+      <LineObject Name="Line19" Left="228.3" Top="0.34" Height="63.88"/>
+      <LineObject Name="Line20" Left="337.53" Top="-1.51" Height="63.88"/>
+      <LineObject Name="Line21" Left="465.91" Top="-2.64" Height="63.88"/>
+      <LineObject Name="Line22" Left="565.87" Top="-1.5" Height="61.98"/>
+      <LineObject Name="Line23" Left="663.53" Top="-1.52" Height="63.88"/>
+      <LineObject Name="Line24" Left="836.49" Top="1.55" Height="272.55"/>
+      <TextObject Name="Text5" Left="5.65" Top="5.8" Width="104.7" Height="24.22" Text="W.O.No:" VertAlign="Bottom" Font="Bahnschrift, 14pt, style=Bold"/>
+      <TextObject Name="Text6" Left="7.62" Top="38.55" Width="116.03" Height="18.9" Text="Material:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text7" Left="7.59" Top="66.51" Width="117.15" Height="18.9" Text="PO No:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text8" Left="8.73" Top="93.36" Width="116.02" Height="18.9" Text="Cutting Size:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text9" Left="9.46" Top="114.91" Width="115.25" Height="18.9" Text="Forging Size:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text10" Left="9.53" Top="138.69" Width="115.28" Height="18.9" Text="Proof M/c Size:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text11" Left="8.74" Top="162.18" Width="116.01" Height="18.9" Text="Finish Size" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text13" Left="234.3" Top="6.81" Width="99.41" Height="18.9" Text="Cust Code:&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text14" Left="234.4" Top="40.8" Width="99.41" Height="18.9" Text="Wt.Kgs&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text15" Left="466.72" Top="8.68" Width="104.7" Height="24.22" Text="PO Qty:" VertAlign="Bottom" Font="Bahnschrift, 14pt, style=Bold"/>
+      <TextObject Name="Text16" Left="469.49" Top="39.68" Width="99.41" Height="18.9" Text="RM Size:&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text17" Left="670.61" Top="4.59" Width="161.33" Height="24.22" Text="Drg./Part No:" VertAlign="Bottom" Font="Bahnschrift, 14pt, style=Bold"/>
+      <TextObject Name="Text18" Left="842.59" Top="3.43" Width="161.33" Height="24.22" Text="PLATE1" VertAlign="Bottom" Font="Bahnschrift, 14pt, style=Bold"/>
+      <LineObject Name="Line25" Left="957.77" Top="32.67" Height="30.2"/>
+      <LineObject Name="Line26" Left="751.84" Top="33.65" Height="29.82"/>
+      <TextObject Name="Text19" Left="668.31" Top="38.61" Width="79.78" Height="18.9" Text="Heat No:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text20" Left="841.41" Top="38.55" Width="110.18" Height="18.9" Text="R/M Batch No:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line27" Left="338.34" Top="63.13" Height="26.02"/>
+      <TextObject Name="Text21" Left="341.76" Top="68.39" Width="86.94" Height="18.9" Text="PO Date&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line28" Left="466.42" Top="62.37" Height="26.02"/>
+      <LineObject Name="Line29" Left="621.08" Top="63.51" Height="120.52"/>
+      <TextObject Name="Text22" Left="147.82" Top="190.26" Width="103.56" Height="18.9" Text="Batch No.&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text23" Left="324.03" Top="190.24" Width="99.41" Height="18.9" Text="HT Process&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text24" Left="468.36" Top="190.25" Width="173.47" Height="18.9" Text="Soaking Time in Hrs.&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text25" Left="703.37" Top="191" Width="131.54" Height="18.9" Text="Cooling Media&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line30" Left="4.38" Top="246.48" Width="1039.99"/>
+      <TextObject Name="Text26" Left="4.63" Top="213.98" Width="116.01" Height="36.27" Text="Heat&#13;&#10;Treatment" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line31" Left="279.73" Top="184.86" Height="88.58"/>
+      <LineObject Name="Line32" Left="451.67" Top="184.88" Height="89.34"/>
+      <LineObject Name="Line33" Left="669.47" Top="184.05" Height="90.86"/>
+      <LineObject Name="Line34" Left="2.36" Top="275.55" Width="1039.99"/>
+      <LineObject Name="Line35" Left="3.44" Top="302.63" Width="1039.99"/>
+      <TextObject Name="Text27" Left="6.49" Top="252.84" Width="116.01" Height="18.9" Text="Mech. Test" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text28" Left="5.72" Top="279.72" Width="116.01" Height="18.9" Text="Radiation" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text29" Left="132.28" Top="249.09" Width="53.32" Height="18.9" Text="Date:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text30" Left="132.3" Top="278.99" Width="52.2" Height="18.9" Text="Date:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line36" Left="242.65" Top="276.36" Height="211.7"/>
+      <TextObject Name="Text31" Left="310.73" Top="249.86" Width="99.41" Height="21.94" Text="Internal Lab&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text32" Left="483.79" Top="249.1" Width="117.92" Height="18.9" Text="NABL  Lab" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text33" Left="672.62" Top="252.12" Width="161.18" Height="18.9" Text="Customer witness&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text34" Left="244.2" Top="283.58" Width="74.17" Height="18.9" Text="Result:&#13;&#10;" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line37" Left="329.45" Top="272.4" Height="29.06"/>
+      <LineObject Name="Line38" Left="453.74" Top="302.17" Height="184.36"/>
+      <LineObject Name="Line39" Left="837.63" Top="276.08" Height="214.38"/>
+      <LineObject Name="Line40" Left="241.35" Top="334.29" Width="597.76"/>
+      <LineObject Name="Line41" Left="243" Top="361.81" Width="595.67"/>
+      <LineObject Name="Line42" Left="243.03" Top="392.86" Width="597.38"/>
+      <LineObject Name="Line43" Left="241.16" Top="425.73" Width="593.08"/>
+      <TextObject Name="Text35" Left="247.98" Top="310.43" Width="191.24" Height="18.9" Text="Company Name&#13;&#10;" HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text36" Left="247.67" Top="341.08" Width="190.08" Height="18.9" Text="Material&#13;&#10;" HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text37" Left="247.55" Top="369.06" Width="192" Height="18.9" Text="Part No./Size&#13;&#10;" HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text38" Left="249.19" Top="400.93" Width="190.08" Height="18.9" Text="Drawing No.&#13;&#10;" HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text39" Left="251.78" Top="429.87" Width="198.38" Height="18.9" Text="Heat No. &amp; HT Batch No." HorzAlign="Center" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text40" Left="3.38" Top="383.91" Width="185.62" Height="18.9" Text="Punching Identification" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text41" Left="840.97" Top="252.12" Width="56.02" Height="18.9" Text="Sign" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text42" Left="925.38" Top="251.01" Width="117.92" Height="18.9" Text="Remarks" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line44" Left="920.46" Top="244.86" Height="244.27"/>
+      <LineObject Name="Line47" Left="835.36" Top="455.11" Width="-593.1"/>
+      <TextObject Name="Text48" Left="628.28" Top="67.7" Width="197.2" Height="18.9" Text="Quantity&#13;&#10;" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text49" Left="911.65" Top="68.4" Width="86.94" Height="18.9" Text="Sign:&#13;&#10;" HorzAlign="Center" Font="Bahnschrift, 11pt, style=Bold"/>
+    </PageHeaderBand>
+    <PageFooterBand Name="PageFooter1" Top="613.99" Width="1047.06" Height="105.37">
+      <LineObject Name="Line45" Left="1.58" Top="32.56" Width="1045.69"/>
+      <LineObject Name="Line46" Left="0.42" Top="63.59" Width="1045.69"/>
+      <TextObject Name="Text43" Left="3.41" Top="5.65" Width="85.03" Height="18.9" Text="Dispatch" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text44" Left="5.3" Top="40.75" Width="103.55" Height="18.9" Text="Note (if any):" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <LineObject Name="Line49" Left="146.62" Top="-4.35" Height="69.58"/>
+      <TextObject Name="Text45" Left="155.31" Top="8.7" Width="52.18" Height="18.9" Text="Date:" VertAlign="Bottom" Font="Bahnschrift, 11pt, style=Bold"/>
+      <TextObject Name="Text46" Left="12.88" Top="74.85" Width="180.96" Height="18.9" Text="Prepared By:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <TextObject Name="Text47" Left="471.58" Top="73.69" Width="180.96" Height="18.9" Text="Checked By:" VertAlign="Bottom" Font="Bahnschrift, 12pt, style=Bold"/>
+      <LineObject Name="Line50" Left="455.84" Top="63.3" Height="38.91"/>
+      <LineObject Name="Line51" Left="216.99" Top="-2.95" Height="33.62"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

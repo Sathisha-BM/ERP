@@ -533,6 +533,40 @@ else
 
                                         <div class="d-flex flex-wrap align-items-center gap-2">
 
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                        type="button"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false">
+                                                    <i class="bi bi-layout-three-columns me-1"></i>
+                                                    Columns
+                                                </button>
+
+                                                <div class="dropdown-menu dropdown-menu-end p-2 shadow"
+                                                     style="max-height:300px; overflow-y:auto; min-width:250px;">
+
+                                                    @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                    {
+                                                        <div class="form-check mb-1" @key="col">
+                                                            <input class="form-check-input"
+                                                                   type="checkbox"
+                                                                   id="column_@col.Title"
+                                                                   checked="@col.IsVisible"
+                                                                   @onchange="(e) => OnColumnChanged(col, e)" />
+
+                                                            <label class="form-check-label small"
+                                                                   for="column_@col.Title">
+                                                                @col.Title
+                                                            </label>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
                                             @if(LabourGRNVMs.LabourGRNSubVMs.Any(x => x.IsSelected) && LabourGRNVMs.GRNId==0 && IsLabourCost)
                                             {
 
@@ -556,53 +590,136 @@ else
                                              
                                              <thead class="custom-blue">
                                                  <tr>
-                                                    <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:80px;">Group</th>
-                                                    <th style="width:90px;">Trans Type</th>
-                                                    <th style="width:300px;">Item-Code</th>
-                                                    <th style="width:200px;">Item Name</th>
-                                                    <th style="width:300px;">Item Specification</th>
-                                                    <th style="width:90px;">UOM</th>
-                                                     @if (IsLabourCost)
+
+                                                   
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.SlNo)))
+                                                    {
+                                                        <th style="width:50px;">Sl.No</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.GroupId)))
+                                                    {
+                                                        <th style="width:80px;">Group</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.TransType)))
+                                                    {
+                                                        <th style="width:90px;">Trans Type</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.ItemCode)))
+                                                    {
+                                                        <th style="width:300px;">Item-Code</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.ItemName)))
+                                                    {
+                                                        <th style="width:200px;">Item Name</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.ItemSpecification)))
+                                                    {
+                                                        <th style="width:300px;">Item Specification</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.MeasureUnit)))
+                                                    {
+                                                        <th style="width:90px;">UOM</th>
+                                                    }
+
+                                                    @if (IsLabourCost && ShowColumn(nameof(LabourGRNSubVM.LabourCost)))
                                                     {
                                                         <th style="width:100px;">LabourCost</th>
                                                     }
-                                                    <th style="width:100px;">DC Qty</th>
-                                                   
-                                                    <th style="width:100px;">Recd. Qty.</th>
-                                                     @if(LabourGRNVMs.GRNId>0)
-                                                     {
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.DCQty)))
+                                                    {
+                                                        <th style="width:100px;">DC Qty</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.Qty)))
+                                                    {
+                                                        <th style="width:100px;">Recd. Qty.</th>
+                                                    }
+
+                                                    @if (LabourGRNVMs.GRNId > 0 && ShowColumn(nameof(LabourGRNSubVM.BalQty)))
+                                                    {
                                                         <th style="width:110px;">Bal Qty</th>
-                                                     } 
-                                                 
-                                                    <th style="width:110px;">Unit Price</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.UnitPrice)))
+                                                    {
+                                                        <th style="width:110px;">Unit Price</th>
+                                                    }
 
                                                     @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                     {
-                                                        <th style="width:110px;">PO Bal.Qty</th>
-                                                        <th style="width:110px;">Ref. PO No</th>
-                                                        <th style="width:110px;">Ref. PO Dt.</th>
-                                                        <th style="width:110px;">LineNo</th>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.POBalQty)))
+                                                        {
+                                                            <th style="width:110px;">PO Bal.Qty</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.RefPoNo)))
+                                                        {
+                                                            <th style="width:110px;">Ref. PO No</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.RefPoDate)))
+                                                        {
+                                                            <th style="width:110px;">Ref. PO Dt.</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.LineNo)))
+                                                        {
+                                                            <th style="width:110px;">LineNo</th>
+                                                        }
                                                     }
 
-                                                    <th style="width:120px;">WoNo.</th>
-                                                    <th style="width:150px;">Remarks</th>
-                                                    <th style="width:130px;">Cost Center</th>
-                                                    <th style="width:110px;">Batch No.</th>
-                                                    <th style="width:110px;">Heat No.</th>
-                                                    
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.WONo)))
+                                                    {
+                                                        <th style="width:120px;">WO No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.RowRemarks)))
+                                                    {
+                                                        <th style="width:150px;">Item Remarks</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.CostId)))
+                                                    {
+                                                        <th style="width:130px;">Cost Center</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.BatchNo)))
+                                                    {
+                                                        <th style="width:110px;">Batch No.</th>
+                                                    }
+
+                                                    @if (ShowColumn(nameof(LabourGRNSubVM.HeatNo)))
+                                                    {
+                                                        <th style="width:110px;">Heat No.</th>
+                                                    }
+
                                                     @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
                                                     {
-                                                        <th style="width:130px;">Item Cancel</th>
-                                                        <th style="width:160px;">Cancel Reason</th>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel)))
+                                                        {
+                                                            <th style="width:130px;">Item Cancel</th>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.CancelItemReason)))
+                                                        {
+                                                            <th style="width:160px;">Cancel Reason</th>
+                                                        }
                                                     }
+
                                                     @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
                                                     {
+                                                        
                                                         <th style="width:130px;" class="freeze-last-col text-center">
                                                             <div class="d-flex align-items-center justify-content-center gap-2">
-                                                                @if(LabourGRNVMs.GRNId==0 && IsLabourCost)
+                                                                @if (LabourGRNVMs.GRNId == 0 && IsLabourCost)
                                                                 {
-
                                                                     <input type="checkbox"
                                                                             class="form-check-input"
                                                                             title="Select All"
@@ -613,8 +730,9 @@ else
                                                                 <span>Action</span>
                                                             </div>
                                                         </th>
-                                                       @*  <th style="width:130px;" class="freeze-last-col text-end">Action</th> *@
+                                                        
                                                     }
+                                                   
                                                  </tr>
                                              </thead>
 
@@ -630,281 +748,342 @@ else
 
                                                     <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger" : "")">
 
-                                                        @if(!LabourGRNVMs.IsOutItemSameAsInItem)
+                                                        
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.SlNo)))
                                                         {
-                                                        <td>@subitem.SlNo</td>
-                                                        }
-                                                        else
-                                                        {
-                                                            <td>@GetDisplaySlNo(subitem)</td>
+                                                            @if (!LabourGRNVMs.IsOutItemSameAsInItem)
+                                                            {
+                                                                <td>@subitem.SlNo</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@GetDisplaySlNo(subitem)</td>
+                                                            }
                                                         }
 
-                                                        <td>@subitem.GroupId</td>
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.GroupId)))
+                                                        {
+                                                            <td>@subitem.GroupId</td>
+                                                        }
 
                                                         <!-- Item Code + Attachments -->
-                                                        @if ((subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.IsEditable)
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.TransType)))
                                                         {
-                                                            <td style="width:120px;">
-                                                                <select class="form-select form-select-sm"
-                                                                        @bind="subitem.TransType"
-                                                                        @bind:after="() => OnTransTypeChanged(subitem)">
+                                                            @if ((subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.IsEditable)
+                                                            {
+                                                                <td style="width:120px;">
+                                                                    <select class="form-select form-select-sm"
+                                                                            @bind="subitem.TransType"
+                                                                            @bind:after="() => OnTransTypeChanged(subitem)">
 
-                                                                    @if (LabourGRNVMs.WithoutPoGRN)
-                                                                    {
-                                                                        <option value="Out">Out</option>
-                                                                        <option value="In">In</option>
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        <option value="In">In</option>
-                                                                    }
-
-                                                                </select>
-                                                            </td>
+                                                                        @if (LabourGRNVMs.WithoutPoGRN)
+                                                                        {
+                                                                            <option value="Out">Out</option>
+                                                                            <option value="In">In</option>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <option value="In">In</option>
+                                                                        }
+                                                                    </select>
+                                                                </td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td style="width:120px;">@subitem.TransType</td>
+                                                            }
                                                         }
-                                                        else
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemCode)))
                                                         {
-                                                            <td style="width:120px;">
-                                                                @subitem.TransType
-                                                            </td>
-                                                        }
-
-                                                        <td>
-                                                            <div class="row g-1 align-items-center">
-                                                                <div class="col-10">
+                                                            <td>
+                                                                <div class="row g-1 align-items-center">
+                                                                    <div class="col-10">
                                                                     
-                                                                    @if(subitem.IsEditable && subitem.CanEditItem
-                                                                        && (subitem.TransType=="In" && !LabourGRNVMs.IsOutItemSameAsInItem || LabourGRNVMs.WithoutPoGRN))
-                                                                    {
-                                                                        <MudAutocomplete T="ItemVM"
-                                                                                            Value="subitem.SelectedItemOut"
-                                                                                            ValueChanged="@(async item => await OnItemOutChanged(subitem, item))"
-                                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                            SearchFunc="SearchItems"
-                                                                                            Dense="true"
-                                                                                            Variant="Variant.Outlined"
-                                                                                            Placeholder="Search Item Code"
-                                                                                            Title="Search Atleast 3 Letters in Item-Code"
-                                                                                            Class="w-100 autocomplete-sm"
-                                                                                            MaxItems="50" />
-                                                                        <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @subitem.ItemCode
-                                                                    }
+                                                                        @if(subitem.IsEditable && subitem.CanEditItem
+                                                                            && (subitem.TransType=="In" && !LabourGRNVMs.IsOutItemSameAsInItem || LabourGRNVMs.WithoutPoGRN))
+                                                                        {
+                                                                            <MudAutocomplete T="ItemVM"
+                                                                                                Value="subitem.SelectedItemOut"
+                                                                                                ValueChanged="@(async item => await OnItemOutChanged(subitem, item))"
+                                                                                                ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                SearchFunc="SearchItems"
+                                                                                                Dense="true"
+                                                                                                Variant="Variant.Outlined"
+                                                                                                Placeholder="Search Item Code"
+                                                                                                Title="Search Atleast 3 Letters in Item-Code"
+                                                                                                Class="w-100 autocomplete-sm"
+                                                                                                MaxItems="50" />
+                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.ItemCode
+                                                                        }
+                                                                    </div>
+                                                                    <div class="col-2 text-center">
+                                                                        @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                        {
+                                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                           Size="Size.Small"
+                                                                                           Color="Color.Primary"
+                                                                                           OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                           Edge="Edge.End"
+                                                                                           Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                        }
+                                                                    </div>
                                                                 </div>
-                                                                <div class="col-2 text-center">
-                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                    {
-                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                       Size="Size.Small"
-                                                                                       Color="Color.Primary"
-                                                                                       OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                       Edge="Edge.End"
-                                                                                       Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                    }
-                                                                </div>
-                                                            </div>
-                                                        </td>
-
-                                                        <td>@subitem.ItemName</td>
-                                                        <td>@subitem.ItemSpecification</td>
-                                                        <td>@subitem.MeasureUnit</td>
-                                                         @if (IsLabourCost)
-                                                        {
-                                                             <td>@subitem.LabourCost</td>
+                                                            </td>
+                                                            
                                                         }
+                                                        
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemName)))
+                                                        {
+                                                            <td>@subitem.ItemName</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemSpecification)))
+                                                        {
+                                                            <td>@subitem.ItemSpecification</td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.MeasureUnit)))
+                                                        {
+                                                            <td>@subitem.MeasureUnit</td>
+                                                        }
+
+                                                        @if (IsLabourCost && ShowColumn(nameof(LabourGRNSubVM.LabourCost)))
+                                                        {
+                                                            <td>@subitem.LabourCost</td>
+                                                        }
+
 
                                                         <!--Dc Qty-->
-                                                        <td>
-                                                              @if (subitem.IsEditable)
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.DCQty)))
+                                                        {
+                                                            <td>
+                                                                  @if (subitem.IsEditable)
+                                                                    {
+                                                                        <input type="number"
+                                                                        class="form-control form-control-sm"
+                                                                        placeholder="DC Qty"
+                                                                        step="any"
+                                                                        min="0.01"
+                                                                        title="Enter DC Quantity"
+                                                                        value="@subitem.DCQty"
+                                                                        @oninput="@(e => OnDCQtyChanged(e, subitem))" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span>@subitem.DCQty</span>
+                                                                    }
+                                                           
+                                                            </td>
+                                                            
+                                                        }
+                                                        
+
+                                                        <!--Qty-->
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.Qty)))
+                                                        {
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number"
-                                                                    class="form-control form-control-sm"
-                                                                    placeholder="DC Qty"
-                                                                    step="any"
-                                                                    min="0.01"
-                                                                    title="Enter DC Quantity"
-                                                                    value="@subitem.DCQty"
-                                                                    @oninput="@(e => OnDCQtyChanged(e, subitem))" />
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Qty"
+                                                                           step="any"
+                                                                           title="Enter Quantity"
+                                                                           @bind="subitem.Qty"
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnQtyOutChange(e, subitem))"/>
+                                                                    <ValidationMessage For="@(() => subitem.Qty)" />
                                                                 }
                                                                 else
                                                                 {
-                                                                    <span>@subitem.DCQty</span>
+                                                                    <span>@subitem.Qty</span>
                                                                 }
-                                                            @* @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="DC Qty"
-                                                                       step="0.01"
-                                                                       min="0.01"
-                                                                       title="Enter DC Quantity"
-                                                                       @bind="subitem.DCQty"
-                                                                       @bind:event="oninput" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.DCQty</span>
-                                                            } *@
-                                                        </td>
-
-                                                        <!--Qty-->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Qty"
-                                                                       step="any"
-                                                                       title="Enter Quantity"
-                                                                       @bind="subitem.Qty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnQtyOutChange(e, subitem))"/>
-                                                                <ValidationMessage For="@(() => subitem.Qty)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.Qty</span>
-                                                            }
-                                                        </td>
-
-                                                        @if(LabourGRNVMs.GRNId > 0)
+                                                            </td>
+                                                            
+                                                        }
+                                                        @if (LabourGRNVMs.GRNId > 0 && ShowColumn(nameof(LabourGRNSubVM.BalQty)))
                                                         {
                                                             <td>@subitem.BalQty</td>
                                                         }
 
+                                                       
                                                         <!-- Unit Price -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number" 
-                                                                       class="form-control form-control-sm" 
-                                                                       step="any"
-                                                                       placeholder="Price" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" readonly="@pricelock"/>
-                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @FormatDecimal(subitem.UnitPrice)
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.UnitPrice)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number" 
+                                                                           class="form-control form-control-sm" 
+                                                                           step="any"
+                                                                           placeholder="Price" title="Enter Unit Price"
+                                                                           @bind="subitem.UnitPrice" readonly="@pricelock"/>
+                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @FormatDecimal(subitem.UnitPrice)
+                                                                }
+                                                            </td>
+                                                            
+                                                        }
+                                                        
 
                                                         @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                         {
-                                                            <td>@subitem.POBalQty</td>
-                                                            <td>@subitem.RefPoNo</td>
-                                                            <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
-                                                             <td>@subitem.LineNo</td>
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.POBalQty)))
+                                                            {
+                                                                <td>@subitem.POBalQty</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.RefPoNo)))
+                                                            {
+                                                                <td>@subitem.RefPoNo</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.RefPoDate)))
+                                                            {
+                                                                <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.LineNo)))
+                                                            {
+                                                                <td>@subitem.LineNo</td>
+                                                            }
                                                         }
                                                         
                                                         <!--WoNo-->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input @bind="subitem.WONo"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter WoNo" readonly="@(!string.IsNullOrEmpty(subitem.WONo))" />
-                                                                <ValidationMessage For="@(() => subitem.WONo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.WONo
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.WONo)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input @bind="subitem.WONo"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter WoNo"
+                                                                           readonly="@(!string.IsNullOrEmpty(subitem.WONo))" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.WONo
+                                                                }
+                                                            </td>
+                                                        }
                                                         
                                                         <!--Remarks-->
-                                                         <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <InputTextArea @bind-Value="subitem.RowRemarks"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" 
-                                                                               rows="1"/>
-                                                                <ValidationMessage For="@(() => subitem.RowRemarks)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.RowRemarks
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.RowRemarks)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.RowRemarks"
+                                                                                   class="form-control form-control-sm"
+                                                                                   placeholder="Enter Remarks"
+                                                                                   rows="1" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.RowRemarks
+                                                                }
+                                                            </td>
+                                                        }
 
                                                          <!-- Cost Center -->
-                                                        <td>
-                                                            @if (subitem.IsEditable && LabourGRNVMs.WithoutPoGRN)
-                                                            {
-                                                                <select class="form-select form-select-sm" 
-                                                                    value="@subitem.CostId"
-                                                                    @onchange="(e => OnCostCenterChanged(e, subitem))">
-                                                                    <option value="">select CostCentre</option>
-                                                                    @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                        !LabourGRNVMs.LabourGRNSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
-                                                                    {
-                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
-                                                                    }
-                                                                </select>
-                                                                <ValidationMessage For="@(() => subitem.CostId)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.ProjectNo
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.CostId)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable && LabourGRNVMs.WithoutPoGRN)
+                                                                {
+                                                                    @* Keep your existing Cost Center dropdown *@
+                                                                    <select class="form-select form-select-sm"
+                                                                            value="@subitem.CostId"
+                                                                            @onchange="(e => OnCostCenterChanged(e, subitem))">
+                                                                        <option value="">select CostCentre</option>
+                                                                        @foreach (var cost in CostCenterVMs.Where(c =>
+                                                                            !LabourGRNVMs.LabourGRNSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
+                                                                        {
+                                                                            <option value="@cost.Id">@cost.ProjectNo</option>
+                                                                        }
+                                                                    </select>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.ProjectNo
+                                                                }
+                                                            </td>
+                                                        }
 
                                                         <!--Batch No-->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Batch No"
-                                                                       title="Enter Batch No"
-                                                                       @bind="subitem.BatchNo"/>
-                                                                <ValidationMessage For="@(() => subitem.BatchNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.BatchNo
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.BatchNo)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                            class="form-control form-control-sm"
+                                                                            placeholder="Batch No"
+                                                                            title="Enter Batch No"
+                                                                            @bind="subitem.BatchNo" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.BatchNo
+                                                                }
+                                                            </td>
+                                                        }
 
-                                                        <!-- Heat No -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="text"
-                                                                       class="form-control form-control-sm "
-                                                                       placeholder="Heat No"
-                                                                       title="Enter Heat No"
-                                                                       @bind="subitem.HeatNo"/>
-                                                                <ValidationMessage For="@(() => subitem.HeatNo)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.HeatNo
-                                                            }
-                                                        </td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.HeatNo)))
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="text"
+                                                                            class="form-control form-control-sm"
+                                                                            placeholder="Heat No"
+                                                                            title="Enter Heat No"
+                                                                            @bind="subitem.HeatNo" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.HeatNo
+                                                                }
+                                                            </td>
+                                                        }
 
                                                           @if (!LabourGRNVMs.DcCancel  && (GRNId.HasValue || GRNId> 0))
                                                           {
-                                                               <td class="text-center align-middle">
+                                                                @if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel)))
+                                                                {
+                                                                    <td class="text-center align-middle">
                                                                     
-                                                                    <div class="form-check form-switch d-flex justify-content-center">
-                                                                        <InputCheckbox 
-                                                                            @bind-Value="subitem.ItemCancel"
-                                                                            @bind-Value:event="onchange"
-                                                                            ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                            class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                    </div>
-                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" />
+                                                                        <div class="form-check form-switch d-flex justify-content-center">
+                                                                            <InputCheckbox 
+                                                                                @bind-Value="subitem.ItemCancel"
+                                                                                @bind-Value:event="onchange"
+                                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                        </div>
+                                                                        <ValidationMessage For="@(() => subitem.ItemCancel)" />
                                                                     
-                                                               </td>
+                                                                    </td>
+                                                                
+                                                                }
+                                                                @if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel)))
+                                                                {
+                                                                        <td>
+                                                                        @subitem.CancelItemReason 
+                                                                    </td>
+                                                                
+                                                                }
 
-                                                               <td>
-                                                                    @subitem.CancelItemReason 
-                                                                </td>
                                                           }
 
                                                         <!-- Action Buttons -->
@@ -981,41 +1160,139 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
-                                                        <td colspan="7" class="text-end">Totals:</td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.SlNo)))
+                                                        {
+                                                            <td colspan="1" class="text-end">Totals:</td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td class="text-end">Totals:</td>
+                                                        }
 
-                                                        <td>@LabourGRNVMs.TotalDnQty</td>
-                                                        <td>@LabourGRNVMs.TotalQty</td>
-
-                                                        @if (LabourGRNVMs.GRNId > 0)
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.GroupId)))
                                                         {
                                                             <td></td>
                                                         }
 
-                                                        <td>Avg: @FormatDecimal(LabourGRNVMs.AverageUnitPrice)</td>
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.TransType)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemCode)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemName)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.ItemSpecification)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.MeasureUnit)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (IsLabourCost && ShowColumn(nameof(LabourGRNSubVM.LabourCost)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.DCQty)))
+                                                        {
+                                                            <td class="text-end">
+                                                                @LabourGRNVMs.TotalDnQty
+                                                            </td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.Qty)))
+                                                        {
+                                                            <td class="text-end">
+                                                                @LabourGRNVMs.TotalQty
+                                                            </td>
+                                                        }
+
+                                                        @if (LabourGRNVMs.GRNId > 0 &&
+                                                             ShowColumn(nameof(LabourGRNSubVM.BalQty)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.UnitPrice)))
+                                                        {
+                                                            <td class="text-end">
+                                                                Avg: @FormatDecimal(LabourGRNVMs.AverageUnitPrice)
+                                                            </td>
+                                                        }
 
                                                         @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                         {
-                                                            <td></td>
-                                                            <td></td>
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.POBalQty)))
+                                                            {
+                                                                <td></td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.RefPoNo)))
+                                                            {
+                                                                <td></td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.RefPoDate)))
+                                                            {
+                                                                <td></td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.LineNo)))
+                                                            {
+                                                                <td></td>
+                                                            }
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.WONo)))
+                                                        {
                                                             <td></td>
                                                         }
 
-                                                        <td></td> <!-- WoNo -->
-                                                        <td></td> <!-- Remarks -->
-                                                        <td></td> <!-- Cost Center -->
-                                                        <td></td> <!-- Batch -->
-                                                        <td></td> <!-- Heat -->
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.RowRemarks)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.CostId)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.BatchNo)))
+                                                        {
+                                                            <td></td>
+                                                        }
+
+                                                        @if (ShowColumn(nameof(LabourGRNSubVM.HeatNo)))
+                                                        {
+                                                            <td></td>
+                                                        }
 
                                                         @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
                                                         {
-                                                            <td></td>
-                                                            <td></td>
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel)))
+                                                            {
+                                                                <td></td>
+                                                            }
+
+                                                            @if (ShowColumn(nameof(LabourGRNSubVM.CancelItemReason)))
+                                                            {
+                                                                <td></td>
+                                                            }
                                                         }
 
-                                                        @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
-                                                        {
-                                                            <td></td>
-                                                        }
+                                                        
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -1358,6 +1635,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+            await LoadColumns();
             if (!CanView)
             {
                 _navigation.NavigateTo("/access-denied");
@@ -3687,5 +3965,48 @@ else
          POSearchText = po.PONo;
          POList.Clear();
      }
+
+
+    private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
+
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.SlNo))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemName))) count++;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.HSNCode))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.MeasureUnit))) count++;
+
+        if (IsLabourCost && ShowColumn(nameof(LabourGRNSubVM.LabourCost)))
+            count++;
+
+        return count;
+    }
+
+    private int GetRemainingFooterColumns()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(LabourGRNSubVM.RowRemarks))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.RefPoNo))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.RefPoDate))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.CostId))) count++;
+
+       
+        if (ShowColumn(nameof(LabourGRNSubVM.ItemCancel))) count++;
+        if (ShowColumn(nameof(LabourGRNSubVM.CancelItemReason))) count++;
+        
+        return count;
+    }
 
 }

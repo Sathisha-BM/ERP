@@ -114,10 +114,15 @@ else
                                                            checked="@(SelectedReportType == "Sales")"
                                                            @onchange="OnReportTypeChanged" />
 
-                                                    <label class="btn btn-primary text-start py-2 rounded-3 shadow-sm"
+                                                    <label class="btn @(SelectedReportType == "Sales" ? "btn-primary active shadow" : "btn-outline-primary") text-start py-2 rounded-3 fw-bold"
                                                            for="sales">
                                                         <i class="bi bi-graph-up-arrow me-2"></i>
                                                         Sales
+
+                                                        @if (SelectedReportType == "Sales")
+                                                        {
+                                                            <i class="bi bi-check-circle-fill float-end"></i>
+                                                        }
                                                     </label>
 
                                                     <input type="radio"
@@ -127,15 +132,19 @@ else
                                                            value="Purchase"
                                                            checked="@(SelectedReportType == "Purchase")"
                                                            @onchange="OnReportTypeChanged" />
-
-                                                    <label class="btn btn-success text-start py-2 rounded-3 shadow-sm"
+                                                    <label class="btn @(SelectedReportType == "Purchase" ? "btn-success active shadow" : "btn-outline-success") text-start py-2 rounded-3 fw-bold"
                                                            for="purchase">
                                                         <i class="bi bi-cart-check me-2"></i>
                                                         Purchase
+
+                                                        @if (SelectedReportType == "Purchase")
+                                                        {
+                                                            <i class="bi bi-check-circle-fill float-end"></i>
+                                                        }
                                                     </label>
 
                                                 </div>
-                                                
+
                                             </div>
 
                                             <!-- Options -->
@@ -320,19 +329,9 @@ else
                                                         <th>SlNo.</th>
                                                     }
 
-                                                    @if (SelectedReportType == "Sales")
+                                                    @if (IsColumnVisible("Customer"))
                                                     {
-                                                        @if (IsColumnVisible("Customer"))
-                                                        {
-                                                            <th>Customer</th>
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        @if (IsColumnVisible("Vendor"))
-                                                        {
-                                                            <th>Vendor/Supplier</th>
-                                                        }
+                                                        <th>@(SelectedReportType == "Sales" ? "Customer" : "Vendor")</th>
                                                     }
 
                                                     @if (IsColumnVisible("InvoiceNo"))
@@ -388,19 +387,9 @@ else
                                                                 <td class="text-center">@item.SlNo</td>
                                                             }
 
-                                                            @if (SelectedReportType == "Sales")
+                                                            @if (IsColumnVisible("Customer"))
                                                             {
-                                                                @if (IsColumnVisible("Customer"))
-                                                                {
-                                                                    <td>@item.Customer</td>
-                                                                }
-                                                            }
-                                                            else
-                                                            {
-                                                                @if (IsColumnVisible("Vendor"))
-                                                                {
-                                                                    <td>@item.Customer</td>
-                                                                }
+                                                                <td>@item.Customer</td>
                                                             }
 
                                                             @if (IsColumnVisible("InvoiceNo"))

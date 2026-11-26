@@ -436,6 +436,9 @@ else
                                                                     case "Qty_Out":
                                                                         @row.Qty_Out
                                                                         break;
+                                                                    case "Item Remarks":
+                                                                        @row.ItemRemarks
+                                                                        break;
 
                                                                     @*            case "ItemCode_Out":
                                                                         @row.ItemCode_Out
@@ -784,6 +787,8 @@ else
 
                     new() { Title="Qty Out", Field="Qty_Out", Width="100px", Align="text-end" },
 
+                    new() { Title="Item Remarks", Field="ItemRemarks", Width="130px", Align="text-end" },
+
 
                     // new() { Title="Item Code_Out", Field="ItemCode_Out", Width="150px", Align="text-start", IsVisible = true },
 
@@ -1021,10 +1026,10 @@ else
         s.InvDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
         (!string.IsNullOrEmpty(s.Process) &&
-        s.Process.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+        s.Process.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
 
-        //  (!string.IsNullOrEmpty(s.ItemCode_Out) &&
-        // s.ItemCode_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+         (!string.IsNullOrEmpty(s.ItemRemarks) &&
+        s.ItemRemarks.Contains(searchText, StringComparison.OrdinalIgnoreCase)) 
 
         // (!string.IsNullOrEmpty(s.ItemName_Out) &&
         // s.ItemName_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||

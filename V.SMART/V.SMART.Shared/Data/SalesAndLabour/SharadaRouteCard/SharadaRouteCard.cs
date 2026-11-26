@@ -91,6 +91,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SharadaRouteCard
 
         public DateTime? ModifiedDate { get; set; }
 
+        public int? Priority { get; set; }
+
         public ICollection<SharadaRouteCardSub>? SharadaRouteCardSubs { get; set; } = new List<SharadaRouteCardSub>();
 
     }

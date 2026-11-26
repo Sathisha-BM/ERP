@@ -65,6 +65,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
 
         public int? DcSubId { get; set; }
         public decimal? DcQty { get; set; }
+
+        public string? ItemRemarks { get; set; }
         public decimal? DCBQty { get; set; }
 
 

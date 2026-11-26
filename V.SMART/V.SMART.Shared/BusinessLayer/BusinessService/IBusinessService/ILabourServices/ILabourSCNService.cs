@@ -87,7 +87,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<List<Dictionary<string, object>>> GetGRNDetailsByCustId(int CustId, int ScreenCode, int StoreId);
 
-        Task<LabourSCNVM> UpsertSCNAsync(LabourSCNVM labourscnVM, int screenCode);
+        Task<LabourSCNVM> UpsertSCNAsync(LabourSCNVM labourscnVM, int screenCode, string screenName);
         Task UpsertlabourSCNShortCloseAsync(LabourSCNVM LabourSCNVms);
 
         Task ValidateGRNBalanceBeforeRevertAsync(LabourSCNSub sub);

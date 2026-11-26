@@ -65,7 +65,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<SubConDcOutVM?> GetSubConDcOutByDcIdAsync(int dcId);
         Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
-        Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM issueVM, int screenCode);
+        Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM issueVM, int screenCode, string screenName);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int? storeId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);

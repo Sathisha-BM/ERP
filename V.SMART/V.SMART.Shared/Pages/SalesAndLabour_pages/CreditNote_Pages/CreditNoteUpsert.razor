@@ -3278,15 +3278,15 @@ else
 
                 if (CreditNoteVMs.Sales.Value)
                 {
-                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Sales");
+                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Sales",ScreenName);
                 }
                 else if (CreditNoteVMs.Labour.Value)
                 {
-                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Labour");
+                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Labour",ScreenName);
                 }
                 else if (CreditNoteVMs.Export.Value)
                 {
-                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Export");
+                    await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Export",ScreenName);
                 }
             }
             catch (Exception ex)

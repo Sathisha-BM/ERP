@@ -12,6 +12,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.Master.Accounts_Module;
@@ -43,6 +44,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly V.SMART.Shared.Services.ReportViewer.ReportService _reportService;
         private readonly IReportExecutor _report;
+        private readonly IMessengerService _messegeService;
         public EnquirySalesService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
@@ -50,7 +52,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             ICommonService commonService,
             IMapper mapper,
             IExcelTemplateService excelTemplateService,
-            V.SMART.Shared.Services.ReportViewer.ReportService reportService, IReportExecutor report)
+            V.SMART.Shared.Services.ReportViewer.ReportService reportService, IReportExecutor report, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -60,6 +62,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _excelTemplateService = excelTemplateService;
             _reportService = reportService;
             _report = report;
+            _messegeService = messegeService;
         }
 
         #region Common Services
@@ -367,7 +370,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<EnquirySalesVM> UpsertEnquirySalesAsync(EnquirySalesVM vm)
+        public async Task<EnquirySalesVM> UpsertEnquirySalesAsync(EnquirySalesVM vm, string screenName)
         {
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -397,6 +400,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     await _unitOfWork.EnquirySaless.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
+                    string messageText = $"Sales Enquiry has been created. For Enquiry No: {entity.EnquiryNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine($"Enquiry Created by {currentUser}. Enquiry Number: {entity.EnquiryNo}");
 
                     foreach (var subvm in vm.EnquirySalesSubVM)
@@ -421,6 +427,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                     await HandleChildUpdatesAsync(entity, vm.EnquirySalesSubVM, changes);
 
+                    string messageText = $"Sales Enquiry has been Updated. For Enquiry No: {entity.EnquiryNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(screenName, await _currentUserService.GetUserIdAsync(), messageText);
                 }
                 await _unitOfWork.SaveAsync();
 
